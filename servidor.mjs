@@ -19,6 +19,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
+import { buscarRaiz, crearCerebro } from './cerebro.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -28,6 +29,12 @@ const PUENTE_WEB = (process.env.PLATAFORMA_PUENTE || 'https://plataforma-puente.
 // La llave y el registro van fuera de la carpeta (la carpeta se publica en Vercel).
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
 const LLAVE = path.join(CONFIG, 'llave');
+// El cerebro de este ordenador (pestaña «Cerebro»): solo se lee y solo se enseña en esta web local, nunca por el puente web.
+let cerebro = null;
+function elCerebro() {
+  if (!cerebro) { const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz); }
+  return cerebro;
+}
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
@@ -135,7 +142,12 @@ const servidor = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
-      return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto() });
+      let cer = null; try { cer = elCerebro() ? elCerebro().resumen() : null; } catch {}
+      return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), cerebro: cer });
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/api/cerebro/')) {
+      if (!elCerebro()) return json(res, 404, { error: 'no hay un cerebro en este ordenador' });
+      return json(res, 200, await elCerebro().responder(url));
     }
     if (url.pathname === '/api/datos') return json(res, 200, { datos: leerDatos(), version: version() });
     if (req.method === 'POST' && url.pathname === '/api/guardar') {
