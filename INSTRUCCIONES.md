@@ -2,7 +2,7 @@
 
 La carpeta «Plataforma» es una web de una sola página: `index.html` (el diseño, no se toca), `datos.js` (los datos) y un puente local, `servidor.mjs`, que deja cambiar cosas desde la propia web. Se abre con doble clic en «Abrir plataforma» (Mac: `Abrir plataforma.command`; Windows: `Abrir plataforma.bat`), que arranca el puente y la abre en http://localhost:4700. Con doble clic en `index.html` solo se puede mirar.
 
-Tres pestañas, una por nivel: **Conectores** (nivel 1), **Skills y rutinas** (nivel 2) y **Apps** (nivel 4). Cada una nace **bloqueada** y se desbloquea cuando se pega su prompt.
+Pestañas: **Conectores** (nivel 1), **Skills** y **Rutinas** (nivel 2, las dos con el mismo prompt: `desbloqueado.skills` abre también Rutinas salvo que `desbloqueado.rutinas` diga otra cosa) y **Apps** (nivel 4); **Mis procesos** solo si hay `procesos`. Cada una nace **bloqueada** y se desbloquea cuando se pega su prompt.
 
 ## Reglas para Claude
 1. Solo se edita `datos.js`. `index.html` y `servidor.mjs` no se tocan, salvo que la persona pida cambiar el diseño.
@@ -56,7 +56,8 @@ window.PLATAFORMA = {
 - **Aquí sale TODA conexión, de cualquier tipo.** No solo los conectores de la app de Claude: también cada servicio al que Claude entra con una clave o un token (una API como Groq, Holded o Eventbrite), por login, por el navegador o con un script. Antes de dar la pestaña por hecha, busca también las claves (ficheros `claves.env`, `~/.config/…`, variables de entorno), las sesiones guardadas y los scripts que llaman a un servicio; si hay uno que no está en la lista, añádelo. Si no lo has podido probar con una llamada real, va con `estado: "pendiente"`, pero va. Y al conectar algo nuevo, lo añades en ese momento (regla 7). Pedro (22-nov): «siempre debe aparecer… cualquier conexión de cualquier tipo».
 - Logo: si el servicio no está en simple-icons ni en la lista `COLOR` de `index.html`, usa `icono` (emoji); no dejes la tarjeta sin imagen.
 
-### Skills y rutinas
+### Skills y Rutinas
+- Una skill se lanza sola de tres formas, y la web deja elegirlas desde «Programar» de cada skill: **por hora** (una rutina con `disparador.tipo: "hora"`), **por condición** (una fila de `condiciones` con su `skill`) y **secuencial** (`despues` de la skill que va antes). La pestaña Rutinas tiene una vista por cada forma; «Secuencial» también enseña `llama_a`.
 - `titulo`: lo que hace, en palabras de persona («Bienvenida a un cliente»); `nombre`: el de la carpeta. `area`: 4-7 áreas.
 - `palabras`: una frase típica que la activa. `barra`: el comando. `activada`: si está encendida. `programada`: `null` o la frase de cuándo se lanza sola. `estado`: `lista`, `en-construccion` o `por-hacer`. `llama_a`: otras skills que usa (de su `SKILL.md`). `ruta`: su carpeta (`~/.claude/skills/<nombre>` o la del cerebro).
 - `despues`: la skill que lanza al terminar (encadenada), si la hay; `llama_a` son las que usa por dentro.
