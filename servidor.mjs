@@ -19,7 +19,6 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
-import { buscarRaiz, crearCerebro } from './cerebro.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -30,9 +29,20 @@ const PUENTE_WEB = (process.env.PLATAFORMA_PUENTE || 'https://plataforma-puente.
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
 const LLAVE = path.join(CONFIG, 'llave');
 // El cerebro de este ordenador (pestaña «Cerebro»): solo se lee y solo se enseña en esta web local, nunca por el puente web.
+// Viene APAGADA: solo se enciende con {"cerebro": true} en ~/.config/plataforma/ajustes.json (o con PLATAFORMA_CEREBRO).
+// A los clientes todavía no se les instala (Pedro, 30-nov), así que sin ese ajuste ni se carga cerebro.mjs.
+const AJUSTES = path.join(CONFIG, 'ajustes.json');
+function cerebroEncendido() {
+  if (process.env.PLATAFORMA_CEREBRO) return true;
+  try { return JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).cerebro === true; } catch { return false; }
+}
 let cerebro = null;
-function elCerebro() {
-  if (!cerebro) { const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz); }
+async function elCerebro() {
+  if (!cerebroEncendido()) return null;
+  if (!cerebro) {
+    const { buscarRaiz, crearCerebro } = await import('./cerebro.mjs');
+    const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz);
+  }
   return cerebro;
 }
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -142,12 +152,13 @@ const servidor = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
-      let cer = null; try { cer = elCerebro() ? elCerebro().resumen() : null; } catch {}
+      let cer = null; try { const c = await elCerebro(); cer = c ? c.resumen() : null; } catch {}
       return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), cerebro: cer });
     }
     if (req.method === 'GET' && url.pathname.startsWith('/api/cerebro/')) {
-      if (!elCerebro()) return json(res, 404, { error: 'no hay un cerebro en este ordenador' });
-      return json(res, 200, await elCerebro().responder(url));
+      const c = await elCerebro();
+      if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
+      return json(res, 200, await c.responder(url));
     }
     if (url.pathname === '/api/datos') return json(res, 200, { datos: leerDatos(), version: version() });
     if (req.method === 'POST' && url.pathname === '/api/guardar') {

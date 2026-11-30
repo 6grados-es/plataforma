@@ -81,6 +81,7 @@ window.PLATAFORMA = {
 - **Toda app tiene su «Abrir»**: `url` (https, o http://localhost si es local) o, si no tiene web, `abrir` con su ruta en el ordenador (la `.app` de una app de escritorio, o la carpeta donde está, como la del APK de una app del móvil). El puente la abre. Sin ninguna de las dos, sale «En tu móvil» o nada.
 - `quitadas`: lo que la persona quitó del panel con «Quitar del panel». No se borra nada de su cuenta; solo no se enseña.
 
-### Cerebro (sale sola)
+### Cerebro (apagada; no se le pone al cliente)
+- Viene apagada y así se queda en los clientes: todavía no se les instala. Solo sale si en `~/.config/plataforma/ajustes.json` pone `{"cerebro": true}`; no lo enciendas tú en el ordenador de un cliente.
 - La pestaña «Cerebro» no se rellena: la lee `cerebro.mjs` del cerebro de este ordenador (la carpeta que contiene a la plataforma, una carpeta «Cerebro» al lado o la de `PLATAFORMA_CEREBRO`). Enseña las fichas, el historial de cada ficha o archivo de texto (sus commits de git, hacia atrás y hacia delante) y busca en fichas, resultados y fuentes. Solo se mira: no escribe nada.
 - Solo sale con el puente local («Abrir plataforma»): el texto del cerebro nunca va a `datos.js`, ni a la web publicada, ni al puente web. No añadas nada del cerebro a `datos.js`.
