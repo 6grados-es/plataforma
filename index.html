@@ -492,7 +492,7 @@ a.cb-fila:hover { background: var(--gris); }
     // «Mis procesos» solo sale si datos.js tiene `procesos` (una lista, aunque esté vacía).
     { id: 'procesos', titulo: 'Mis procesos', icono: 'pasos', h1: 'Tus procesos', sub: 'Cómo haces cada cosa, paso a paso. Abre uno para ver sus pasos.' },
     // «Cerebro» solo sale abierta con «Abrir plataforma» en el ordenador que tiene el cerebro: su texto nunca sale de él.
-    { id: 'cerebro', titulo: 'Cerebro', icono: 'libro', h1: 'Tu cerebro', sub: 'Lo que Claude sabe de ti y de tu trabajo. Abre una ficha para leerla y pulsa «Ver historial» para ir hacia atrás y hacia delante por cada cambio que ha tenido. El buscador mira en fichas, resultados y fuentes. Aquí solo se mira.' }
+    { id: 'cerebro', titulo: 'Cerebro', icono: 'cerebro', h1: 'Tu cerebro', sub: 'Lo que Claude sabe de ti y de tu trabajo. Abre una ficha para leerla y pulsa «Ver historial» para ir hacia atrás y hacia delante por cada cambio que ha tenido. El buscador mira en fichas, resultados y fuentes. Aquí solo se mira.' }
   ];
   function existe(p) { return p.id === 'cerebro' ? existeCerebro() : p.id !== 'procesos' || Array.isArray(D.procesos); }
   function existeCerebro() { return typeof hayCerebro !== 'undefined' && hayCerebro && puente; }
@@ -525,7 +525,7 @@ a.cb-fila:hover { background: var(--gris); }
     personas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
     casa: '<path d="M3 11 12 4l9 7M5 9.5V20h14V9.5"/>',
     birrete: '<path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v5"/>',
-    libro: '<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h14"/>',
+    cerebro: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/>',
     taza: '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/>',
     diapositivas: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',
     megafono: '<path d="M3 10v4h4l8 4V6L7 10H3zM18 9a4 4 0 0 1 0 6"/>',
