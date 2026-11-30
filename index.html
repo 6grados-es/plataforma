@@ -275,7 +275,7 @@ button.chip-cuando.pausada { opacity: .55; }
 /* Por condición (dentro de Skills y rutinas) */
 .seg-skills { margin: 0 0 24px; }
 .formas { display: grid; gap: 10px; }
-.fila-toca { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1.25fr) 150px 84px; gap: 14px; align-items: center; padding: 13px 18px; cursor: pointer; }
+.fila-toca { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1.25fr) 150px 44px 84px; gap: 14px; align-items: center; padding: 13px 18px; cursor: pointer; }
 .fila-toca + .fila-toca { border-top: 1px solid var(--linea); }
 .fila-toca:hover { background: var(--hueco); }
 .fila-toca .quien-toca b { font-weight: 500; font-size: 15px; display: block; line-height: 1.3; }
@@ -285,6 +285,21 @@ button.chip-cuando.pausada { opacity: .55; }
 .fila-toca .cuando-toca { font-size: 13px; color: var(--tinta-2); }
 .fila-toca .cuando-toca.tarde { color: var(--tinta); font-weight: 500; }
 .fila-toca .btn { justify-self: end; }
+.btn-coment { justify-self: end; position: relative; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linea-fuerte); background: none; display: grid; place-items: center; color: var(--tinta-2); }
+.btn-coment:hover, .btn-coment.on { background: var(--gris); color: var(--tinta); }
+.btn-coment svg { width: 16px; height: 16px; }
+.btn-coment b { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--tinta); color: var(--pagina); font-size: 10.5px; font-weight: 600; display: grid; place-items: center; }
+.coment-toca { padding: 4px 18px 16px 46px; border-top: 1px dashed var(--linea); }
+.coment-toca .uno { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--linea); }
+.coment-toca .uno p { margin: 0; flex: 1; white-space: pre-wrap; }
+.coment-toca .uno small { display: block; color: var(--tinta-3); font-size: 12px; margin-top: 2px; }
+.coment-toca .uno button { border: 0; background: none; color: var(--tinta-3); padding: 2px; }
+.coment-toca .uno button svg { width: 15px; height: 15px; }
+.coment-toca textarea { width: 100%; min-height: 64px; margin-top: 10px; border: 1px solid var(--linea-fuerte); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; background: var(--pagina); color: var(--tinta); resize: vertical; box-sizing: border-box; }
+.coment-toca .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.filtros-toca { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 6px; }
+.filtros-toca select { border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 6px 30px 6px 14px; font: inherit; font-size: 13px; background: var(--pagina); color: var(--tinta); -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; max-width: 100%; }
+.filtros-toca .btn.principal { margin-left: auto; }
 .punto-toca { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 .punto-toca.retrasado, .punto-toca.bloqueado { background: #c62828; }
 .punto-toca.bloqueado { background: none; border: 2.5px solid #c62828; }
@@ -295,10 +310,15 @@ button.chip-cuando.pausada { opacity: .55; }
 .grupo-toca { margin-top: 26px; }
 .grupo-toca h2 { display: flex; align-items: center; gap: 10px; }
 .grupo-toca h2 .cuenta { color: var(--tinta-3); font-weight: 400; }
-@media (max-width: 860px) {
-  .fila-toca { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px 12px; padding: 13px 14px; }
-  .fila-toca .que-toca, .fila-toca .cuando-toca { grid-column: 2 / 4; }
-  .fila-toca .btn { grid-column: 3; grid-row: 1; }
+@media (max-width: 1100px) {
+  .fila-toca { grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 6px 10px; padding: 13px 14px; }
+  .fila-toca .punto-toca, .fila-toca .quien-toca { grid-row: 1; }
+  .fila-toca .que-toca, .fila-toca .cuando-toca { grid-column: 2 / 5; }
+  .fila-toca .btn-coment { grid-column: 3; grid-row: 1; }
+  .fila-toca .btn { grid-column: 4; grid-row: 1; }
+  .fila-toca > span:empty { display: none; }
+  .coment-toca { padding: 4px 14px 14px 14px; }
+  .filtros-toca .btn.principal { margin-left: 0; }
 }
 .fila-ru { display: grid; grid-template-columns: 36px minmax(0, 1.3fr) minmax(0, 1fr) 150px; gap: 14px; align-items: center; padding: 13px 18px; width: 100%; border: 0; background: none; text-align: left; color: var(--tinta); font: inherit; }
 .fila-ru + .fila-ru { border-top: 1px solid var(--linea); }
@@ -593,6 +613,7 @@ a.cb-fila:hover { background: var(--gris); }
     lupa: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
     mas: '<path d="M12 5v14M5 12h14"/>',
+    bocadillo: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
     bandeja: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6l2-8z"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -771,6 +792,7 @@ a.cb-fila:hover { background: var(--gris); }
   var vistaRu = ({ condiciones: 'condicion', condicion: 'condicion', secuencial: 'secuencial', hora: 'hora' })[params.get('vista')] || 'todas';
   var procesoAbierto = params.get('proceso') || null;
   var vistaPr = params.get('vista') === 'procesos' || procesoAbierto ? 'procesos' : 'toca';
+  var filtroProc = params.get('filtro') || '', filtroInst = params.get('de') || '', comentAbierto = null;
   var filtroCon = 'todos', filtroApps = params.get('artefactos') === '1' ? 'artefactos' : 'apps';
   var puente = false, pendientes = 0, listaCambios = [], carpeta = '', busca = '';
   // Modo remoto: la web publicada (sin puente local) con llave. `remoto.conectado`: el ordenador ha dado señales hace poco.
@@ -1866,10 +1888,61 @@ a.cb-fila:hover { background: var(--gris); }
     });
     return l;
   }
+  // Comentarios de la persona sobre cada cliente o reunión (una «instancia» de un proceso), para pasárselos a Claude.
+  // Van en `comentarios_procesos` de datos.js; la clave es proceso + nombre, que no cambia aunque cambie el ciclo.
+  function claveInst(p, e) { return p.id + '|' + e.nombre; }
+  function comentariosDe(k) { return (D.comentarios_procesos || []).filter(function (c) { return c.clave === k; }); }
+  function textoComentarios(lista) {
+    return 'Te dejo comentarios sobre «Mis procesos» de ' + dondeEsta() + '. Sigue su INSTRUCCIONES.md. Cada uno va sobre un cliente o una reunión y el paso en que estaba:\n' +
+      lista.map(function (c, i) { return (i + 1) + '. ' + c.nombre + ' (' + c.proceso + ', paso «' + c.paso + '»): ' + c.texto; }).join('\n') +
+      '\n\nAplica lo que pidan (en el proceso, en sus pasos o en lo que lo pone al día), borra de `comentarios_procesos` en datos.js los que hayas resuelto y dime en una línea qué has cambiado en cada uno.';
+  }
+  function cajaComentarios(x) {
+    var k = claveInst(x.p, x.e), cs = comentariosDe(k), txt = '';
+    var area = h('textarea', { placeholder: 'Escribe tu comentario sobre ' + x.nombre + '…', oninput: function () { txt = this.value; } });
+    function guardarComent() {
+      if (enRemoto() || !puente) return sinPuente();
+      if (!txt.trim()) return avisar('Escribe el comentario');
+      D.comentarios_procesos = (D.comentarios_procesos || []).concat([{ id: uid(), clave: k, nombre: x.nombre, proceso: x.p.nombre, paso: x.texto, texto: txt.trim(), fecha: new Date().toISOString() }]);
+      guardar(); pintar(); avisar('Comentario guardado');
+    }
+    setTimeout(function () { area.focus(); }, 0);
+    return h('div', { class: 'coment-toca' }, cs.map(function (c) {
+      return h('div', { class: 'uno' }, [h('p', {}, [c.texto, h('small', {}, 'Sobre «' + c.paso + '» · ' + hace(c.fecha))]),
+        h('button', { title: 'Borrar este comentario', onclick: function () {
+          if (enRemoto() || !puente) return sinPuente();
+          var antes = D.comentarios_procesos.slice();
+          D.comentarios_procesos = antes.filter(function (z) { return z.id !== c.id; }); guardar(); pintar();
+          avisar('Comentario borrado', function () { D.comentarios_procesos = antes; guardar(); pintar(); });
+        } }, svg('cerrar'))]);
+    }).concat([area, h('div', { class: 'acciones' }, [
+      h('button', { class: 'btn suave', onclick: function () { comentAbierto = null; pintar(); } }, 'Cerrar'),
+      h('button', { class: 'btn principal', onclick: guardarComent }, 'Guardar')])]));
+  }
+  function ponerFiltroUrl() {
+    try { var q = '?pestana=procesos' + (filtroProc ? '&filtro=' + encodeURIComponent(filtroProc) : '') + (filtroInst ? '&de=' + encodeURIComponent(filtroInst) : ''); history.replaceState(null, '', location.pathname + q); } catch (e) {}
+  }
   function vistaToca() {
-    var l = filasToca();
-    if (!l.length) return h('div', { class: 'vacio' }, 'Aún no sigues ningún proceso. Abre uno en «Procesos» y pulsa «Añadir».');
-    var nodo = h('div', {});
+    var todas = filasToca();
+    if (!todas.length) return h('div', { class: 'vacio' }, 'Aún no sigues ningún proceso. Abre uno en «Procesos» y pulsa «Añadir».');
+    var ps = (D.procesos || []).filter(function (p) { return (p.ejecuciones || []).length; });
+    if (filtroProc && !ps.some(function (p) { return p.id === filtroProc; })) filtroProc = '';
+    var insts = [];
+    ps.forEach(function (p) { if (filtroProc && p.id !== filtroProc) return; (p.ejecuciones || []).forEach(function (e) { insts.push({ k: claveInst(p, e), t: e.nombre + (filtroProc ? '' : ' · ' + p.nombre) }); }); });
+    if (filtroInst && !insts.some(function (i) { return i.k === filtroInst; })) filtroInst = '';
+    var l = todas.filter(function (x) { return (!filtroProc || x.p.id === filtroProc) && (!filtroInst || claveInst(x.p, x.e) === filtroInst); });
+    var coments = D.comentarios_procesos || [];
+    var filtros = h('div', { class: 'filtros-toca' }, [
+      ps.length > 1 ? h('div', { class: 'segmento' }, [['', 'Todos']].concat(ps.map(function (p) { return [p.id, p.nombre]; })).map(function (o) {
+        return h('button', { class: filtroProc === o[0] ? 'on' : '', onclick: function () { filtroProc = o[0]; filtroInst = ''; ponerFiltroUrl(); pintar(); } }, o[1]);
+      })) : null,
+      h('select', { 'aria-label': 'Cliente o reunión', onchange: function () { filtroInst = this.value; ponerFiltroUrl(); pintar(); } },
+        [h('option', { value: '' }, filtroProc ? 'Todos los de este proceso' : 'Todos los clientes y reuniones')].concat(insts.map(function (i) { return h('option', { value: i.k, selected: i.k === filtroInst ? 'selected' : null }, i.t); }))),
+      coments.length ? h('button', { class: 'btn principal', title: 'Copia tus comentarios en un texto para pegarlo en un chat de Claude', onclick: function () {
+        copiarAClaude(textoComentarios(coments), 'Copiado. Pégalo en un chat de Claude y él lo aplica');
+      } }, [svg('copiar'), 'Copiar a Claude · ' + coments.length]) : null]);
+    var nodo = h('div', {}, [filtros]);
+    if (!l.length) nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:20px' }, 'Nada que hacer con este filtro.'));
     GRUPOS_TOCA.forEach(function (g) {
       var del = l.filter(function (x) { return x.estado === g.id; });
       if (!del.length) return;
@@ -1877,19 +1950,21 @@ a.cb-fila:hover { background: var(--gris); }
       nodo.appendChild(h('section', { class: 'grupo-toca' }, [
         h('div', { class: 'titulo-seccion', style: 'margin:0 0 4px' }, [h('h2', {}, [h('i', { class: 'punto-toca ' + g.id }), g.t, h('span', { class: 'cuenta' }, '· ' + del.length)])]),
         g.p ? h('p', { class: 'sub', style: 'margin:0 0 10px' }, g.p) : null,
-        h('div', { class: 'tarjeta lista' }, del.map(function (x) {
+        h('div', { class: 'tarjeta lista' }, [].concat.apply([], del.map(function (x, n) {
+          var kc = claveInst(x.p, x.e) + '#' + (x.sub || '') , nc = comentariosDe(claveInst(x.p, x.e)).length, abierto = comentAbierto === kc;
           var cuando = x.vence ? (x.estado === 'bloqueado' ? 'debía estar ' : '') + cuandoTexto(new Date(x.vence).getTime()) : '';
-          return h('div', { class: 'fila-toca', role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn')) return; vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
+          return [h('div', { class: 'fila-toca', role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn, .btn-coment')) return; vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
             h('i', { class: 'punto-toca ' + x.estado }),
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
             h('span', { class: 'que-toca' }, [x.quien ? iconoQuien(x.quien) : null, h('span', {}, [x.texto, x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' || x.estado === 'bloqueado' ? ' tarde' : '') }, cuando),
+            h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
             typeof x.k === 'number' ? h('button', { class: 'btn suave', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
             } }, 'Hecho') : h('span', {})
-          ]);
-        }))
+          ]), abierto ? cajaComentarios(x) : null].filter(Boolean);
+        })))
       ]));
     });
     return nodo;
