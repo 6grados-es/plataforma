@@ -445,11 +445,11 @@ export function crearCerebro(RAIZ) {
   const LECTURAS = process.env.PLATAFORMA_LECTURAS || path.join(os.homedir(), '.claude', 'cerebro-lecturas.tsv');
   const DIAS_MAPA = 28;
   let memoUso = null;
-  function uso() {
+  async function uso() {
     let st = null; try { st = fs.statSync(LECTURAS); } catch {}
     const idx = indice();
     const firma = (st ? st.mtimeMs + ':' + st.size : 'no') + '|' + idx.mapa.size;
-    if (memoUso && memoUso.firma === firma) return memoUso.v;
+    if (memoUso && memoUso.firma === firma && Date.now() - memoUso.t < 30000) return memoUso.v;
     const dia = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     const filas = []; let desde = null, hasta = null;
     if (st) {
@@ -465,6 +465,21 @@ export function crearCerebro(RAIZ) {
     const n = desde ? Math.min(DIAS_MAPA, Math.max(1, Math.round((hoy0 - new Date(new Date(desde).setHours(0, 0, 0, 0))) / 864e5) + 1)) : 14;
     const dias = []; for (let i = n - 1; i >= 0; i--) dias.push(dia(hoy0.getTime() - i * 864e5 + 432e5));
     const pos = new Map(dias.map((d, i) => [d, i]));
+    // Escrituras: cada commit que toca la ficha (git), desde el mismo primer día del mapa.
+    const escr = new Map(); let hayEscr = false;
+    try {
+      await conGit(); hayEscr = true;
+      const salida = await git(['log', '--no-merges', '--since=' + dias[0] + 'T00:00:00', '--format=%x01%aI', '--name-only', '--', 'fichas']);
+      for (const bloque of salida.split('\x01')) {
+        const [cab, ...rutas] = bloque.split('\n'); const ms = Date.parse(cab); if (isNaN(ms)) continue;
+        for (const ru of rutas) {
+          const m = /^fichas\/([a-z0-9][a-z0-9-]*)\.md$/.exec(ru.trim()); if (!m || !idx.mapa.has(m[1])) continue;
+          let e = escr.get(m[1]); if (!e) escr.set(m[1], e = { total: 0, ultimo: '', porDia: new Array(n).fill(0) });
+          e.total++; const iso = new Date(ms).toISOString(); if (iso > e.ultimo) e.ultimo = iso;
+          const k = pos.get(dia(ms)); if (k !== undefined) e.porDia[k]++;
+        }
+      }
+    } catch { /* sin git: solo lecturas */ }
     const cuenta = new Map(), lineas = filas.length;
     for (const [t, id, chat, ms] of filas) {
       let c = cuenta.get(id); if (!c) cuenta.set(id, c = { total: 0, chats: new Set(), ultimo: '', porDia: new Array(n).fill(0) });
@@ -475,12 +490,13 @@ export function crearCerebro(RAIZ) {
     let siempre = new Set(); try { siempre = new Set([...fs.readFileSync(path.join(RAIZ, 'CLAUDE.md'), 'utf8').matchAll(/@fichas\/([a-z0-9-]+)\.md/g)].map((m) => m[1])); } catch {}
     const fichas = [...idx.mapa.keys()].map((id) => {
       const c = cuenta.get(id), r = idx.raiz(id);
-      return { id, siempre: siempre.has(id), titulo: idx.mapa.get(id).titulo, parteDe: r !== id ? idx.mapa.get(r).titulo : null,
+      const e = escr.get(id);
+      return { id, siempre: siempre.has(id), cambios: e ? e.total : 0, ultimoCambio: e ? e.ultimo : null, porDiaCambios: e ? e.porDia : new Array(n).fill(0), titulo: idx.mapa.get(id).titulo, parteDe: r !== id ? idx.mapa.get(r).titulo : null,
         total: c ? c.total : 0, chats: c ? c.chats.size : 0, ultimo: c ? c.ultimo : null, porDia: c ? c.porDia : new Array(n).fill(0) };
     });
     fichas.sort((a, b) => (b.siempre - a.siempre) || b.total - a.total || b.chats - a.chats || COLACION.compare(a.titulo, b.titulo));
-    const v = { hay: !!st, desde, hasta, lecturas: lineas, dias, fichas };
-    memoUso = { firma, v };
+    const v = { hay: !!st, hayEscr, desde, hasta, lecturas: lineas, cambios: [...escr.values()].reduce((a, e) => a + e.total, 0), dias, fichas };
+    memoUso = { firma, v, t: Date.now() };
     return v;
   }
   // Un archivo tal cual, para abrirlo en otra pestaña. Lo sirve servidor.mjs con «Content-Security-Policy: sandbox»:
