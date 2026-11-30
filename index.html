@@ -1911,7 +1911,7 @@ a.cb-fila:hover { background: var(--gris); }
     var d = p.datos;
     return h('div', { class: 'cb' }, [
       cerBuscador(''),
-      h('div', { class: 'cifras' }, [h('div', { class: 'cifra' }, [h('b', {}, d.principales), h('span', {}, 'fichas')]), h('div', { class: 'cifra' }, [h('b', {}, d.total - d.principales), h('span', {}, 'partes de fichas')])]),
+      h('div', { class: 'cifras' }, [h('div', { class: 'cifra' }, [h('b', {}, d.principales), h('span', {}, 'fichas')]), h('div', { class: 'cifra' }, [h('b', {}, d.total - d.principales), h('span', {}, 'partes: subtemas que cuelgan de una ficha')])]),
       h('div', { class: 'tarjeta cb-lista' }, d.fichas.map(function (f) {
         return h('div', { class: 'cb-fila' }, [
           h('a', { href: hashCerebro('ficha', f.id), style: 'text-decoration:none;color:inherit' }, [h('b', {}, f.titulo), f.frase ? h('p', {}, cerTexto(f.frase)) : null]),
