@@ -71,7 +71,7 @@ window.PLATAFORMA = {
 - Nada que vaya a un cliente (correo, WhatsApp) se envía solo, aunque la condición esté en automático: se deja preparado y lo envía la persona.
 
 ### Mis procesos (opcional)
-- `procesos`: cómo hace la persona cada cosa, paso a paso. Si `procesos` no existe, la pestaña no sale. Cada proceso es un modelo: `{ id, nombre, para, figura (icono plano), fases: [ { titulo: "El día antes", pasos: [ { id, texto, skill (opcional: la que hace ese paso) } ] } ], ejecuciones: [] }`.
+- `procesos`: cómo hace la persona cada cosa, paso a paso. Si `procesos` no existe, la pestaña no sale. `quien` dice quién hace el paso y sale como icono, al estilo BPMN: `yo` (humano: lo hace la persona), `claude` (robot: lo hace Claude solo) o `claude-ok` (los dos: Claude lo prepara y la persona da el ok o lo envía; todo lo que llega a un cliente va aquí). `skill`: la skill de las suyas que hace ese paso, si la hay; pon todas las que encajen con lo que hace el paso. Cada proceso es un modelo: `{ id, nombre, para, figura (icono plano), fases: [ { titulo: "El día antes", pasos: [ { id, texto, quien, skill } ] } ], ejecuciones: [] }`.
 - `ejecuciones`: cada vez que se sigue el modelo con alguien o algo (una por cliente, una por tipo de reunión de equipo): `{ id, nombre, tipo: "cliente"|"equipo", desde: "aaaa-mm-dd", pasos: { <id del paso>: "hecho"|"en-marcha"|"pendiente" } }`. La web todavía no las enseña.
 
 ### Apps

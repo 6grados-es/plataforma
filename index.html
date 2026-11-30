@@ -297,7 +297,13 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
 .pagina-proceso .icono-grande svg { width: 26px; height: 26px; }
 .fase { margin: 30px 0 0; }
 .fase h2 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
-.paso { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 0; font-size: 15.5px; line-height: 1.5; }
+.paso { display: grid; grid-template-columns: 30px 58px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 0; font-size: 15.5px; line-height: 1.5; }
+.quien { display: inline-flex; gap: 4px; align-self: start; margin-top: -1px; }
+.quien i { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; border: 1px solid var(--linea); background: var(--pagina); color: var(--tinta); }
+.quien i.yo { background: var(--tinta); color: var(--pagina); border-color: var(--tinta); }
+.quien svg { width: 15px; height: 15px; }
+.leyenda-quien { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+.leyenda-quien > span { display: inline-flex; align-items: center; gap: 8px; }
 .paso .num { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); text-align: right; }
 .paso .etq { align-self: center; }
 @media (max-width: 1100px) {
@@ -318,8 +324,8 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   .cond > .mas { grid-column: 3; grid-row: 1; }
   .cond .hace, .cond .modo { grid-column: 1 / 4; }
   .cond .modo { justify-self: start; }
-  .paso { grid-template-columns: 26px minmax(0, 1fr); }
-  .paso .etq { grid-column: 2; justify-self: start; }
+  .paso { grid-template-columns: 26px 58px minmax(0, 1fr); }
+  .paso .etq { grid-column: 3; justify-self: start; }
 }
 </style>
 </head>
@@ -380,6 +386,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     pasos: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
     rama: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-4 5-9.5 6.5"/>',
     atras: '<path d="M15 18l-6-6 6-6"/>',
+    humano: '<circle cx="12" cy="7" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/>',
     globo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
     chat: '<path d="M4 5h16v11H9l-5 4V5z"/>',
     diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -1372,18 +1379,26 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     pintar(); window.scrollTo(0, 0);
   }
   function contarPasos(p) { return p.fases.reduce(function (n, f) { return n + (f.pasos || []).length; }, 0); }
+  // Quién hace cada paso, como en BPMN: un humano si lo haces tú, un robot si lo hace Claude, los dos si Claude lo prepara y tú das el ok.
+  var QUIEN = { yo: { t: 'Lo haces tú', i: ['humano'] }, claude: { t: 'Lo hace Claude', i: ['robot'] }, 'claude-ok': { t: 'Lo prepara Claude y tú das el ok', i: ['robot', 'humano'] } };
+  function iconoQuien(q) {
+    var d = QUIEN[q]; if (!d) return h('span', {});
+    return h('span', { class: 'quien', title: d.t, 'aria-label': d.t }, d.i.map(function (k) { return h('i', { class: k === 'humano' ? 'yo' : '' }, svg(k)); }));
+  }
   function paginaProceso(p) {
     var n = 0;
+    var hay = {}; p.fases.forEach(function (f) { (f.pasos || []).forEach(function (x) { if (x.quien) hay[x.quien] = 1; }); });
     return h('div', { class: 'pagina-proceso' }, [
       h('button', { class: 'volver', onclick: function () { abrirProceso(null); } }, [svg('atras'), 'Mis procesos']),
       h('div', { class: 'icono-grande' }, svg(p.figura && ICONOS[p.figura] ? p.figura : 'pasos')),
       h('h1', {}, p.nombre),
-      p.para ? h('p', { class: 'sub' }, p.para) : null
+      p.para ? h('p', { class: 'sub' }, p.para) : null,
+      Object.keys(hay).length ? h('div', { class: 'leyenda-quien' }, Object.keys(QUIEN).filter(function (q) { return hay[q]; }).map(function (q) { return h('span', {}, [iconoQuien(q), QUIEN[q].t]); })) : null
     ].concat(p.fases.map(function (f) {
       return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
         n++;
         var s = x.skill ? skillPorNombre(x.skill) : null;
-        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), h('span', {}, x.texto), x.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : x.skill }, (s && s.icono ? s.icono + ' ' : '') + x.skill) : null]);
+        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), iconoQuien(x.quien), h('span', {}, x.texto), x.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : x.skill }, x.skill) : null]);
       })));
     })));
   }
