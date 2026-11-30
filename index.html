@@ -441,7 +441,7 @@ button.chip-cuando.pausada { opacity: .55; }
 /* Cerebro: fichas, su historial (git) y la búsqueda en fichas, resultados y fuentes. Solo se mira. */
 .cb { max-width: 900px; }
 .cb.cb-ancho { max-width: 1120px; }
-.cb-puertas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 4px 0 16px; }
+.cb-puertas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 16px; }
 .cb-puerta { padding: 18px 18px 12px; display: flex; flex-direction: column; }
 .cb-puerta-cab { display: flex; align-items: center; gap: 10px; text-decoration: none !important; color: inherit; }
 .cb-puerta-cab svg { width: 20px; height: 20px; }
@@ -454,6 +454,15 @@ button.chip-cuando.pausada { opacity: .55; }
 .cb-fila-n { display: flex !important; align-items: baseline; gap: 12px; }
 .cb-con-icono { display: inline-flex; align-items: center; gap: 8px; }
 .cb-con-icono svg { width: 16px; height: 16px; color: var(--tinta-3); }
+.cb-larga { display: flex; align-items: center; gap: 14px; padding: 18px 20px; margin: 0 0 12px; text-decoration: none !important; color: inherit; }
+.cb-larga:hover { background: var(--gris); }
+.cb-larga > svg { width: 22px; height: 22px; flex: none; }
+.cb-larga .txt { flex: 1; min-width: 0; }
+.cb-larga .txt b { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.cb-larga .txt p { margin: 2px 0 0; color: var(--tinta-2); font-size: 14px; }
+.cb-larga .n { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); white-space: nowrap; }
+.cb-larga > svg:last-child { width: 18px; height: 18px; color: var(--tinta-3); }
+@media (max-width: 860px) { .cb-larga { flex-wrap: wrap; } .cb-larga .n { order: 3; width: 100%; padding-left: 36px; } .cb-larga > svg:last-child { display: none; } }
 .cb-uso-entrada { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; margin: 0 0 8px; text-decoration: none !important; color: inherit; }
 .cb-uso-entrada:hover { background: var(--gris); }
 .cb-uso-entrada svg { width: 20px; height: 20px; margin-top: 2px; flex: none; }
@@ -635,6 +644,7 @@ a.cb-fila:hover { background: var(--gris); }
     pasos: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
     rama: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-4 5-9.5 6.5"/>',
     atras: '<path d="M15 18l-6-6 6-6"/>',
+    sigue: '<path d="M9 18l6-6-6-6"/>',
     mitad: '<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 0 14z" fill="currentColor"/>',
     bien: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     humano: '<circle cx="12" cy="7" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/>',
@@ -2185,13 +2195,9 @@ a.cb-fila:hover { background: var(--gris); }
         h('div', { class: 'cifra' }, [h('b', {}, d.total - d.principales), h('span', {}, 'partes: subtemas que cuelgan de una ficha')]),
         h('div', { class: 'cifra' }, [h('b', {}, z.resultados.total), h('span', {}, 'resultados entregados')]),
         h('div', { class: 'cifra' }, [h('b', {}, z.fuentes.total), h('span', {}, 'fuentes: sesiones, Plaud y material')])]),
+      h('a', { class: 'tarjeta cb-larga', href: hashCerebro('indice') }, [svg('cerebro'), h('div', { class: 'txt' }, [h('b', {}, 'Índice'), h('p', {}, 'Lo que el cerebro sabe, un tema por ficha. Pulsa para ver todas.')]), h('span', { class: 'n' }, d.principales + ' fichas · ' + (d.total - d.principales) + ' partes'), svg('sigue')]),
+      h('a', { class: 'tarjeta cb-larga', href: hashCerebro('uso') }, [svg('reloj'), h('div', { class: 'txt' }, [h('b', {}, 'Ver uso de las fichas')]), h('span', { class: 'n' }, 'mapa de calor y ranking'), svg('sigue')]),
       h('div', { class: 'cb-puertas' }, [
-        h('div', { class: 'tarjeta cb-puerta' }, [
-          h('a', { class: 'cb-puerta-cab', href: hashCerebro('indice') }, [svg('cerebro'), h('b', {}, 'Índice'), h('span', { class: 'n' }, d.principales + ' fichas')]),
-          h('p', { class: 'cb-puerta-txt' }, 'Lo que el cerebro sabe, un tema por ficha. Cada una dice cómo está hoy, cómo se hace y qué se sabe; las partes llevan el detalle.'),
-          h('div', { class: 'cb-lista' }, [
-            h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('indice') }, [h('b', {}, 'Ver todas las fichas'), h('span', { class: 'n' }, d.principales + ' + ' + (d.total - d.principales) + ' partes')]),
-            h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('uso') }, [h('b', {}, 'Uso de las fichas'), h('span', { class: 'n' }, 'ranking')])])]),
         puerta('Resultados', z.resultados, 'Lo entregado, por área y fecha: informes, páginas y datos.'),
         puerta('Fuentes', z.fuentes, 'De dónde sale lo que dicen las fichas: sesiones, grabaciones de Plaud y material.')]),
     ]);
