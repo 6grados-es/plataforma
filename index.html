@@ -312,7 +312,8 @@ button.chip-cuando.pausada { opacity: .55; }
 .tabla-ejec th { font-family: var(--f-mono); font-size: 12px; font-weight: 400; color: var(--tinta-3); }
 .tabla-ejec th.fase-cab { white-space: normal; line-height: 1.25; vertical-align: bottom; font-family: inherit; font-size: 12px; color: var(--tinta-2); text-align: left; padding-left: 8px; border-left: 1px solid var(--linea); }
 .tabla-ejec th:first-child, .tabla-ejec td:first-child { text-align: left; padding-left: 0; padding-right: 14px; position: sticky; left: 0; background: var(--pagina); z-index: 1; }
-.tabla-ejec td.quien-n { font-weight: 500; }
+.tabla-ejec td.quien-n { font-weight: 500; white-space: normal; min-width: 170px; max-width: 240px; line-height: 1.3; }
+@media (max-width: 600px) { .tabla-ejec td.quien-n { min-width: 130px; max-width: 150px; } }
 .tabla-ejec td.quien-n small { display: block; color: var(--tinta-3); font-weight: 400; font-size: 12px; }
 .tabla-ejec .sep { border-left: 1px solid var(--linea); }
 .estado { width: 24px; height: 24px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--pagina); display: inline-grid; place-items: center; color: var(--tinta); padding: 0; }
@@ -1655,7 +1656,7 @@ button.chip-cuando.pausada { opacity: .55; }
     }
     var nodo = h('section', { class: 'seguimiento' }, [
       h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
-      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, es.some(function (e) { return e.auto; }) ? 'Los clientes se ponen al día solos con la app de clientes' + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]))
+      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, es.some(function (e) { return e.auto; }) ? 'Los clientes se ponen al día solos con la app de clientes' + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')].concat(p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : [])))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
     var cab1 = h('tr', {}, [h('th', {}, '')].concat(cabFases.map(function (f) { return h('th', { class: 'fase-cab', colspan: f.n }, f.t); }), [h('th', {}, '')]));
@@ -1667,6 +1668,14 @@ button.chip-cuando.pausada { opacity: .55; }
         var v = e.pasos[q.x.id] || 'pendiente';
         return h('td', { class: q.inicio ? 'sep' : '' }, h('button', { class: 'estado ' + v, title: q.x.texto + ': ' + NOM_ESTADO[v] + (e.detalle && e.detalle[q.x.id] ? ' · ' + e.detalle[q.x.id] : ''), 'aria-label': e.nombre + ' · ' + q.x.texto + ': ' + NOM_ESTADO[v], onclick: function () {
           if (enRemoto() || !puente) return sinPuente();
+          if (p.secuencial) {   // en orden: pulsar marca hecho todo hasta ahí; pulsar el último hecho lo desmarca
+            var k = pasos.indexOf(q), ult = -1;
+            pasos.forEach(function (z, i) { if (e.pasos[z.x.id] === 'hecho') ult = i; });
+            var hasta = v === 'hecho' && k === ult ? k - 1 : k;
+            e.pasos = {}; pasos.forEach(function (z, i) { if (i <= hasta) e.pasos[z.x.id] = 'hecho'; });
+            e.mano = hasta;
+            guardar(); pintar(); return;
+          }
           var antes = e.pasos[q.x.id], sig = ESTADOS[(ESTADOS.indexOf(v) + 1) % 3];
           if (sig === 'pendiente') delete e.pasos[q.x.id]; else e.pasos[q.x.id] = sig;
           guardar(); pintar();
