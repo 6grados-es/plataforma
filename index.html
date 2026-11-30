@@ -168,6 +168,7 @@ h1::after { content: ''; display: inline-block; width: 9px; height: 9px; border-
 button.chip-cuando { background: none; border: 1px dashed var(--linea-fuerte); color: var(--tinta-2); }
 button.chip-cuando:hover { border-style: solid; color: var(--tinta); }
 button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space: nowrap; max-width: 100%; }
+button.chip-cuando.pausada { opacity: .55; }
 .chip-cuando .corto { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .chip-cuando .punto { width: 7px; height: 7px; }
 @media (hover: hover) { .skill button.chip-cuando:not(.fijo) { opacity: 0; transition: opacity .12s; } .skill:hover button.chip-cuando, .skill button.chip-cuando:focus-visible { opacity: 1; } }
@@ -828,7 +829,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
 
   // ---------- menú flotante ----------
   function cerrarMenus() { document.querySelectorAll('.menu-flot').forEach(function (m) { m.remove(); }); }
-  document.addEventListener('click', function (e) { if (!e.target.closest('.menu-flot') && !e.target.closest('.mas') && !e.target.closest('.marca-logo')) cerrarMenus(); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.menu-flot') && !e.target.closest('.mas') && !e.target.closest('.marca-logo') && !e.target.closest('.abre-menu')) cerrarMenus(); });
   function menuFlot(boton, opciones) {
     cerrarMenus();
     var r = boton.getBoundingClientRect();
@@ -1280,16 +1281,30 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
           (s.llama_a || []).forEach(function (n) { como.push(h('span', { class: 'etq mono', title: 'La usa por dentro' }, '↳ ' + n)); });
           // Cómo se lanza sola: un chip por cada forma que tenga (hora, condición, después de otra skill).
           var chips = [];
-          if (s.programada) chips.push(h('button', { class: 'chip-cuando fijo', title: 'Por hora: ' + s.programada, onclick: function () { actual = 'rutinas'; irA('hora'); } }, [svg('reloj'), h('span', { class: 'corto' }, corto(s.programada, 34))]));
+          var rsHora = D.rutinas.filter(function (r) { return r.skill === s.nombre && (!r.disparador || r.disparador.tipo !== 'skill'); });
+          rsHora.forEach(function (r) {
+            var t = (r.disparador && r.disparador.texto) || r.cuando || '';
+            chips.push(h('button', { class: 'chip-cuando fijo abre-menu' + (r.activa ? '' : ' pausada'), title: 'Por hora: ' + t + (r.activa ? '' : ' (en pausa)'), onclick: function (e) {
+              menuFlot(e.currentTarget, [{ texto: 'Cambiar cuándo', accion: function () { editarRutina(r); } }, { texto: r.activa ? 'Pausar' : 'Poner en marcha', accion: function () { pausarRutina(r); } }, { texto: 'Ejecutar ahora', accion: function () { ejecutarAhora(r); } }]);
+            } }, [svg('reloj'), h('span', { class: 'corto' }, corto(t, 34)), r.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
+          });
+          if (s.programada && !rsHora.length) chips.push(h('span', { class: 'chip-cuando', title: 'Por hora: ' + s.programada }, [svg('reloj'), h('span', { class: 'corto' }, corto(s.programada, 34))]));
           D.condiciones.filter(function (c) { return c.skill === s.nombre; }).forEach(function (c) {
-            chips.push(h('button', { class: 'chip-cuando fijo', title: 'Por condición: ' + c.condicion + (c.modo === 'automatico' ? ' (automático)' : ' (te lo propone)'), onclick: function () { editarCondicion(c); } }, [svg('rama'), h('span', { class: 'corto' }, corto(c.condicion, 34))]));
+            chips.push(h('button', { class: 'chip-cuando fijo abre-menu', title: 'Por condición: ' + c.condicion + (c.modo === 'automatico' ? ' (automático)' : ' (te lo propone)'), onclick: function (e) {
+              menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { editarCondicion(c); } }, { texto: c.modo === 'automatico' ? 'Que me lo proponga' : 'Ponerla automática', accion: function () { modoCondicion(c, c.modo === 'automatico' ? 'propone' : 'automatico'); } }, { texto: 'Quitar', peligro: true, accion: function () { quitarCondicion(c); } }]);
+            } }, [svg('rama'), h('span', { class: 'corto' }, corto(c.condicion, 34))]));
           });
           cs.filter(function (k) { return k.b && k.b.nombre === s.nombre; }).forEach(function (k) {
-            chips.push(h('button', { class: 'chip-cuando fijo', title: 'Secuencial: se lanza al terminar «' + tit(k.a) + '»', onclick: function () { if (!k.rutina && k.a.despues) encadenarSkill(k.a); } }, [svg('cadena'), h('span', { class: 'corto' }, 'Tras ' + corto(tit(k.a), 28)), k.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
+            chips.push(h('button', { class: 'chip-cuando fijo abre-menu', title: 'Secuencial: se lanza al terminar «' + tit(k.a) + '»', onclick: function (e) {
+              if (k.rutina) return editarRutina(k.rutina);
+              menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { despuesDe(s, k.a.nombre); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(k.a); } }]);
+            } }, [svg('cadena'), h('span', { class: 'corto' }, 'Tras ' + corto(tit(k.a), 28)), k.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
           });
           if (s.despues && (s.despues.skill || s.despues.texto)) {
             var tras = s.despues.skill ? tit(skillPorNombre(s.despues.skill)) || s.despues.skill : s.despues.texto;
-            chips.push(h('button', { class: 'chip-cuando fijo', title: 'Al terminar, lanza: ' + tras + (s.despues.pendiente ? ' (por aplicar)' : ''), onclick: function () { encadenarSkill(s); } }, [svg('cadena'), h('span', { class: 'corto' }, '→ ' + corto(tras, 28)), s.despues.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
+            chips.push(h('button', { class: 'chip-cuando fijo abre-menu', title: 'Al terminar, lanza: ' + tras + (s.despues.pendiente ? ' (por aplicar)' : ''), onclick: function (e) {
+              menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { encadenarSkill(s); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(s); } }]);
+            } }, [svg('cadena'), h('span', { class: 'corto' }, '→ ' + corto(tras, 28)), s.despues.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
           }
           chips.push(h('button', { class: 'chip-cuando', onclick: function () { programarSkillFormas(s); } }, [svg('mas'), 'Programar']));
           return h('div', { class: 'skill' + (s.activada ? '' : ' apagada') }, [
@@ -1332,7 +1347,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   function vistaTodas() {
     var l = todasRutinas();
     var nodo = h('div', {}, [
-      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn', onclick: function (e) {
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn abre-menu', onclick: function (e) {
         menuFlot(e.currentTarget, [{ texto: 'Por hora', accion: nuevaRutina }, { texto: 'Por condición', accion: function () { editarCondicion(null); } }, { texto: 'Secuencial', accion: function () {
           if (!puente) return sinPuente();
           elegirSkill('Nueva secuencia: ¿qué skill va primero?', 'Después eliges cuál se lanza cuando termine.', null, null, function (n) { var a = skillPorNombre(n); if (!a) return avisar('Elige una skill de la lista'); encadenarSkill(a); });
@@ -1396,6 +1411,32 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     var d1 = dentro(); if (d1) nodo.appendChild(d1);
     return nodo;
   }
+  function editarRutina(r) {
+    if (!puente) return sinPuente();
+    editarDisparador('¿Cuándo se lanza «' + r.nombre + '»?', r.disparador, function (disp, donde) {
+      r.disparador = disp; r.cuando = disp.texto; r.donde = donde; r.pendiente = r.pendiente || 'cambiar';
+      var s = D.skills.filter(function (x) { return x.nombre === r.skill; })[0]; if (s) s.programada = disp.texto;
+      guardar(); pintar(); apuntarCambio({ que: 'cambiar-disparador', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null, disparador: disp, donde: donde });
+      avisar('Ahora: ' + disp.texto + ' · ' + donde);
+    }, r.skill, r.donde);
+  }
+  function pausarRutina(r) {
+    if (enRemoto()) {
+      var pausar = function (val) { ordenRemota('rutina', { id: r.id, activa: val }, (val ? 'En marcha: ' : 'En pausa: ') + r.nombre + ' · en tu ordenador', function () { pausar(!val); }); };
+      return pausar(!r.activa);
+    }
+    if (!puente) return sinPuente();
+    var v = !r.activa;
+    function poner(val) { r.activa = val; r.pendiente = r.pendiente || 'cambiar'; guardar(); pintar(); apuntarCambio({ que: val ? 'activar-tarea' : 'pausar-tarea', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null }); }
+    poner(v);
+    avisar((v ? 'En marcha: ' : 'En pausa: ') + r.nombre, function () { poner(!v); });
+  }
+  function modoCondicion(c, m) {
+    if (enRemoto() || !puente) return sinPuente();
+    if (c.modo === m) return;
+    var antes = c.modo; c.modo = m; guardar(); pintar();
+    avisar((m === 'automatico' ? 'Automático: ' : 'Te lo propone: ') + c.condicion, function () { c.modo = antes; guardar(); pintar(); });
+  }
   function vistaPorHora() {
     var rs = D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; });
     var nodo = h('div', {}, [
@@ -1407,15 +1448,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
       var tp = r.disparador.tipo || 'hora';
       var ico = { hora: 'reloj', correo: 'sobre', skill: 'cadena' }[tp] || 'evento';
       var etqDisp = { hora: 'Con horario', correo: 'Cuando llega un correo', skill: 'Al terminar otra skill' }[tp] || 'Cuando pasa algo';
-      function editar() {
-        if (!puente) return sinPuente();
-        editarDisparador('¿Cuándo se lanza?', r.disparador, function (disp, donde) {
-          r.disparador = disp; r.cuando = disp.texto; r.donde = donde; r.pendiente = r.pendiente || 'cambiar';
-          var s = D.skills.filter(function (x) { return x.nombre === r.skill; })[0]; if (s) s.programada = disp.texto;
-          guardar(); pintar(); apuntarCambio({ que: 'cambiar-disparador', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null, disparador: disp, donde: donde });
-          avisar('Ahora: ' + disp.texto + ' · ' + donde);
-        }, r.skill, r.donde);
-      }
+      function editar() { editarRutina(r); }
       return h('div', { class: 'tarjeta rutina' + (r.activa ? '' : ' apagada') }, [
         h('div', { class: 'disparo' }, [h('div', { class: 'logo' }, svg(ico)), h('div', {}, [h('small', {}, etqDisp), h('b', {}, r.disparador.texto || r.cuando), (r.disparador.comprueba || (tp === 'correo' ? 'cada hora' : '')) ? h('span', { class: 'comprueba' }, 'Claude lo mira ' + (r.disparador.comprueba || 'cada hora')) : null])]),
         h('div', { class: 'texto-rutina' }, [h('h3', {}, r.nombre), h('p', {}, r.que && r.que !== r.nombre ? r.que : '')]),
@@ -1425,17 +1458,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
           r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «Copiar a Claude» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
           h('button', { class: 'mas primero', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: 'Ejecutar ahora (copia el texto para Claude)', onclick: function () { ejecutarAhora(r); } }, svg('play')),
           h('button', { class: 'mas', 'aria-label': 'Cambiar cuándo', title: 'Cambiar cuándo', onclick: editar }, svg('lapiz')),
-          h('button', { class: 'interruptor' + (r.activa ? ' on' : ''), role: 'switch', 'aria-checked': r.activa ? 'true' : 'false', 'aria-label': (r.activa ? 'Pausar ' : 'Activar ') + r.nombre, onclick: function () {
-            if (enRemoto()) {
-              var pausar = function (val) { ordenRemota('rutina', { id: r.id, activa: val }, (val ? 'En marcha: ' : 'En pausa: ') + r.nombre + ' · en tu ordenador', function () { pausar(!val); }); };
-              return pausar(!r.activa);
-            }
-            if (!puente) return sinPuente();
-            var v = !r.activa;
-            function poner(val) { r.activa = val; r.pendiente = r.pendiente || 'cambiar'; guardar(); pintar(); apuntarCambio({ que: val ? 'activar-tarea' : 'pausar-tarea', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null }); }
-            poner(v);
-            avisar((v ? 'En marcha: ' : 'En pausa: ') + r.nombre, function () { poner(!v); });
-          } })
+          h('button', { class: 'interruptor' + (r.activa ? ' on' : ''), role: 'switch', 'aria-checked': r.activa ? 'true' : 'false', 'aria-label': (r.activa ? 'Pausar ' : 'Activar ') + r.nombre, onclick: function () { pausarRutina(r); } })
         ])
       ]);
     })));
@@ -1632,7 +1655,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     }
     var nodo = h('section', { class: 'seguimiento' }, [
       h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
-      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, 'Pulsa una casilla para cambiarla.')]))
+      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, es.some(function (e) { return e.auto; }) ? 'Los clientes se ponen al día solos con la app de clientes' + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
     var cab1 = h('tr', {}, [h('th', {}, '')].concat(cabFases.map(function (f) { return h('th', { class: 'fase-cab', colspan: f.n }, f.t); }), [h('th', {}, '')]));
@@ -1640,9 +1663,9 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     var filas = es.map(function (e) {
       e.pasos = e.pasos || {};
       var hechos = pasos.filter(function (q) { return e.pasos[q.x.id] === 'hecho'; }).length;
-      return h('tr', {}, [h('td', { class: 'quien-n' }, [e.nombre, h('small', {}, e.tipo === 'equipo' ? 'Reunión de equipo' : 'Cliente')])].concat(pasos.map(function (q) {
+      return h('tr', {}, [h('td', { class: 'quien-n' }, [e.nombre, h('small', {}, e.sub || (e.tipo === 'equipo' ? 'Reunión de equipo' : 'Cliente'))])].concat(pasos.map(function (q) {
         var v = e.pasos[q.x.id] || 'pendiente';
-        return h('td', { class: q.inicio ? 'sep' : '' }, h('button', { class: 'estado ' + v, title: q.x.texto + ': ' + NOM_ESTADO[v], 'aria-label': e.nombre + ' · ' + q.x.texto + ': ' + NOM_ESTADO[v], onclick: function () {
+        return h('td', { class: q.inicio ? 'sep' : '' }, h('button', { class: 'estado ' + v, title: q.x.texto + ': ' + NOM_ESTADO[v] + (e.detalle && e.detalle[q.x.id] ? ' · ' + e.detalle[q.x.id] : ''), 'aria-label': e.nombre + ' · ' + q.x.texto + ': ' + NOM_ESTADO[v], onclick: function () {
           if (enRemoto() || !puente) return sinPuente();
           var antes = e.pasos[q.x.id], sig = ESTADOS[(ESTADOS.indexOf(v) + 1) % 3];
           if (sig === 'pendiente') delete e.pasos[q.x.id]; else e.pasos[q.x.id] = sig;
