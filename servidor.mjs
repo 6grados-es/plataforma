@@ -155,6 +155,14 @@ const servidor = http.createServer(async (req, res) => {
       let cer = null; try { const c = await elCerebro(); cer = c ? c.resumen() : null; } catch {}
       return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), cerebro: cer });
     }
+    if (req.method === 'GET' && url.pathname === '/api/cerebro/crudo') {
+      const c = await elCerebro();
+      if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
+      const f = c.crudo(url.searchParams.get('ruta') || '');
+      res.writeHead(200, { 'Content-Type': f.tipo, 'Content-Length': f.peso, 'Content-Security-Policy': 'sandbox allow-scripts allow-popups',
+        'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return fs.createReadStream(f.real).pipe(res);
+    }
     if (req.method === 'GET' && url.pathname.startsWith('/api/cerebro/')) {
       const c = await elCerebro();
       if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });

@@ -9,11 +9,16 @@
 //   GET /api/cerebro/buscar?q=…           busca en fichas, resultados y fuentes (por nombre, título y contenido)
 //   GET /api/cerebro/historial?ruta=…     los cambios (commits de git) de un .md o .json, del más nuevo al más viejo
 //   GET /api/cerebro/version?ruta=&v=…    cómo quedó en un cambio y qué líneas entraron, salieron o cambiaron
+//   GET /api/cerebro/zonas                cuántos archivos hay en resultados/ y fuentes/, por carpeta
+//   GET /api/cerebro/carpeta?ruta=…       lo que hay en una carpeta de resultados/ o fuentes/ (lo más nuevo primero)
+//   GET /api/cerebro/uso                  cuántas veces ha abierto Claude cada ficha (registro ~/.claude/cerebro-lecturas.tsv)
+//   GET /api/cerebro/crudo?ruta=…         un archivo tal cual (HTML, PDF, imagen), aislado con CSP sandbox
 //
 // Dónde está el cerebro lo decide solo este servidor (nunca el navegador ni datos.js): PLATAFORMA_CEREBRO, o la carpeta
 // que contiene a la plataforma, o una carpeta «Cerebro»/«cerebro» al lado. Una carpeta es un cerebro si tiene fichas/.
 // Git se lanza sin shell, con la lista de argumentos y GIT_OPTIONAL_LOCKS=0: solo órdenes que leen (log, diff, cat-file).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 
@@ -24,6 +29,9 @@ const ES_FICHA = /^(?:fichas|fuentes\/fichas-archivadas)\/[a-z0-9][a-z0-9-]*\.md
 const RE_WIKI = /\[\[([^\]\n]+)\]\]/g;
 const RE_RUTA_SUELTA = /\b((?:fichas|resultados|fuentes)\/[\w./-]*\w)/g;
 const COLACION = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+const CRUDOS = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.pdf': 'application/pdf', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+  '.csv': 'text/plain; charset=utf-8', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4' };
 const AUTO = /^Sincronizaci[oó]n autom[aá]tica/i;
 
 class Fallo extends Error { constructor(estado, mensaje) { super(mensaje); this.status = estado; } }
@@ -385,11 +393,115 @@ export function crearCerebro(RAIZ) {
     return res;
   }
 
+  // ---------- resultados y fuentes: carpetas ----------
+  const ZONAS = ['resultados', 'fuentes'];
+  let memoZonas = null;
+  function zonas() {
+    if (memoZonas && Date.now() - memoZonas.t < 10000) return memoZonas.v;
+    const v = {};
+    for (const z of ZONAS) {
+      const carpetas = []; let sueltos = 0, total = 0, ultimo = 0;
+      for (const d of ls(path.join(RAIZ, z))) {
+        if (d.name.startsWith('.')) continue;
+        if (d.isDirectory()) {
+          const lista = archivos(z + '/' + d.name);
+          let m = 0; for (const f of lista) { try { m = Math.max(m, fs.statSync(path.join(RAIZ, f)).mtimeMs); } catch {} }
+          carpetas.push({ nombre: d.name, ruta: z + '/' + d.name, n: lista.length });
+          total += lista.length; ultimo = Math.max(ultimo, m);
+        } else if (d.isFile()) {
+          sueltos++; total++;
+          try { ultimo = Math.max(ultimo, fs.statSync(path.join(RAIZ, z, d.name)).mtimeMs); } catch {}
+        }
+      }
+      carpetas.sort((a, b) => b.n - a.n || COLACION.compare(a.nombre, b.nombre));
+      v[z] = { total, sueltos, carpetas, mtime: ultimo ? new Date(ultimo).toISOString() : null };
+    }
+    let mi = 0; try { mi = fs.statSync(path.join(RAIZ, 'INDICE.md')).mtimeMs; } catch {}
+    v.indice = mi ? new Date(mi).toISOString() : null;
+    memoZonas = { t: Date.now(), v };
+    return v;
+  }
+  function carpeta(ruta) {
+    const { real, rel } = confinar(RAIZ, String(ruta || ''));
+    if (!ZONAS.includes(rel.split('/')[0])) throw new Fallo(403, 'solo resultados y fuentes');
+    if (!fs.statSync(real).isDirectory()) throw new Fallo(404, 'no es una carpeta');
+    const carpetas = [], lista = [];
+    for (const d of ls(real)) {
+      if (d.name.startsWith('.')) continue;
+      const r = rel + '/' + d.name;
+      if (d.isDirectory()) carpetas.push({ nombre: d.name, ruta: r, n: archivos(r).length });
+      else if (d.isFile()) {
+        let st; try { st = fs.statSync(path.join(real, d.name)); } catch { continue; }
+        const t = esTexto(d.name) ? (leido(r)?.titulo || '') : '';
+        lista.push({ nombre: d.name, ruta: r, titulo: redactar(t), mtime: new Date(st.mtimeMs).toISOString(), texto: esTexto(d.name), abre: CRUDOS[extDe(d.name)] ? true : false, peso: st.size });
+      }
+    }
+    carpetas.sort((a, b) => COLACION.compare(a.nombre, b.nombre));
+    lista.sort((a, b) => b.mtime.localeCompare(a.mtime) || COLACION.compare(a.nombre, b.nombre));
+    return { ruta: rel, carpetas, archivos: lista };
+  }
+  // ---------- uso: cuántas veces se abre cada ficha ----------
+  // El registro lo escribe el gancho de lecturas del cerebro (una línea por Read de una ficha: fecha, ficha, chat).
+  const LECTURAS = process.env.PLATAFORMA_LECTURAS || path.join(os.homedir(), '.claude', 'cerebro-lecturas.tsv');
+  const DIAS_MAPA = 28;
+  let memoUso = null;
+  function uso() {
+    let st = null; try { st = fs.statSync(LECTURAS); } catch {}
+    const idx = indice();
+    const firma = (st ? st.mtimeMs + ':' + st.size : 'no') + '|' + idx.mapa.size;
+    if (memoUso && memoUso.firma === firma) return memoUso.v;
+    const dia = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    const filas = []; let desde = null, hasta = null;
+    if (st) {
+      for (const l of fs.readFileSync(LECTURAS, 'utf8').split('\n')) {
+        const [t, id, chat] = l.split('\t');
+        if (!t || !id || !idx.mapa.has(id)) continue;
+        const ms = Date.parse(t); if (isNaN(ms)) continue;
+        filas.push([t, id, chat, ms]); if (!desde || t < desde) desde = t; if (!hasta || t > hasta) hasta = t;
+      }
+    }
+    // El mapa empieza el primer día con registro (como mucho, los últimos DIAS_MAPA días).
+    const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
+    const n = desde ? Math.min(DIAS_MAPA, Math.max(1, Math.round((hoy0 - new Date(new Date(desde).setHours(0, 0, 0, 0))) / 864e5) + 1)) : 14;
+    const dias = []; for (let i = n - 1; i >= 0; i--) dias.push(dia(hoy0.getTime() - i * 864e5 + 432e5));
+    const pos = new Map(dias.map((d, i) => [d, i]));
+    const cuenta = new Map(), lineas = filas.length;
+    for (const [t, id, chat, ms] of filas) {
+      let c = cuenta.get(id); if (!c) cuenta.set(id, c = { total: 0, chats: new Set(), ultimo: '', porDia: new Array(n).fill(0) });
+      c.total++; if (chat) c.chats.add(chat); if (t > c.ultimo) c.ultimo = t;
+      const k = pos.get(dia(ms)); if (k !== undefined) c.porDia[k]++;
+    }
+    // Las que CLAUDE.md carga con @fichas/x.md entran en cada chat sin abrirse: no se cuentan como poco usadas.
+    let siempre = new Set(); try { siempre = new Set([...fs.readFileSync(path.join(RAIZ, 'CLAUDE.md'), 'utf8').matchAll(/@fichas\/([a-z0-9-]+)\.md/g)].map((m) => m[1])); } catch {}
+    const fichas = [...idx.mapa.keys()].map((id) => {
+      const c = cuenta.get(id), r = idx.raiz(id);
+      return { id, siempre: siempre.has(id), titulo: idx.mapa.get(id).titulo, parteDe: r !== id ? idx.mapa.get(r).titulo : null,
+        total: c ? c.total : 0, chats: c ? c.chats.size : 0, ultimo: c ? c.ultimo : null, porDia: c ? c.porDia : new Array(n).fill(0) };
+    });
+    fichas.sort((a, b) => (b.siempre - a.siempre) || b.total - a.total || b.chats - a.chats || COLACION.compare(a.titulo, b.titulo));
+    const v = { hay: !!st, desde, hasta, lecturas: lineas, dias, fichas };
+    memoUso = { firma, v };
+    return v;
+  }
+  // Un archivo tal cual, para abrirlo en otra pestaña. Lo sirve servidor.mjs con «Content-Security-Policy: sandbox»:
+  // la página abierta no puede llamar a esta web ni leer nada de ella.
+  function crudo(ruta) {
+    const { real, rel } = confinar(RAIZ, String(ruta || ''));
+    if (!ZONAS.includes(rel.split('/')[0])) throw new Fallo(403, 'solo resultados y fuentes');
+    const tipo = CRUDOS[extDe(rel)];
+    if (!tipo) throw new Fallo(415, 'este tipo de archivo no se abre aquí');
+    const st = fs.statSync(real);
+    if (!st.isFile()) throw new Fallo(404, 'no es un archivo');
+    if (st.size > 60 * 1024 * 1024) throw new Fallo(413, 'demasiado grande');
+    return { real, tipo, peso: st.size };
+  }
+
   // Calentar la búsqueda al arrancar (la primera lee todos los archivos; después solo los que cambian).
   setTimeout(() => { try { buscar('precalentar'); } catch {} }, 3000).unref?.();
 
   return {
     raiz: RAIZ,
+    crudo,
     resumen() { const idx = indice(); return { hay: true, fichas: idx.mapa.size }; },
     // Responde a /api/cerebro/…: devuelve la respuesta o null si la ruta no es de aquí.
     async responder(url) {
@@ -401,6 +513,9 @@ export function crearCerebro(RAIZ) {
         case '/api/cerebro/buscar': return buscar(p('q').slice(0, 200));
         case '/api/cerebro/historial': return historial(p('ruta'));
         case '/api/cerebro/version': return version(p('ruta'), p('v'));
+        case '/api/cerebro/zonas': return zonas();
+        case '/api/cerebro/uso': return uso();
+        case '/api/cerebro/carpeta': return carpeta(p('ruta'));
         default: throw new Fallo(404, 'no existe');
       }
     },
