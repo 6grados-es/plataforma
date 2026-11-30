@@ -1608,7 +1608,7 @@ button.chip-cuando.pausada { opacity: .55; }
   }
   function contarPasos(p) { return p.fases.reduce(function (n, f) { return n + (f.pasos || []).length; }, 0); }
   // Quién hace cada paso, como en BPMN: un humano si lo haces tú, un robot si lo hace Claude, los dos si Claude lo prepara y tú das el ok.
-  var QUIEN = { yo: { t: 'Lo haces tú', i: ['humano'] }, claude: { t: 'Lo hace Claude', i: ['robot'] }, 'claude-ok': { t: 'Lo prepara Claude y tú das el ok', i: ['robot', 'humano'] } };
+  var QUIEN = { yo: { t: 'Lo haces tú', i: ['humano'] }, claude: { t: 'Lo hace Claude', i: ['robot'] }, 'claude-ok': { t: 'Lo empieza Claude y tú das el ok', i: ['robot', 'humano'] }, 'yo-claude': { t: 'Lo empiezas tú y lo termina Claude', i: ['humano', 'robot'] } };
   function iconoQuien(q) {
     var d = QUIEN[q]; if (!d) return h('span', {});
     return h('span', { class: 'quien', title: d.t, 'aria-label': d.t }, d.i.map(function (k) { return h('i', { class: k === 'humano' ? 'yo' : '' }, svg(k)); }));
