@@ -421,7 +421,7 @@ button.chip-cuando.pausada { opacity: .55; }
 /* Cerebro: fichas, su historial (git) y la búsqueda en fichas, resultados y fuentes. Solo se mira. */
 .cb { max-width: 900px; }
 .cb.cb-ancho { max-width: 1120px; }
-.cb-puertas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 16px; }
+.cb-puertas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 4px 0 16px; }
 .cb-puerta { padding: 18px 18px 12px; display: flex; flex-direction: column; }
 .cb-puerta-cab { display: flex; align-items: center; gap: 10px; text-decoration: none !important; color: inherit; }
 .cb-puerta-cab svg { width: 20px; height: 20px; }
@@ -1981,11 +1981,13 @@ a.cb-fila:hover { background: var(--gris); }
     if (vista === 'buscar') return { vista: 'buscar', q: arg };
     if (vista === 'carpeta') return { vista: 'carpeta', ruta: arg };
     if (vista === 'uso') return { vista: 'uso' };
+    if (vista === 'indice') return { vista: 'indice' };
     return { vista: 'portada' };
   }
   function hashCerebro(vista, arg, v) {
     if (vista === 'portada') return '#cerebro';
     if (vista === 'uso') return '#cerebro/uso';
+    if (vista === 'indice') return '#cerebro/indice';
     if (vista === 'historial') return '#cerebro/historial/' + encodeURI(arg) + (v ? '@' + v : '');
     return '#cerebro/' + vista + '/' + (vista === 'buscar' ? encodeURIComponent(arg) : encodeURI(arg));
   }
@@ -2078,6 +2080,7 @@ a.cb-fila:hover { background: var(--gris); }
     if (c.vista === 'buscar') { var hueco = h('div', { id: 'cb-resultados' }); setTimeout(pintarResultados, 0); return h('div', { class: 'cb' }, [cerBuscador(c.q), hueco]); }
     if (c.vista === 'carpeta') return h('div', { class: 'cb' }, carpetaCerebro(c.ruta));
     if (c.vista === 'uso') return h('div', { class: 'cb cb-ancho' }, usoCerebro());
+    if (c.vista === 'indice') return h('div', { class: 'cb' }, indiceCerebro());
     var p = cerDatos('/api/cerebro/fichas'), pz = cerDatos('/api/cerebro/zonas');
     if (!p.datos || !pz.datos) return h('div', { class: 'cb' }, [cerBuscador(''), cerEspera(p.error ? p : pz)]);
     var d = p.datos, z = pz.datos;
@@ -2098,16 +2101,14 @@ a.cb-fila:hover { background: var(--gris); }
         h('div', { class: 'cifra' }, [h('b', {}, z.resultados.total), h('span', {}, 'resultados entregados')]),
         h('div', { class: 'cifra' }, [h('b', {}, z.fuentes.total), h('span', {}, 'fuentes: sesiones, Plaud y material')])]),
       h('div', { class: 'cb-puertas' }, [
+        h('div', { class: 'tarjeta cb-puerta' }, [
+          h('a', { class: 'cb-puerta-cab', href: hashCerebro('indice') }, [svg('cerebro'), h('b', {}, 'Índice'), h('span', { class: 'n' }, d.principales + ' fichas')]),
+          h('p', { class: 'cb-puerta-txt' }, 'Lo que el cerebro sabe, un tema por ficha. Cada una dice cómo está hoy, cómo se hace y qué se sabe; las partes llevan el detalle.'),
+          h('div', { class: 'cb-lista' }, [
+            h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('indice') }, [h('b', {}, 'Ver todas las fichas'), h('span', { class: 'n' }, d.principales + ' + ' + (d.total - d.principales) + ' partes')]),
+            h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('uso') }, [h('b', {}, 'Uso de las fichas'), h('span', { class: 'n' }, 'ranking')])])]),
         puerta('Resultados', z.resultados, 'Lo entregado, por área y fecha: informes, páginas y datos.'),
         puerta('Fuentes', z.fuentes, 'De dónde sale lo que dicen las fichas: sesiones, grabaciones de Plaud y material.')]),
-      h('a', { class: 'tarjeta cb-uso-entrada', href: hashCerebro('uso') }, [svg('reloj'), h('div', {}, [h('b', {}, 'Uso de las fichas'), h('p', {}, 'Mapa de calor y ranking: cuáles abre más Claude y cuáles no se abren nunca.')])]),
-      h('div', { class: 'cb-grupo' }, [h('h2', {}, 'Índice de fichas'), h('span', {}, String(d.principales))]),
-      h('div', { class: 'tarjeta cb-lista' }, d.fichas.map(function (f) {
-        return h('div', { class: 'cb-fila' }, [
-          h('a', { href: hashCerebro('ficha', f.id), style: 'text-decoration:none;color:inherit' }, [h('b', {}, f.titulo), f.frase ? h('p', {}, cerTexto(f.frase)) : null]),
-          f.partes.length ? h('div', { class: 'cb-partes' }, f.partes.map(function (x) { return h('a', { class: 'etq', href: hashCerebro('ficha', x.id), style: 'text-decoration:none' }, x.titulo); })) : null
-        ]);
-      }))
     ]);
   }
   function pintarResultados() {
@@ -2161,6 +2162,18 @@ a.cb-fila:hover { background: var(--gris); }
       })) : (d.carpetas.length ? null : h('div', { class: 'vacio' }, 'Carpeta vacía.'))];
   }
   // Uso: cuántas veces ha abierto Claude cada ficha. Mapa de calor de los últimos días y ranking.
+  function indiceCerebro() {
+    var p = cerDatos('/api/cerebro/fichas'), volver = cerVolver('Cerebro', '#cerebro');
+    if (!p.datos) return [volver, cerEspera(p)];
+    var d = p.datos;
+    return [volver, h('p', { class: 'ceja' }, 'Cerebro'), h('h1', {}, 'Índice'), h('p', { class: 'sub' }, d.principales + ' fichas y ' + (d.total - d.principales) + ' partes. Pulsa una para leerla.'),
+      h('div', { class: 'tarjeta cb-lista' }, d.fichas.map(function (f) {
+        return h('div', { class: 'cb-fila' }, [
+          h('a', { href: hashCerebro('ficha', f.id), style: 'text-decoration:none;color:inherit' }, [h('b', {}, f.titulo), f.frase ? h('p', {}, cerTexto(f.frase)) : null]),
+          f.partes.length ? h('div', { class: 'cb-partes' }, f.partes.map(function (x) { return h('a', { class: 'etq', href: hashCerebro('ficha', x.id), style: 'text-decoration:none' }, x.titulo); })) : null
+        ]);
+      }))];
+  }
   function fechaCorta(d) { return +d.slice(8) + ' ' + MESES[+d.slice(5, 7) - 1]; }
   function usoCerebro() {
     var p = cerDatos('/api/cerebro/uso');
@@ -2206,7 +2219,7 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function fichaCerebro(id) {
     var p = cerDatos('/api/cerebro/ficha?id=' + encodeURIComponent(id));
-    var volver = cerVolver('Cerebro', '#cerebro');
+    var volver = cerVolver('Índice', hashCerebro('indice'));
     if (!p.datos) return [volver, cerEspera(p)];
     var f = p.datos;
     return [volver,
