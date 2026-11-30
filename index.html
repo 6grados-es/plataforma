@@ -472,14 +472,19 @@ button.chip-cuando.pausada { opacity: .55; }
 .cb-uso-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
 .cb-leyenda { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 12.5px; color: var(--tinta-2); max-width: 640px; line-height: 1.6; }
 .cb-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
-.cb-uso .mapa i { display: inline-block; width: 16px; height: 16px; border-radius: 3px; }
+.cb-uso .mapa i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; }
 .cb-uso { overflow: hidden; }
-.cb-uso-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 72px 124px; gap: 12px; align-items: center; padding: 8px 16px; text-decoration: none !important; color: inherit; font-size: 14px; }
+.cb-uso-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 16px; text-decoration: none !important; color: inherit; font-size: 14px; }
 .cb-uso-fila + .cb-uso-fila { border-top: 1px solid var(--linea); }
 a.cb-uso-fila:hover { background: var(--gris); }
 .cb-uso-fila .pos, .cb-uso-fila .num, .cb-uso-fila .ult { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3);  white-space: nowrap; }
 .cb-uso-fila .num { text-align: right; color: var(--tinta); }
-.cb-uso-cab .num.sel { color: var(--tinta); }
+.cb-uso-fila .grupo { display: flex; align-items: center; gap: 10px; justify-content: space-between; width: calc(var(--n) * 15px - 2px + 70px); }
+.cb-uso-fila .grupo .num { min-width: 60px; }
+.cb-uso-cab .grupo { font-family: var(--f-mono); font-size: 11px; color: var(--tinta-3); padding-right: 0; }
+.cb-uso-cab .grupo.sel { color: var(--tinta); font-weight: 600; }
+.cb-orden-uso { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--tinta-2); }
+.cb-orden-uso .cb-modo { margin: 0; }
 .cb-modo { display: inline-flex; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px; gap: 2px; margin: 0 0 22px; }
 .cb-modo a { padding: 6px 16px; border-radius: 999px; font-size: 14px; text-decoration: none !important; color: var(--tinta); }
 .cb-modo a[aria-current] { background: var(--acento); color: var(--acento-texto); }
@@ -496,17 +501,16 @@ a.cb-uso-fila:hover { background: var(--gris); }
 .c3 { background: color-mix(in srgb, var(--tinta) 70%, var(--hueco)); }
 .c4 { background: var(--tinta); }
 @media (min-width: 861px) and (max-width: 1240px) {
-  .cb-uso-fila { grid-template-columns: 40px minmax(0, 1fr) 72px 124px; row-gap: 6px; }
-  .cb-uso-fila .mapa { grid-column: 2 / -1; grid-row: 2; }
-  .cb-uso-cab .mapa-cab { display: none; }
+  .cb-uso .mapa i { width: 10px; height: 10px; }
+  .cb-uso-fila .grupo { width: calc(var(--n) * 12px - 2px + 70px); }
 }
 @media (max-width: 860px) {
   .cb-puertas { grid-template-columns: 1fr; }
-  .cb-uso-fila { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 10px; padding: 9px 12px; }
-  .cb-uso-fila .mapa { grid-column: 2 / 4; grid-row: 2; }
-  .cb-uso-fila .ult { display: none; }
-  .cb-uso .mapa i { width: 10px; height: 10px; }
-  .cb-uso-cab .mapa-cab { display: none; }
+  .cb-uso-fila { grid-template-columns: 26px minmax(0, 1fr) auto auto; gap: 4px 8px; padding: 9px 12px; }
+  .cb-uso-fila .mapa { display: none; }
+  .cb-uso-barra .cb-leyenda { display: none; }
+  .cb-uso-fila .grupo { width: 60px; justify-content: flex-end; }
+  .cb-uso-fila .grupo .num { min-width: 0; }
 }
 .cb-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; }
 .cb-barra .buscar { flex: 1 1 320px; max-width: 460px; }
@@ -2084,13 +2088,13 @@ a.cb-fila:hover { background: var(--gris); }
     if (vista === 'ficha' || vista === 'archivo') return { vista: vista, ruta: arg };
     if (vista === 'buscar') return { vista: 'buscar', q: arg };
     if (vista === 'carpeta') return { vista: 'carpeta', ruta: arg };
-    if (vista === 'uso') return { vista: 'uso', ruta: arg === 'escritura' ? 'escritura' : 'lectura' };
+    if (vista === 'uso') return { vista: 'uso', ruta: arg === 'lectura' ? 'lectura' : 'cambios' };
     if (vista === 'indice') return { vista: 'indice' };
     return { vista: 'portada' };
   }
   function hashCerebro(vista, arg, v) {
     if (vista === 'portada') return '#cerebro';
-    if (vista === 'uso') return '#cerebro/uso' + (arg === 'escritura' ? '/escritura' : '');
+    if (vista === 'uso') return '#cerebro/uso' + (arg === 'lectura' ? '/lectura' : '');
     if (vista === 'indice') return '#cerebro/indice';
     if (vista === 'historial') return '#cerebro/historial/' + encodeURI(arg) + (v ? '@' + v : '');
     return '#cerebro/' + vista + '/' + (vista === 'buscar' ? encodeURIComponent(arg) : encodeURI(arg));
@@ -2276,43 +2280,46 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function fechaCorta(d) { return +d.slice(8) + ' ' + MESES[+d.slice(5, 7) - 1]; }
   function usoCerebro(modo) {
-    var esc = modo === 'escritura';
+    var porLect = modo === 'lectura';
     var p = cerDatos('/api/cerebro/uso');
     var volver = cerVolver('Cerebro', '#cerebro');
     if (!p.datos) return [volver, cerEspera(p)];
     var u = p.datos;
     if (!u.hay && !u.hayEscr) return [volver, h('h1', {}, 'Uso de las fichas'), h('div', { class: 'vacio' }, 'Este ordenador no tiene registro de uso de las fichas.')];
     var nivel = function (n) { return !n ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 7 ? 3 : 4; };
-    var lista = u.fichas.slice();
-    if (esc) lista.sort(function (a, b) { return b.cambios - a.cambios || a.titulo.localeCompare(b.titulo, 'es'); });
+    var N = Math.min(14, u.dias.length), dias = u.dias.slice(-N);
+    var lect = function (f) { return f.siempre ? 1e9 : f.total; };
+    var lista = u.fichas.slice().sort(porLect
+      ? function (a, b) { return lect(b) - lect(a) || b.chats - a.chats || b.cambios - a.cambios; }
+      : function (a, b) { return b.cambios - a.cambios || lect(b) - lect(a) || a.titulo.localeCompare(b.titulo, 'es'); });
     var sinLeer = u.fichas.filter(function (f) { return !f.total && !f.siempre; }).length;
     var sinCambios = u.fichas.filter(function (f) { return !f.cambios; }).length;
-    var desde = fechaCorta(u.dias[0]);
+    var desde = fechaCorta(dias[0]);
+    var mapa = function (serie, palabra) { return h('span', { class: 'mapa' }, serie.slice(-N).map(function (n, k) { return h('i', { class: 'c' + nivel(n), title: fechaCorta(dias[k]) + ': ' + n + ' ' + palabra[n === 1 ? 0 : 1] }); })); };
     var cab = h('div', { class: 'cb-uso-fila cb-uso-cab' }, [h('span', { class: 'pos' }, '#'), h('span', { class: 'nom' }, 'Ficha'),
-      h('span', { class: 'mapa-cab', style: 'width:' + (u.dias.length * 18 - 2) + 'px' }, [h('span', {}, desde), h('span', {}, 'hoy')]),
-      h('span', { class: 'num sel' }, esc ? 'Cambios' : 'Lecturas'), h('span', { class: 'ult' }, esc ? 'Último cambio' : 'Última lectura')]);
+      h('span', { class: 'grupo' + (porLect ? '' : ' sel') }, 'Cambios'), h('span', { class: 'grupo' + (porLect ? ' sel' : '') }, 'Lecturas')]);
     var filas = lista.map(function (f, i) {
-      var dias = esc ? f.porDiaCambios : f.porDia, palabra = esc ? ['cambio', 'cambios'] : ['vez', 'veces'];
-      var ult = esc ? (f.ultimoCambio ? hace(f.ultimoCambio) : 'sin cambios') : (f.siempre ? 'en cada chat' : f.ultimo ? hace(f.ultimo) : 'nunca');
-      var cero = esc ? !f.cambios : !(f.total || f.siempre);
+      var cero = !f.cambios && !(f.total || f.siempre);
       return h('a', { class: 'cb-uso-fila' + (cero ? ' cero' : ''), href: hashCerebro('ficha', f.id) }, [
         h('span', { class: 'pos' }, String(i + 1)),
         h('span', { class: 'nom' }, [h('b', {}, f.titulo), f.siempre ? h('small', {}, 'Se carga sola al empezar cada chat') : f.parteDe ? h('small', {}, 'Parte de ' + f.parteDe) : null]),
-        h('span', { class: 'mapa' }, dias.map(function (n, k) { return h('i', { class: 'c' + nivel(n), title: u.dias[k] + ': ' + n + ' ' + palabra[n === 1 ? 0 : 1] }); })),
-        h('span', { class: 'num' }, esc ? String(f.cambios) : f.siempre ? 'siempre' : String(f.total)),
-        h('span', { class: 'ult' }, ult)]);
+        h('span', { class: 'grupo', title: f.ultimoCambio ? 'Último cambio ' + hace(f.ultimoCambio) : 'Sin cambios' }, [mapa(f.porDiaCambios, ['cambio', 'cambios']), h('span', { class: 'num' }, String(f.cambios))]),
+        h('span', { class: 'grupo', title: f.siempre ? 'Se lee en cada chat' : f.ultimo ? 'Última lectura ' + hace(f.ultimo) : 'Nunca leída' }, [mapa(f.porDia, ['vez', 'veces']), h('span', { class: 'num' }, f.siempre ? 'siempre' : String(f.total))])]);
     });
-    var pest = function (m, txt) { return h('a', { href: hashCerebro('uso', m), 'aria-current': (m === 'escritura') === esc ? 'page' : null, onclick: function (e) { e.preventDefault(); location.replace(hashCerebro('uso', m)); } }, txt); };
+    var orden = function (m, txt) { var on = (m === 'lectura') === porLect; return h('a', { href: hashCerebro('uso', m), 'aria-current': on ? 'page' : null, onclick: function (e) { e.preventDefault(); location.replace(hashCerebro('uso', m)); } }, txt); };
     return [volver, h('p', { class: 'ceja' }, 'Cerebro'), h('h1', {}, 'Uso de las fichas'),
-      h('p', { class: 'sub' }, esc ? 'Cuántas veces se ha cambiado cada ficha desde el ' + desde + ' (' + u.cambios + ' cambios, sacados de su historial).' : 'Cuántas veces ha abierto Claude cada ficha para leerla desde el ' + desde + ' (' + u.lecturas + ' lecturas).'),
-      h('div', { class: 'cb-modo', role: 'tablist' }, [pest('lectura', 'Lectura'), pest('escritura', 'Escritura')]),
-      h('div', { class: 'cifras' }, esc
-        ? [h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinCambios), h('span', {}, 'fichas cambiadas')]), h('div', { class: 'cifra' }, [h('b', {}, sinCambios), h('span', {}, 'fichas sin ningún cambio')])]
-        : [h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinLeer), h('span', {}, 'fichas leídas alguna vez')]), h('div', { class: 'cifra' }, [h('b', {}, sinLeer), h('span', {}, 'fichas que no se han leído nunca')])]),
+      h('p', { class: 'sub' }, 'Cuántas veces se ha cambiado cada ficha (' + u.cambios + ' cambios, sacados de su historial) y cuántas la ha abierto Claude para leerla (' + u.lecturas + ' lecturas), desde el ' + fechaCorta(u.dias[0]) + '.'),
+      h('div', { class: 'cifras' }, [
+        h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinCambios), h('span', {}, 'fichas cambiadas')]),
+        h('div', { class: 'cifra' }, [h('b', {}, sinCambios), h('span', {}, 'sin ningún cambio')]),
+        h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinLeer), h('span', {}, 'fichas leídas')]),
+        h('div', { class: 'cifra' }, [h('b', {}, sinLeer), h('span', {}, 'nunca leídas')])]),
       h('div', { class: 'cb-uso-barra' }, [
-        h('span', { class: 'cb-leyenda' }, ['Cada cuadrito es un día, del ' + desde + ' a hoy. Cuanto más oscuro, más veces se ' + (esc ? 'cambió' : 'leyó') + ' ese día: ', h('i', { class: 'c0' }), ' ninguna ', h('i', { class: 'c1' }), ' 1 ', h('i', { class: 'c2' }), ' 2-3 ', h('i', { class: 'c3' }), ' 4-7 ', h('i', { class: 'c4' }), ' 8 o más'])]),
-      h('div', { class: 'tarjeta cb-uso' }, [cab].concat(filas))];
+        h('span', { class: 'cb-orden-uso' }, [h('span', {}, 'Ordenar por'), h('span', { class: 'cb-modo' }, [orden('cambios', 'Cambios'), orden('lectura', 'Lecturas')])]),
+        h('span', { class: 'cb-leyenda' }, ['Cada cuadrito es un día, del ' + desde + ' a hoy; cuanto más oscuro, más veces ese día: ', h('i', { class: 'c0' }), ' ninguna ', h('i', { class: 'c1' }), ' 1 ', h('i', { class: 'c2' }), ' 2-3 ', h('i', { class: 'c3' }), ' 4-7 ', h('i', { class: 'c4' }), ' 8 o más'])]),
+      h('div', { class: 'tarjeta cb-uso', style: '--n:' + N }, [cab].concat(filas))];
   }
+
 
   function cerVolver(texto, href) { return h('a', { class: 'volver', href: href, style: 'text-decoration:none' }, [svg('atras'), texto]); }
   function cerLinea(l, enlaces, marca) {
