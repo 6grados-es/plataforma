@@ -1874,16 +1874,14 @@ a.cb-fila:hover { background: var(--gris); }
         var ps = e.pasos || {}, k = -1;
         orden.some(function (z, i) { if (ps[z.id] !== 'hecho') { k = i; return true; } return false; });
         var base = { p: p, e: e, nombre: e.nombre, sub: p.nombre + (e.sub ? ' · ' + e.sub : '') };
+        // Si ya toca agendar la siguiente (pasó su hora), eso va por delante de lo que quede del ciclo.
+        if (k >= 0 && e.siguiente && e.siguiente.vence && new Date(e.siguiente.vence).getTime() < Date.now()) k = -1;
         if (k >= 0) {
           var z = orden[k], v = e.vence && e.vence[z.id];
           l.push(Object.assign({}, base, { k: k, quien: z.quien, texto: z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
         } else if (e.siguiente) {
           l.push(Object.assign({}, base, { quien: e.siguiente.quien, texto: e.siguiente.texto, vence: e.siguiente.vence, estado: estadoToca(e.siguiente.quien, e.siguiente.vence) }));
         } else l.push(Object.assign({}, base, { texto: 'Ciclo cerrado', estado: 'aldia' }));
-        if (e.anterior) {
-          var za = orden.filter(function (z) { return z.id === e.anterior.paso; })[0];
-          if (za) l.push(Object.assign({}, base, { nombre: e.nombre, sub: p.nombre + ' · ' + e.anterior.ciclo + ', sin cerrar', quien: za.quien, texto: za.texto, vence: e.anterior.vence, falta: e.anterior.falta, estado: estadoToca(za.quien, e.anterior.vence) }));
-        }
       });
     });
     return l;
@@ -1939,7 +1937,12 @@ a.cb-fila:hover { background: var(--gris); }
         [h('option', { value: '' }, filtroProc ? 'Todos los de este proceso' : 'Todos los clientes y reuniones')].concat(insts.map(function (i) { return h('option', { value: i.k, selected: i.k === filtroInst ? 'selected' : null }, i.t); }))),
       coments.length ? h('button', { class: 'btn principal', title: 'Copia tus comentarios en un texto para pegarlo en un chat de Claude', onclick: function () {
         copiarAClaude(textoComentarios(coments), 'Copiado. Pégalo en un chat de Claude y él lo aplica');
-      } }, [svg('copiar'), 'Copiar a Claude · ' + coments.length]) : null]);
+      } }, [svg('copiar'), 'Copiar a Claude · ' + coments.length]) : null,
+      coments.length ? h('button', { class: 'btn suave', title: 'Borra todos los comentarios', onclick: function () {
+        if (enRemoto() || !puente) return sinPuente();
+        var antes = coments.slice(); D.comentarios_procesos = []; comentAbierto = null; guardar(); pintar();
+        avisar('Comentarios borrados', function () { D.comentarios_procesos = antes; guardar(); pintar(); });
+      } }, [svg('cerrar'), 'Limpiar']) : null]);
     var nodo = h('div', {}, [filtros]);
     if (!l.length) nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:20px' }, 'Nada que hacer con este filtro.'));
     GRUPOS_TOCA.forEach(function (g) {
