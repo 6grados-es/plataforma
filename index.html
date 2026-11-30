@@ -1875,12 +1875,16 @@ a.cb-fila:hover { background: var(--gris); }
         orden.some(function (z, i) { if (ps[z.id] !== 'hecho') { k = i; return true; } return false; });
         var base = { p: p, e: e, nombre: e.nombre, sub: p.nombre + (e.sub ? ' · ' + e.sub : '') };
         // Si ya toca agendar la siguiente (pasó su hora), eso va por delante de lo que quede del ciclo.
-        if (k >= 0 && e.siguiente && e.siguiente.vence && new Date(e.siguiente.vence).getTime() < Date.now()) k = -1;
+        var sig = e.siguiente && !e.siguiente.hecho ? e.siguiente : null;
+        if (k >= 0 && sig && sig.vence && new Date(sig.vence).getTime() < Date.now()) k = -1;
+        if (e.siguiente && e.siguiente.hecho) k = -1;
         if (k >= 0) {
           var z = orden[k], v = e.vence && e.vence[z.id];
           l.push(Object.assign({}, base, { k: k, quien: z.quien, texto: z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
-        } else if (e.siguiente) {
-          l.push(Object.assign({}, base, { quien: e.siguiente.quien, texto: e.siguiente.texto, vence: e.siguiente.vence, estado: estadoToca(e.siguiente.quien, e.siguiente.vence) }));
+        } else if (sig) {
+          l.push(Object.assign({}, base, { sig: sig, quien: sig.quien, texto: sig.texto, vence: sig.vence, estado: estadoToca(sig.quien, sig.vence) }));
+        } else if (e.siguiente && e.siguiente.hecho) {
+          l.push(Object.assign({}, base, { texto: e.siguiente.texto.replace(/ \(propuestas:.*\)$/, '') + ': hecho', estado: 'aldia' }));
         } else l.push(Object.assign({}, base, { texto: 'Ciclo cerrado', estado: 'aldia' }));
       });
     });
@@ -1964,6 +1968,10 @@ a.cb-fila:hover { background: var(--gris); }
             typeof x.k === 'number' ? h('button', { class: 'btn suave', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
+            } }, 'Hecho') : x.sig ? h('button', { class: 'btn suave', onclick: function () {
+              if (enRemoto() || !puente) return sinPuente();
+              x.sig.hecho = true; guardar(); pintar();
+              avisar('Hecho: ' + x.texto.replace(/ \(propuestas:.*\)$/, ''), function () { delete x.sig.hecho; guardar(); pintar(); });
             } }, 'Hecho') : h('span', {})
           ]), abierto ? cajaComentarios(x) : null].filter(Boolean);
         })))
