@@ -274,6 +274,22 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
 /* Por condición (dentro de Skills y rutinas) */
 .seg-skills { margin: 0 0 24px; }
 .formas { display: grid; gap: 10px; }
+.fila-ru { display: grid; grid-template-columns: 36px minmax(0, 1.3fr) minmax(0, 1fr) 150px; gap: 14px; align-items: center; padding: 13px 18px; width: 100%; border: 0; background: none; text-align: left; color: var(--tinta); font: inherit; }
+.fila-ru + .fila-ru { border-top: 1px solid var(--linea); }
+.fila-ru:hover { background: var(--hueco); }
+.fila-ru.apagada .cuando-ru, .fila-ru.apagada .lanza-ru { opacity: .45; }
+.fila-ru .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--hueco); display: grid; place-items: center; }
+.fila-ru .logo svg { width: 17px; height: 17px; }
+.fila-ru .cuando-ru b { font-weight: 500; font-size: 15px; display: block; line-height: 1.35; }
+.fila-ru .cuando-ru small { color: var(--tinta-3); font-size: 12.5px; }
+.fila-ru .lanza-ru { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--tinta-2); min-width: 0; }
+.fila-ru .estado-ru { font-size: 13px; color: var(--tinta-2); display: inline-flex; align-items: center; gap: 7px; justify-self: end; text-align: right; }
+.fila-ru .estado-ru i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta-3); flex: none; }
+.fila-ru .estado-ru i.on { background: #1f8a4c; }
+@media (max-width: 860px) {
+  .fila-ru { grid-template-columns: 36px minmax(0, 1fr); gap: 6px 12px; padding: 13px 14px; }
+  .fila-ru .lanza-ru, .fila-ru .estado-ru { grid-column: 2; justify-self: start; }
+}
 .forma { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; text-align: left; border: 1px solid var(--linea-fuerte); background: var(--tarjeta); border-radius: 14px; padding: 14px 16px; color: var(--tinta); }
 .forma:hover { border-color: var(--tinta); }
 .forma .logo { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 11px; background: var(--hueco); display: grid; place-items: center; }
@@ -580,7 +596,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   var actual = params.get('pestana') || (location.hash || '').replace('#', '');
   if (actual === 'skills' && params.get('vista') === 'condiciones') actual = 'rutinas';   // enlaces viejos de «Por condición»
   if (!pestanasVisibles().some(function (p) { return p.id === actual; })) actual = (pestanasVisibles().filter(function (p) { return desb[p.id]; })[0] || pestanasVisibles()[0]).id;
-  var vistaRu = ({ condiciones: 'condicion', condicion: 'condicion', secuencial: 'secuencial' })[params.get('vista')] || 'hora';
+  var vistaRu = ({ condiciones: 'condicion', condicion: 'condicion', secuencial: 'secuencial', hora: 'hora' })[params.get('vista')] || 'todas';
   var procesoAbierto = params.get('proceso') || null;
   var filtroCon = 'todos', filtroApps = params.get('artefactos') === '1' ? 'artefactos' : 'apps';
   var puente = false, pendientes = 0, listaCambios = [], carpeta = '', busca = '';
@@ -1264,7 +1280,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
           (s.llama_a || []).forEach(function (n) { como.push(h('span', { class: 'etq mono', title: 'La usa por dentro' }, '↳ ' + n)); });
           // Cómo se lanza sola: un chip por cada forma que tenga (hora, condición, después de otra skill).
           var chips = [];
-          if (s.programada) chips.push(h('button', { class: 'chip-cuando fijo', title: 'Por hora: ' + s.programada, onclick: function () { actual = 'rutinas'; vistaRu = 'hora'; pintar(); window.scrollTo(0, 0); } }, [svg('reloj'), h('span', { class: 'corto' }, corto(s.programada, 34))]));
+          if (s.programada) chips.push(h('button', { class: 'chip-cuando fijo', title: 'Por hora: ' + s.programada, onclick: function () { actual = 'rutinas'; irA('hora'); } }, [svg('reloj'), h('span', { class: 'corto' }, corto(s.programada, 34))]));
           D.condiciones.filter(function (c) { return c.skill === s.nombre; }).forEach(function (c) {
             chips.push(h('button', { class: 'chip-cuando fijo', title: 'Por condición: ' + c.condicion + (c.modo === 'automatico' ? ' (automático)' : ' (te lo propone)'), onclick: function () { editarCondicion(c); } }, [svg('rama'), h('span', { class: 'corto' }, corto(c.condicion, 34))]));
           });
@@ -1290,12 +1306,57 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   }
   function segRutinas() {
     var n = { hora: D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; }).length, condicion: D.condiciones.length, secuencial: cadenas().length + porDentro().length };
-    return h('div', { class: 'barra seg-skills' }, [h('div', { class: 'segmento' }, FORMAS.map(function (f) {
-      return h('button', { class: vistaRu === f.id ? 'on' : '', onclick: function () { vistaRu = f.id; try { history.replaceState(null, '', location.pathname + (f.id === 'hora' ? '' : '?vista=' + f.id) + '#rutinas'); } catch (e) {} pintar(); } }, [svg(f.ico), f.titulo + ' · ' + n[f.id]]);
+    n.todas = todasRutinas().length;
+    return h('div', { class: 'barra seg-skills' }, [h('div', { class: 'segmento' }, [{ id: 'todas', titulo: 'Todas', ico: 'pasos' }].concat(FORMAS).map(function (f) {
+      return h('button', { class: vistaRu === f.id ? 'on' : '', onclick: function () { irA(f.id); } }, [svg(f.ico), f.titulo + ' · ' + n[f.id]]);
     }))]);
   }
+  function irA(v) { vistaRu = v; try { history.replaceState(null, '', location.pathname + (v === 'todas' ? '' : '?vista=' + v) + '#rutinas'); } catch (e) {} pintar(); window.scrollTo(0, 0); }
+  // Todas las rutinas juntas, sean del tipo que sean: por hora, por condición, secuenciales y las que van por dentro de otra skill.
+  function todasRutinas() {
+    var l = [];
+    D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; }).forEach(function (r) {
+      l.push({ tipo: 'hora', ico: 'reloj', etq: 'Por hora', cuando: (r.disparador && r.disparador.texto) || r.cuando || '', nombre: r.nombre, skill: r.skill, texto: '', activa: r.activa, estado: r.activa ? 'En marcha' : 'En pausa', pendiente: r.pendiente });
+    });
+    D.condiciones.forEach(function (c) {
+      l.push({ tipo: 'condicion', ico: 'rama', etq: 'Por condición', cuando: c.condicion, nombre: '', skill: c.skill, texto: c.accion, activa: c.activa, estado: !c.activa ? 'En pausa' : c.modo === 'automatico' ? 'Automática' : 'Te la propone' });
+    });
+    cadenas().forEach(function (k) {
+      l.push({ tipo: 'secuencial', ico: 'cadena', etq: 'Secuencial', cuando: 'Al terminar «' + tit(k.a) + '»', nombre: '', skill: k.b ? k.b.nombre : '', texto: k.b ? '' : k.texto, activa: true, estado: 'En marcha', pendiente: k.pendiente });
+    });
+    porDentro().forEach(function (a) {
+      l.push({ tipo: 'secuencial', ico: 'cadena', etq: 'Secuencial · por dentro', cuando: 'Mientras trabaja «' + tit(a) + '»', nombre: '', skills: a.llama_a, activa: a.activada !== false, estado: a.activada !== false ? 'En marcha' : 'Apagada' });
+    });
+    return l;
+  }
+  function vistaTodas() {
+    var l = todasRutinas();
+    var nodo = h('div', {}, [
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn', onclick: function (e) {
+        menuFlot(e.currentTarget, [{ texto: 'Por hora', accion: nuevaRutina }, { texto: 'Por condición', accion: function () { editarCondicion(null); } }, { texto: 'Secuencial', accion: function () {
+          if (!puente) return sinPuente();
+          elegirSkill('Nueva secuencia: ¿qué skill va primero?', 'Después eliges cuál se lanza cuando termine.', null, null, function (n) { var a = skillPorNombre(n); if (!a) return avisar('Elige una skill de la lista'); encadenarSkill(a); });
+        } }]);
+      } }, [svg('mas'), 'Nueva rutina'])]),
+      h('p', { class: 'sub' }, 'Todo lo que Claude lanza solo, sea del tipo que sea. Pulsa una para ir a su vista y cambiarla.')
+    ]);
+    if (!l.length) { nodo.appendChild(h('div', { class: 'vacio' }, 'Aún no hay rutinas. Pulsa «Nueva rutina».')); return nodo; }
+    nodo.appendChild(h('div', { class: 'tarjeta lista' }, l.map(function (x) {
+      var lanza = [];
+      (x.skills || (x.skill ? [x.skill] : [])).forEach(function (n) { var s = skillPorNombre(n); lanza.push(h('span', { class: 'etq mono', title: s ? tit(s) : n }, n)); });
+      if (x.texto) lanza.push(h('span', {}, x.texto));
+      if (x.pendiente) lanza.push(h('span', { class: 'pendiente-aviso' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']));
+      return h('button', { type: 'button', class: 'fila-ru' + (x.activa ? '' : ' apagada'), onclick: function () { irA(x.tipo); } }, [
+        h('span', { class: 'logo' }, svg(x.ico)),
+        h('span', { class: 'cuando-ru' }, [h('b', {}, x.cuando), h('small', {}, x.etq + (x.nombre ? ' · ' + x.nombre : ''))]),
+        h('span', { class: 'lanza-ru' }, lanza),
+        h('span', { class: 'estado-ru' }, [h('i', { class: x.activa ? 'on' : '' }), x.estado])
+      ]);
+    })));
+    return nodo;
+  }
   function vistaRutinas() {
-    var cuerpo = vistaRu === 'condicion' ? vistaCondiciones() : vistaRu === 'secuencial' ? vistaSecuencial() : vistaPorHora();
+    var cuerpo = vistaRu === 'todas' ? vistaTodas() : vistaRu === 'condicion' ? vistaCondiciones() : vistaRu === 'secuencial' ? vistaSecuencial() : vistaPorHora();
     return h('div', {}, [segRutinas(), bandaPendientes(), cuerpo]);
   }
   function vistaSecuencial() {
