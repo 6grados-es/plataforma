@@ -20,6 +20,8 @@ window.PLATAFORMA = {
   conectores: [],
   skills: [],
   rutinas: [],
+  // Por condición: cuando pasa algo (acaba una reunión…), qué skill se lanza y si Claude te lo propone o lo hace solo.
+  condiciones: [],
   apps: [],
   // Lo que has quitado del panel (sigue existiendo; solo no se enseña). Claude no lo vuelve a añadir.
   quitadas: []

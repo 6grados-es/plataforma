@@ -65,6 +65,15 @@ window.PLATAFORMA = {
 - `rutinas`: tareas programadas, solo en el calendario. `disparador`: `{ tipo: "hora", texto, horarios: [ { frecuencia: "hora"|"cada-hora", dias: [1..5] (1 lunes … 6 sábado, 0 domingo), hora: "09:00" (si es «hora»), cada: "30m" (si es «cada-hora»: "5m", "10m", "15m", "20m", "30m", "1h", "2h", "3h", "4h", "6h", "8h" o "12h"), desde y hasta: "09:00"/"22:00" (si es «cada-hora», opcionales: la franja del día, las dos horas incluidas) } ], crons: ["0 9 * * 1"], cron, comprueba }`. Un solo `horarios` basta para «cada lunes a las 9»; para «lunes a las 9 y viernes a las 18» son dos. `texto` es la frase en llano que ve la persona («Cada lunes a las 9:00 y cada viernes a las 18:00»). `donde`: `en tu ordenador` o `en la nube`. `activa`: si está en marcha. `tarea_id`: el id de la tarea en la app de Claude o en la nube.
 - Patrón común que conviene proponer: una rutina «cada hora» que mira el correo y, según lo que llega, lanza la skill que toca (factura → enviar factura).
 
+### Por condición
+- `condiciones`: lo que no pasa a una hora fija (acaba una reunión, falta una hora para una sesión, mañana hay una sesión). Cada fila: `{ id, condicion: "Acaba una reunión de equipo", mira: "tu calendario", skill: "<nombre>" (o vacío), accion: "Abrirte los to-dos de esa reunión", modo: "propone"|"automatico", activa, nota }`. Empieza siempre en `propone`; solo la persona la pasa a `automatico` (en la web). Claude nunca cambia `modo`.
+- La tabla la lee cada hora una rutina con `evalua_condiciones: true` (su skill evalúa cada fila y, si se cumple, lanza la skill o se la propone a la persona). Si una rutina activa ya hace lo mismo, ponle `cubre: [<id de la condición>]`: la condición no se vuelve a proponer.
+- Nada que vaya a un cliente (correo, WhatsApp) se envía solo, aunque la condición esté en automático: se deja preparado y lo envía la persona.
+
+### Mis procesos (opcional)
+- `procesos`: cómo hace la persona cada cosa, paso a paso. Si `procesos` no existe, la pestaña no sale. Cada proceso es un modelo: `{ id, nombre, para, figura (icono plano), fases: [ { titulo: "El día antes", pasos: [ { id, texto, skill (opcional: la que hace ese paso) } ] } ], ejecuciones: [] }`.
+- `ejecuciones`: cada vez que se sigue el modelo con alguien o algo (una por cliente, una por tipo de reunión de equipo): `{ id, nombre, tipo: "cliente"|"equipo", desde: "aaaa-mm-dd", pasos: { <id del paso>: "hecho"|"en-marcha"|"pendiente" } }`. La web todavía no las enseña.
+
 ### Apps
 - `tipo`: web, app de escritorio, móvil… o `artefacto` (salen aparte, en el filtro «Artefactos», en lista).
 - **Logo de cada app, nunca emoji**: si la app es de una marca, `logo` (simple-icons, como en conectores); si tiene su propio icono de verdad, `imagen` (https; comprueba que no es el icono por defecto de Vercel); si no, `figura`, un icono plano de esta lista: panel, bandeja, calendario, llave, personas, casa, birrete, libro, taza, diapositivas, megafono, tarjeta, movil, robot, euro, mapa, documento, grafico, globo, chat, diana, carpeta, app.

@@ -272,6 +272,56 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   .fila-art > .etq { display: none; }
 }
 @media (min-width: 861px) { .navs { display: contents; } }
+/* Por condición (dentro de Skills y rutinas) */
+.seg-skills { margin: 0 0 24px; }
+.cond { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto 44px 32px; gap: 16px; align-items: center; padding: 14px 18px; }
+.cond + .cond { border-top: 1px solid var(--linea); }
+.cond.apagada > :not(.interruptor):not(.mas) { opacity: .45; }
+.cond .si { font-weight: 500; font-size: 15px; line-height: 1.35; }
+.cond .si small { display: block; font-weight: 400; font-size: 12.5px; color: var(--tinta-3); margin-top: 2px; }
+.cond .hace { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--tinta-2); line-height: 1.4; }
+.cond .hace .etq { align-self: flex-start; }
+.cond .nota { font-size: 12.5px; color: var(--tinta-3); }
+.modo { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--hueco); gap: 2px; }
+.modo button { border: 0; background: none; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; color: var(--tinta-2); white-space: nowrap; }
+.modo button.on { background: var(--tarjeta); color: var(--tinta); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 500; }
+.cabeza-cond { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto 44px 32px; gap: 16px; padding: 0 18px 8px; font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+.dialogo textarea { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; font: inherit; resize: vertical; }
+/* Mis procesos */
+.proceso-tarjeta { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.proceso-tarjeta:hover { border-color: var(--linea-fuerte); }
+.volver { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; font-size: 13.5px; color: var(--tinta-2); margin: 0 0 18px; }
+.volver svg { width: 16px; height: 16px; }
+.volver:hover { color: var(--tinta); }
+.pagina-proceso { max-width: 720px; }
+.pagina-proceso .icono-grande { width: 52px; height: 52px; border-radius: 14px; background: var(--hueco); display: grid; place-items: center; margin: 0 0 14px; }
+.pagina-proceso .icono-grande svg { width: 26px; height: 26px; }
+.fase { margin: 30px 0 0; }
+.fase h2 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+.paso { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 0; font-size: 15.5px; line-height: 1.5; }
+.paso .num { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); text-align: right; }
+.paso .etq { align-self: center; }
+@media (max-width: 1100px) {
+  .cond, .cabeza-cond { grid-template-columns: minmax(0, 1fr) 44px 32px; gap: 8px 12px; padding: 14px 18px; }
+  .cabeza-cond { display: none; }
+  .cond .si { grid-column: 1; grid-row: 1; }
+  .cond > .interruptor { grid-column: 2; grid-row: 1; }
+  .cond > .mas { grid-column: 3; grid-row: 1; }
+  .cond .hace, .cond .modo { grid-column: 1 / 4; }
+  .cond .hace { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .cond .modo { justify-self: start; }
+}
+@media (max-width: 860px) {
+  .cond, .cabeza-cond { grid-template-columns: minmax(0, 1fr) 44px 32px; gap: 8px 12px; padding: 14px; }
+  .cabeza-cond { display: none; }
+  .cond .si { grid-column: 1; grid-row: 1; }
+  .cond > .interruptor { grid-column: 2; grid-row: 1; }
+  .cond > .mas { grid-column: 3; grid-row: 1; }
+  .cond .hace, .cond .modo { grid-column: 1 / 4; }
+  .cond .modo { justify-self: start; }
+  .paso { grid-template-columns: 26px minmax(0, 1fr); }
+  .paso .etq { grid-column: 2; justify-self: start; }
+}
 </style>
 </head>
 <body>
@@ -283,8 +333,11 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   var PASOS = [
     { id: 'conectores', nivel: 'Nivel 1', titulo: 'Conectores', icono: 'enchufe', h1: 'Tus conectores', sub: 'Lo que Claude puede usar por ti. Cada servicio, con sus cuentas: cuál funciona, de qué tipo es y con qué cuenta entra.' },
     { id: 'skills', nivel: 'Nivel 2', titulo: 'Skills y rutinas', icono: 'rayo', h1: 'Tus skills', sub: 'Lo que Claude sabe hacer como tú lo haces. Enciende o apaga cada una y prográmala para que se lance sola.' },
-    { id: 'apps', nivel: 'Nivel 4', titulo: 'Apps', icono: 'rejilla', h1: 'Tus apps', sub: 'Las herramientas con pantalla que tienes. Los artefactos que vaya creando Claude también se guardan aquí.' }
+    { id: 'apps', nivel: 'Nivel 4', titulo: 'Apps', icono: 'rejilla', h1: 'Tus apps', sub: 'Las herramientas con pantalla que tienes. Los artefactos que vaya creando Claude también se guardan aquí.' },
+    // «Mis procesos» solo sale si datos.js tiene `procesos` (una lista, aunque esté vacía).
+    { id: 'procesos', titulo: 'Mis procesos', icono: 'pasos', h1: 'Tus procesos', sub: 'Cómo haces cada cosa, paso a paso. Abre uno para ver sus pasos.' }
   ];
+  function existe(p) { return p.id !== 'procesos' || Array.isArray(D.procesos); }
   var ICONOS = {
     enchufe: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>',
     rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
@@ -325,6 +378,9 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     mapa: '<path d="m9 4-6 2.5v14L9 18l6 2.5 6-2.5v-14L15 6.5 9 4zM9 4v14M15 6.5v14"/>',
     documento: '<path d="M6 3h9l4 4v14H6V3z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>',
     grafico: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    pasos: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
+    rama: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-4 5-9.5 6.5"/>',
+    atras: '<path d="M15 18l-6-6 6-6"/>',
     globo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
     chat: '<path d="M4 5h16v11H9l-5 4V5z"/>',
     diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -439,6 +495,9 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   });
   D.apps.forEach(function (a) { if (!a.id) a.id = uid(); });
   D.quitadas = D.quitadas || [];
+  D.condiciones = D.condiciones || [];
+  D.condiciones.forEach(function (c) { if (!c.id) c.id = uid(); if (c.activa === undefined) c.activa = true; if (c.modo !== 'automatico') c.modo = 'propone'; });
+  if (Array.isArray(D.procesos)) D.procesos.forEach(function (p) { if (!p.id) p.id = uid(); p.fases = p.fases || []; p.ejecuciones = p.ejecuciones || []; });
   }
   normalizar();
   function tit(s) { return s ? (s.titulo || s.nombre) : ''; }
@@ -455,7 +514,8 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   var vis = D.visibles || null;
   if (!vis) { try { vis = JSON.parse(localStorage.getItem('plataforma-visibles') || 'null'); } catch (e) {} }
   function visible(id) { return !vis || vis[id] !== false; }
-  function pestanasVisibles() { var v = PASOS.filter(function (p) { return visible(p.id); }); return v.length ? v : PASOS; }
+  function pestanasVisibles() { var t = PASOS.filter(existe), v = t.filter(function (p) { return visible(p.id); }); return v.length ? v : t; }
+  desb.procesos = Array.isArray(D.procesos);
   // Emparejar este navegador (por ejemplo, el móvil) con el ordenador: el enlace de «Abrir en el móvil» trae la llave detrás del «#»
   // (no sale del navegador). Se guarda aquí y se quita de la barra de direcciones.
   var LLAVE_RE = /^plat\.[a-z0-9]{12}\.[A-Za-z0-9_-]{32}$/, llave = null;
@@ -468,6 +528,8 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   if (!llave) { try { var guardada = localStorage.getItem('plataforma-llave'); if (guardada && LLAVE_RE.test(guardada)) llave = guardada; } catch (e) {} }
   var actual = params.get('pestana') || (location.hash || '').replace('#', '');
   if (!pestanasVisibles().some(function (p) { return p.id === actual; })) actual = (pestanasVisibles().filter(function (p) { return desb[p.id]; })[0] || pestanasVisibles()[0]).id;
+  var vistaSk = params.get('vista') === 'condiciones' ? 'condiciones' : 'skills';
+  var procesoAbierto = params.get('proceso') || null;
   var filtroCon = 'todos', filtroApps = params.get('artefactos') === '1' ? 'artefactos' : 'apps';
   var puente = false, pendientes = 0, listaCambios = [], carpeta = '', busca = '';
   // Modo remoto: la web publicada (sin puente local) con llave. `remoto.conectado`: el ordenador ha dado señales hace poco.
@@ -1037,7 +1099,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
   }
   function configuracion() {
     dialogo(function (cerrar) {
-      var filas = PASOS.map(function (x) {
+      var filas = PASOS.filter(existe).map(function (x) {
         var on = visible(x.id);
         var b = h('button', { class: 'interruptor' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': (on ? 'Ocultar ' : 'Enseñar ') + x.titulo, onclick: function () {
           var ahora = !visible(x.id);
@@ -1080,12 +1142,19 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     copiarAClaude('Ejecuta ahora la rutina «' + r.nombre + '» de ' + dondeEsta() + (r.skill ? ': usa la skill `' + r.skill + '`' : '') + (r.que && r.que !== r.nombre ? '. Lo que hace: ' + r.que : '') + '.',
       'Copiado. Pégalo en Claude y la lanza ahora');
   }
+  function segSkills() {
+    return h('div', { class: 'barra seg-skills' }, [h('div', { class: 'segmento' }, [['skills', 'Skills y rutinas', 'rayo'], ['condiciones', 'Por condición · ' + D.condiciones.length, 'rama']].map(function (o) {
+      return h('button', { class: vistaSk === o[0] ? 'on' : '', onclick: function () { vistaSk = o[0]; pintar(); } }, [svg(o[2]), o[1]]);
+    }))]);
+  }
   function vistaSkills() {
+    if (vistaSk === 'condiciones') return h('div', {}, [segSkills(), vistaCondiciones()]);
     var ss = D.skills, rs = D.rutinas;
     if (!ss.length && !rs.length) return h('div', { class: 'vacio' }, 'Todavía no hay skills. Pídele a Claude que revise las que tienes y las añada.');
     var porArea = {}, orden = [];
     ss.forEach(function (s) { var a = s.area || 'Otras'; if (!porArea[a]) { porArea[a] = []; orden.push(a); } porArea[a].push(s); });
     var nodo = h('div', {}, [
+      segSkills(),
       h('div', { class: 'cifras' }, [
         h('div', { class: 'cifra' }, [h('b', {}, ss.length), h('span', {}, 'skills')]),
         h('div', { class: 'cifra' }, [h('b', {}, ss.filter(function (s) { return s.activada; }).length), h('span', {}, 'encendidas')]),
@@ -1220,6 +1289,122 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
     ]);
   }
 
+  // ---------- Por condición ----------
+  // Una tabla: cuando pasa algo (acaba una reunión, falta una hora para una sesión…) → qué skill → si Claude la lanza solo o te la propone.
+  // La rutina que la lee cada hora es la que lleva `evalua_condiciones: true` (o su skill). Cambiar una fila solo toca datos.js:
+  // la rutina la lee en su siguiente pasada, así que no hace falta «Copiar a Claude».
+  function rutinaCondiciones() { return D.rutinas.filter(function (r) { return r.evalua_condiciones; })[0]; }
+  function editarCondicion(c) {
+    if (enRemoto() || !puente) return sinPuente();
+    var nueva = !c, x = Object.assign({ condicion: '', skill: '', accion: '', modo: 'propone', activa: true }, c || {});
+    dialogo(function (cerrar) {
+      var si = h('textarea', { rows: 2, placeholder: 'Acaba una reunión de equipo', oninput: function () { x.condicion = this.value; } }); si.value = x.condicion;
+      var sel = h('select', { onchange: function () { x.skill = this.value; } }, [h('option', { value: '' }, 'Ninguna (lo hace Claude con tus palabras)')].concat(D.skills.map(function (o) {
+        return h('option', { value: o.nombre, selected: o.nombre === x.skill }, (o.icono ? o.icono + ' ' : '') + tit(o));
+      })));
+      var hace = h('input', { type: 'text', value: x.accion, placeholder: 'Abrirme los to-dos de esa reunión', oninput: function () { x.accion = this.value; } });
+      var modo = h('div', { class: 'modo' }, [['propone', 'Me lo propone'], ['automatico', 'Automático']].map(function (o) {
+        return h('button', { type: 'button', class: x.modo === o[0] ? 'on' : '', onclick: function () { x.modo = o[0]; Array.prototype.forEach.call(modo.children, function (b, i) { b.classList.toggle('on', i === (o[0] === 'propone' ? 0 : 1)); }); } }, o[1]);
+      }));
+      return [h('h3', {}, nueva ? 'Nueva condición' : 'Cambiar la condición'),
+        h('label', {}, ['Cuando…', si]), h('label', {}, ['Lanza la skill', sel]), h('label', {}, ['Qué hace', hace]),
+        h('label', {}, ['Cómo', modo]),
+        h('p', {}, 'Claude la mira cada hora. Al principio, mejor que te lo proponga; cuando te fíes, ponla en automático.'),
+        h('div', { class: 'acciones' }, [h('button', { class: 'btn suave', onclick: cerrar }, 'Cancelar'), h('button', { class: 'btn principal', onclick: function () {
+          if (!x.condicion.trim()) return avisar('Escribe cuándo se lanza');
+          if (!x.skill && !x.accion.trim()) return avisar('Elige una skill o escribe qué hace');
+          x.condicion = x.condicion.trim(); x.accion = x.accion.trim();
+          if (nueva) { x.id = uid(); D.condiciones.push(x); } else Object.assign(c, x);
+          cerrar(); guardar(); pintar(); avisar(nueva ? 'Condición añadida' : 'Condición cambiada');
+        } }, nueva ? 'Añadir' : 'Guardar')])];
+    });
+  }
+  function quitarCondicion(c) {
+    if (enRemoto() || !puente) return sinPuente();
+    var i = D.condiciones.indexOf(c); D.condiciones.splice(i, 1); guardar(); pintar();
+    avisar('Condición quitada', function () { D.condiciones.splice(i, 0, c); guardar(); pintar(); });
+  }
+  function vistaCondiciones() {
+    var cs = D.condiciones, r = rutinaCondiciones();
+    var nodo = h('div', {}, [
+      h('div', { class: 'cifras' }, [
+        h('div', { class: 'cifra' }, [h('b', {}, cs.length), h('span', {}, 'condiciones')]),
+        h('div', { class: 'cifra' }, [h('b', {}, cs.filter(function (c) { return c.activa && c.modo === 'propone'; }).length), h('span', {}, 'te las propone')]),
+        h('div', { class: 'cifra' }, [h('b', {}, cs.filter(function (c) { return c.activa && c.modo === 'automatico'; }).length), h('span', {}, 'automáticas')])
+      ]),
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Cuando pasa algo'), h('button', { class: 'btn', onclick: function () { editarCondicion(null); } }, [svg('mas'), 'Nueva condición'])]),
+      h('p', { class: 'sub' }, r
+        ? 'Claude mira esta tabla ' + (r.disparador.texto || r.cuando || '').toLowerCase() + ' (rutina «' + r.nombre + '»'+ (r.activa ? '' : ', ahora en pausa') + '). Si se cumple una, lanza su skill o te la propone.'
+        : 'Lo que no pasa a una hora fija: acaba una reunión, falta una hora para una sesión… Claude mira esta tabla cada hora y, si se cumple una, lanza su skill o te la propone.')
+    ]);
+    if (!cs.length) { nodo.appendChild(h('div', { class: 'vacio' }, 'Aún no hay condiciones. Pulsa «Nueva condición».')); return nodo; }
+    nodo.appendChild(h('div', { class: 'cabeza-cond' }, [h('span', {}, 'Cuando'), h('span', {}, 'Lanza'), h('span', {}, 'Cómo'), h('span'), h('span')]));
+    nodo.appendChild(h('div', { class: 'tarjeta lista' }, cs.map(function (c) {
+      var s = c.skill ? skillPorNombre(c.skill) : null;
+      function ponerModo(m) {
+        if (enRemoto() || !puente) return sinPuente();
+        if (c.modo === m) return;
+        var antes = c.modo; c.modo = m; guardar(); pintar();
+        avisar((m === 'automatico' ? 'Automático: ' : 'Te lo propone: ') + c.condicion, function () { c.modo = antes; guardar(); pintar(); });
+      }
+      return h('div', { class: 'cond' + (c.activa ? '' : ' apagada') }, [
+        h('div', { class: 'si' }, [c.condicion, c.mira ? h('small', {}, 'Lo mira en ' + c.mira) : null]),
+        h('div', { class: 'hace' }, [c.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : c.skill }, (s && s.icono ? s.icono + ' ' : '') + c.skill) : null, c.accion ? h('span', {}, c.accion) : null, c.nota ? h('span', { class: 'nota' }, c.nota) : null]),
+        h('div', { class: 'modo', role: 'group', 'aria-label': 'Cómo se lanza' }, [['propone', 'Me lo propone'], ['automatico', 'Automático']].map(function (o) {
+          return h('button', { class: c.modo === o[0] ? 'on' : '', 'aria-pressed': c.modo === o[0] ? 'true' : 'false', onclick: function () { ponerModo(o[0]); } }, o[1]);
+        })),
+        h('button', { class: 'interruptor' + (c.activa ? ' on' : ''), role: 'switch', 'aria-checked': c.activa ? 'true' : 'false', 'aria-label': (c.activa ? 'Pausar ' : 'Activar ') + c.condicion, onclick: function () {
+          if (enRemoto() || !puente) return sinPuente();
+          var v = !c.activa; function poner(val) { c.activa = val; guardar(); pintar(); }
+          poner(v); avisar((v ? 'En marcha: ' : 'En pausa: ') + c.condicion, function () { poner(!v); });
+        } }),
+        h('button', { class: 'mas', 'aria-label': 'Más opciones', onclick: function (e) { menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { editarCondicion(c); } }, { texto: 'Quitar', peligro: true, accion: function () { quitarCondicion(c); } }]); } }, svg('puntos'))
+      ]);
+    })));
+    return nodo;
+  }
+
+  // ---------- Mis procesos ----------
+  // Cada proceso es un modelo (sus fases y pasos) y tiene ejecuciones: una por cliente, o una por tipo de reunión de equipo.
+  // Aquí solo se miran; el estado de cada ejecución se enseñará más adelante.
+  function abrirProceso(id) {
+    procesoAbierto = id;
+    try { history.replaceState(null, '', location.pathname + (id ? '?proceso=' + encodeURIComponent(id) : '') + '#procesos'); } catch (e) {}
+    pintar(); window.scrollTo(0, 0);
+  }
+  function contarPasos(p) { return p.fases.reduce(function (n, f) { return n + (f.pasos || []).length; }, 0); }
+  function paginaProceso(p) {
+    var n = 0;
+    return h('div', { class: 'pagina-proceso' }, [
+      h('button', { class: 'volver', onclick: function () { abrirProceso(null); } }, [svg('atras'), 'Mis procesos']),
+      h('div', { class: 'icono-grande' }, svg(p.figura && ICONOS[p.figura] ? p.figura : 'pasos')),
+      h('h1', {}, p.nombre),
+      p.para ? h('p', { class: 'sub' }, p.para) : null
+    ].concat(p.fases.map(function (f) {
+      return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
+        n++;
+        var s = x.skill ? skillPorNombre(x.skill) : null;
+        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), h('span', {}, x.texto), x.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : x.skill }, (s && s.icono ? s.icono + ' ' : '') + x.skill) : null]);
+      })));
+    })));
+  }
+  function vistaProcesos() {
+    var ps = D.procesos || [];
+    var abierto = ps.filter(function (p) { return p.id === procesoAbierto; })[0];
+    if (abierto) return paginaProceso(abierto);
+    if (!ps.length) return h('div', { class: 'vacio' }, 'Todavía no hay procesos. Cuéntale a Claude cómo haces algo, paso a paso, y lo añade aquí.');
+    return h('div', {}, [
+      h('div', { class: 'cifras' }, [h('div', { class: 'cifra' }, [h('b', {}, ps.length), h('span', {}, ps.length === 1 ? 'proceso' : 'procesos')])]),
+      h('div', { class: 'rejilla' }, ps.map(function (p) {
+        var k = contarPasos(p);
+        return h('button', { class: 'tarjeta app-tarjeta proceso-tarjeta', onclick: function () { abrirProceso(p.id); } }, [
+          h('div', { class: 'cab' }, [h('div', { class: 'logo plano' }, svg(p.figura && ICONOS[p.figura] ? p.figura : 'pasos')), h('div', { style: 'min-width:0;flex:1' }, [h('h3', {}, p.nombre), p.para ? h('p', {}, p.para) : null])]),
+          h('div', { class: 'pie' }, [h('span', { class: 'etq' }, k + (k === 1 ? ' paso' : ' pasos')), h('span', { class: 'btn suave', style: 'margin-left:auto' }, 'Abrir')])
+        ]);
+      }))
+    ]);
+  }
+
   function pintar() {
     var raiz = document.getElementById('app');
     var y = window.scrollY;
@@ -1240,7 +1425,7 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
       ]),
       h('div', { class: 'navs' }, pestanasVisibles().map(function (x) {
         var bloq = !desb[x.id];
-        return h('button', { class: 'item' + (x.id === actual ? ' activo' : '') + (bloq ? ' bloqueado' : ''), 'aria-current': x.id === actual ? 'page' : null, onclick: function () { actual = x.id; try { history.replaceState(null, '', '#' + x.id); } catch (e) {} pintar(); window.scrollTo(0, 0); } }, [
+        return h('button', { class: 'item' + (x.id === actual ? ' activo' : '') + (bloq ? ' bloqueado' : ''), 'aria-current': x.id === actual ? 'page' : null, onclick: function () { actual = x.id; procesoAbierto = null; try { history.replaceState(null, '', location.pathname + '#' + x.id); } catch (e) {} pintar(); window.scrollTo(0, 0); } }, [
           svg(x.icono, 'ico'), h('span', { class: 'txt' }, [h('b', {}, x.titulo)]), bloq ? svg('candado', 'cand') : null
         ]);
       })),
@@ -1252,11 +1437,12 @@ button.chip-cuando.fijo { border-style: solid; color: var(--tinta); white-space:
         D.actualizado ? h('span', { class: 'fecha' }, 'Actualizado el ' + D.actualizado) : null
       ])
     ]);
-    var cuerpo = !desb[p.id] ? bloqueada(p) : p.id === 'conectores' ? vistaConectores() : p.id === 'skills' ? vistaSkills() : vistaApps();
+    var cuerpo = !desb[p.id] ? bloqueada(p) : p.id === 'conectores' ? vistaConectores() : p.id === 'skills' ? vistaSkills() : p.id === 'procesos' ? vistaProcesos() : vistaApps();
+    var enPagina = p.id === 'procesos' && (D.procesos || []).some(function (x) { return x.id === procesoAbierto; });
     var chip = con.corto ? h('span', { class: 'conexion ' + con.clase, title: con.largo }, [h('i'), con.corto]) : null;
     var apagado = remoto && remoto.cargado && !remoto.conectado && !puente
       ? h('div', { class: 'banda apagado' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, 'Tu ordenador está apagado o dormido.'), ' Ahora solo se puede mirar. Cuando lo enciendas, podrás volver a cambiar cosas desde aquí.'])]) : null;
-    raiz.appendChild(h('div', { class: 'app' }, [menu, h('main', { class: 'contenido' }, [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), chip]), h('h1', {}, p.h1), h('p', { class: 'sub' }, p.sub), apagado, cuerpo])]));
+    raiz.appendChild(h('div', { class: 'app' }, [menu, h('main', { class: 'contenido' }, enPagina ? [apagado, cuerpo] : [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), chip]), h('h1', {}, p.h1), h('p', { class: 'sub' }, p.sub), apagado, cuerpo])]));
     window.scrollTo(0, y);
   }
   aplicarTema(); aplicarMarca(); pintar(); comprobarPuente();
