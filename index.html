@@ -1092,7 +1092,7 @@ a.cb-fila:hover { background: var(--gris); }
             })),
             h('p', { style: 'margin:0' }, donde === 'en la nube' ? 'Se lanza aunque tu ordenador esté apagado, pero no puede usar los archivos ni las skills de tu ordenador.' : 'Solo se lanza si tu ordenador está encendido y Claude abierto; puede usar tus archivos y tus skills.')]));
         } else {
-          cont.appendChild(h('label', {}, ['Qué tiene que pasar', h('select', { onchange: function () { clase = this.value; dibujar(); } }, [['correo', '✉️ Llega un correo que…'], ['skill', '🔗 Termina otra skill'], ['otro', '⚡ Otra cosa']].map(function (o) { return h('option', { value: o[0], selected: o[0] === clase }, o[1]); }))]));
+          cont.appendChild(h('label', {}, ['Qué tiene que pasar', h('select', { onchange: function () { clase = this.value; dibujar(); } }, [['correo', 'Llega un correo que…'], ['skill', 'Termina otra skill'], ['otro', 'Otra cosa']].map(function (o) { return h('option', { value: o[0], selected: o[0] === clase }, o[1]); }))]));
           if (clase === 'correo') {
             var ic = h('input', { type: 'text', value: cond, placeholder: 'pide una factura', oninput: function () { cond = this.value.trim(); resumen.lastChild.textContent = texto(); } });
             cont.appendChild(h('label', {}, ['Qué tiene el correo', ic]));
@@ -1754,7 +1754,7 @@ a.cb-fila:hover { background: var(--gris); }
     }
     var nodo = h('section', { class: 'seguimiento' }, [
       h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
-      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, es.some(function (e) { return e.auto; }) ? 'Los clientes se ponen al día solos con la app de clientes' + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')].concat(p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : [])))
+      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')].concat(p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : [])))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
     var cab1 = h('tr', {}, [h('th', {}, '')].concat(cabFases.map(function (f) { return h('th', { class: 'fase-cab', colspan: f.n }, f.t); }), [h('th', {}, '')]));
