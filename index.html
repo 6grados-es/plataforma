@@ -1821,6 +1821,8 @@ a.cb-fila:hover { background: var(--gris); }
   }
   window.addEventListener('hashchange', function () {
     var x = (location.hash || '').replace(/^#/, '');
+    var otra = pestanasVisibles().filter(function (p) { return p.id === x && x !== 'cerebro'; })[0];
+    if (otra) { actual = otra.id; procesoAbierto = null; pintar(); window.scrollTo(0, 0); return; }   // #skills, #apps… escrito a mano
     if (x.split('/')[0] !== 'cerebro' || !existeCerebro()) return;
     var antes = cer.vista + '|' + (cer.ruta || cer.q || '');
     cer = leerRutaCerebro(location.hash); actual = 'cerebro';
