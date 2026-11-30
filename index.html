@@ -1933,9 +1933,8 @@ a.cb-fila:hover { background: var(--gris); }
     var l = todas.filter(function (x) { return (!filtroProc || x.p.id === filtroProc) && (!filtroInst || claveInst(x.p, x.e) === filtroInst); });
     var coments = D.comentarios_procesos || [];
     var filtros = h('div', { class: 'filtros-toca' }, [
-      ps.length > 1 ? h('div', { class: 'segmento' }, [['', 'Todos']].concat(ps.map(function (p) { return [p.id, p.nombre]; })).map(function (o) {
-        return h('button', { class: filtroProc === o[0] ? 'on' : '', onclick: function () { filtroProc = o[0]; filtroInst = ''; ponerFiltroUrl(); pintar(); } }, o[1]);
-      })) : null,
+      ps.length > 1 ? h('select', { 'aria-label': 'Proceso', onchange: function () { filtroProc = this.value; filtroInst = ''; ponerFiltroUrl(); pintar(); } },
+        [h('option', { value: '' }, 'Todos los procesos')].concat(ps.map(function (p) { return h('option', { value: p.id, selected: p.id === filtroProc ? 'selected' : null }, p.nombre); }))) : null,
       h('select', { 'aria-label': 'Cliente o reunión', onchange: function () { filtroInst = this.value; ponerFiltroUrl(); pintar(); } },
         [h('option', { value: '' }, filtroProc ? 'Todos los de este proceso' : 'Todos los clientes y reuniones')].concat(insts.map(function (i) { return h('option', { value: i.k, selected: i.k === filtroInst ? 'selected' : null }, i.t); }))),
       coments.length ? h('button', { class: 'btn principal', title: 'Copia tus comentarios en un texto para pegarlo en un chat de Claude', onclick: function () {
