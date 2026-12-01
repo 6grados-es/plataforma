@@ -410,6 +410,9 @@ button.chip-cuando.pausada { opacity: .55; }
 .leyenda-quien > span { display: inline-flex; align-items: center; gap: 8px; }
 .paso .num { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); text-align: right; }
 .paso .etq { align-self: center; }
+.paso .etq.por-crear { border-style: dashed; color: var(--tinta-3); }
+.paso .detalle-paso { margin: 4px 0 0; padding: 0 0 0 16px; color: var(--tinta-2); font-size: 14px; line-height: 1.45; }
+.paso .detalle-paso li { margin: 2px 0; }
 @media (max-width: 1100px) {
   .cond, .cabeza-cond { grid-template-columns: minmax(0, 1fr) 44px 32px; gap: 8px 12px; padding: 14px 18px; }
   .cabeza-cond { display: none; }
@@ -429,7 +432,7 @@ button.chip-cuando.pausada { opacity: .55; }
   .cond .hace, .cond .modo { grid-column: 1 / 4; }
   .cond .modo { justify-self: start; }
   .paso { grid-template-columns: 26px 58px minmax(0, 1fr); }
-  .paso .etq { grid-column: 3; justify-self: start; }
+  .paso .etq { grid-column: 3; justify-self: start; white-space: normal; overflow-wrap: anywhere; max-width: 100%; border-radius: 12px; }
 }
 /* En el móvil, con muchas pestañas, el menú se desliza de lado en vez de apretarlas unas contra otras. */
 @media (max-width: 860px) {
@@ -1829,7 +1832,9 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function contarPasos(p) { return p.fases.reduce(function (n, f) { return n + (f.pasos || []).length; }, 0); }
   // Quién hace cada paso, como en BPMN: un humano si lo haces tú, un robot si lo hace Claude, los dos si Claude lo prepara y tú das el ok.
-  var QUIEN = { yo: { t: 'Lo haces tú', i: ['humano'] }, claude: { t: 'Lo hace Claude', i: ['robot'] }, 'claude-ok': { t: 'Lo empieza Claude y tú das el ok', i: ['robot', 'humano'] }, 'yo-claude': { t: 'Lo empiezas tú y lo termina Claude', i: ['humano', 'robot'] } };
+  var QUIEN = { yo: { t: 'Lo haces tú', i: ['humano'] }, claude: { t: 'Lo hace Claude', i: ['robot'] }, 'claude-ok': { t: 'Lo empieza Claude y tú das el ok', i: ['robot', 'humano'] }, 'yo-claude': { t: 'Lo empiezas tú y lo termina Claude', i: ['humano', 'robot'] }, mac: { t: 'Lo hace el Mac solo, sin Claude', i: ['ordenador'] }, 'mac-yo': { t: 'Lo prepara el Mac y lo terminas tú', i: ['ordenador', 'humano'] }, 'yo-mac': { t: 'Lo apruebas tú y lo termina el Mac', i: ['humano', 'ordenador'] } };
+  // Quién no necesita a la persona para avanzar: si se pasa de hora, está bloqueado (no retrasado).
+  var SOLOS = { claude: 1, mac: 1 };
   function iconoQuien(q) {
     var d = QUIEN[q]; if (!d) return h('span', {});
     return h('span', { class: 'quien', title: d.t, 'aria-label': d.t }, d.i.map(function (k) { return h('i', { class: k === 'humano' ? 'yo' : '' }, svg(k)); }));
@@ -1847,7 +1852,11 @@ a.cb-fila:hover { background: var(--gris); }
       return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
         n++;
         var s = x.skill ? skillPorNombre(x.skill) : null;
-        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), iconoQuien(x.quien), h('span', {}, x.texto), x.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : x.skill }, x.skill) : null]);
+        // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
+        var etq = x.skill ? h('span', { class: 'etq mono' + (x.por_crear ? ' por-crear' : ''), title: x.por_crear ? 'Skill por crear' : (s ? tit(s) : x.skill) }, 'skill · ' + x.skill + (x.por_crear ? ' · por crear' : ''))
+          : x.script ? h('span', { class: 'etq mono' + (x.por_crear ? ' por-crear' : ''), title: x.por_crear ? 'Script del Mac por hacer' : 'Script del Mac, sin Claude' }, 'script · ' + x.script + (x.por_crear ? ' · por crear' : '')) : null;
+        var texto = x.detalle && x.detalle.length ? h('span', {}, [x.texto, h('ul', { class: 'detalle-paso' }, x.detalle.map(function (d) { return h('li', {}, d); }))]) : h('span', {}, x.texto);
+        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), iconoQuien(x.quien), texto, etq]);
       })));
     })).concat([tablaEjecuciones(p)]));
   }
@@ -1883,7 +1892,7 @@ a.cb-fila:hover { background: var(--gris); }
     return DIAS[d.getDay()] + ' ' + d.getDate() + '-' + MESES_C[d.getMonth()] + ' ' + hora;
   }
   function estadoToca(quien, vence) {
-    var solo = quien === 'claude';
+    var solo = !!SOLOS[quien];
     if (!vence) return solo ? 'claude' : 'ahora';
     var t = new Date(vence).getTime(), ahora = Date.now();
     if (t < ahora) return solo ? 'bloqueado' : 'retrasado';
