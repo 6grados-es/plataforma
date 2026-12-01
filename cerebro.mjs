@@ -443,12 +443,14 @@ export function crearCerebro(RAIZ) {
   // ---------- uso: cuántas veces se abre cada ficha ----------
   // El registro lo escribe el gancho de lecturas del cerebro (una línea por Read de una ficha: fecha, ficha, chat).
   const LECTURAS = process.env.PLATAFORMA_LECTURAS || path.join(os.homedir(), '.claude', 'cerebro-lecturas.tsv');
+  const HIGIENE = process.env.PLATAFORMA_HIGIENE || path.join(os.homedir(), '.claude', 'cerebro-higiene.json');
   const DIAS_MAPA = 28;
   let memoUso = null;
   async function uso() {
     let st = null; try { st = fs.statSync(LECTURAS); } catch {}
     const idx = indice();
-    const firma = (st ? st.mtimeMs + ':' + st.size : 'no') + '|' + idx.mapa.size;
+    let sh = null; try { sh = fs.statSync(HIGIENE); } catch {}
+    const firma = (st ? st.mtimeMs + ':' + st.size : 'no') + '|' + idx.mapa.size + '|' + (sh ? sh.mtimeMs : 'no');
     if (memoUso && memoUso.firma === firma && Date.now() - memoUso.t < 30000) return memoUso.v;
     const dia = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     const filas = []; let desde = null, hasta = null;
@@ -480,22 +482,27 @@ export function crearCerebro(RAIZ) {
         }
       }
     } catch { /* sin git: solo lecturas */ }
-    const cuenta = new Map(), lineas = filas.length;
+    // Un chat cuenta una sola lectura por ficha y día: una skill que relee la misma ficha no infla el ranking.
+    const cuenta = new Map(), vistas = new Set(); let lineas = 0;
     for (const [t, id, chat, ms] of filas) {
+      const clave = id + '|' + (chat || t) + '|' + dia(ms); if (vistas.has(clave)) continue; vistas.add(clave); lineas++;
       let c = cuenta.get(id); if (!c) cuenta.set(id, c = { total: 0, chats: new Set(), ultimo: '', porDia: new Array(n).fill(0) });
       c.total++; if (chat) c.chats.add(chat); if (t > c.ultimo) c.ultimo = t;
       const k = pos.get(dia(ms)); if (k !== undefined) c.porDia[k]++;
     }
     // Las que CLAUDE.md carga con @fichas/x.md entran en cada chat sin abrirse: no se cuentan como poco usadas.
+    // Limpieza: la nota de higiene-fichas.py (--json), si el cerebro la tiene. 0 = limpia.
+    let hig = null; try { hig = JSON.parse(fs.readFileSync(HIGIENE, 'utf8')); } catch {}
     let siempre = new Set(); try { siempre = new Set([...fs.readFileSync(path.join(RAIZ, 'CLAUDE.md'), 'utf8').matchAll(/@fichas\/([a-z0-9-]+)\.md/g)].map((m) => m[1])); } catch {}
     const fichas = [...idx.mapa.keys()].map((id) => {
       const c = cuenta.get(id), r = idx.raiz(id);
       const e = escr.get(id);
       return { id, siempre: siempre.has(id), cambios: e ? e.total : 0, ultimoCambio: e ? e.ultimo : null, porDiaCambios: e ? e.porDia : new Array(n).fill(0), titulo: idx.mapa.get(id).titulo, parteDe: r !== id ? idx.mapa.get(r).titulo : null,
-        total: c ? c.total : 0, chats: c ? c.chats.size : 0, ultimo: c ? c.ultimo : null, porDia: c ? c.porDia : new Array(n).fill(0) };
+        total: c ? c.total : 0, chats: c ? c.chats.size : 0, ultimo: c ? c.ultimo : null, porDia: c ? c.porDia : new Array(n).fill(0),
+        limpieza: hig && hig.fichas && hig.fichas[id] ? hig.fichas[id] : null };
     });
     fichas.sort((a, b) => (b.siempre - a.siempre) || b.total - a.total || b.chats - a.chats || COLACION.compare(a.titulo, b.titulo));
-    const v = { hay: !!st, hayEscr, desde, hasta, lecturas: lineas, cambios: [...escr.values()].reduce((a, e) => a + e.total, 0), dias, fichas };
+    const v = { hay: !!st, hayEscr, desde, hasta, lecturas: lineas, higiene: hig ? hig.fecha : null, cambios: [...escr.values()].reduce((a, e) => a + e.total, 0), dias, fichas };
     memoUso = { firma, v, t: Date.now() };
     return v;
   }

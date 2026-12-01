@@ -483,7 +483,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .cb-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .cb-uso .mapa i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; }
 .cb-uso { overflow: hidden; }
-.cb-uso-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 16px; text-decoration: none !important; color: inherit; font-size: 14px; }
+.cb-uso-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; padding: 8px 16px; text-decoration: none !important; color: inherit; font-size: 14px; }
 .cb-uso-fila + .cb-uso-fila { border-top: 1px solid var(--linea); }
 a.cb-uso-fila:hover { background: var(--gris); }
 .cb-uso-fila .pos, .cb-uso-fila .num, .cb-uso-fila .ult { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3);  white-space: nowrap; }
@@ -493,6 +493,9 @@ a.cb-uso-fila:hover { background: var(--gris); }
 .cb-uso-fila .grupo .num { min-width: 52px; text-align: left; font-size: 14px; font-weight: 500; color: var(--tinta); }
 .cb-uso-cab .grupo { font-family: var(--f-mono); font-size: 11px; color: var(--tinta-3); padding-right: 0; }
 .cb-uso-cab .grupo.sel { color: var(--tinta); font-weight: 600; }
+.cb-uso-fila .limp { width: 64px; text-align: right; }
+.cb-uso-cab .limp { font-family: var(--f-mono); font-size: 11px; color: var(--tinta-3); }
+.cb-uso-cab .limp.sel { color: var(--tinta); font-weight: 600; }
 .cb-orden-uso { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--tinta-2); }
 .cb-orden-uso .cb-modo { margin: 0; }
 .cb-modo { display: inline-flex; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px; gap: 2px; margin: 0 0 22px; }
@@ -513,13 +516,17 @@ a.cb-uso-fila:hover { background: var(--gris); }
 @media (min-width: 861px) and (max-width: 1240px) {
   .cb-uso .mapa i { width: 10px; height: 10px; }
   .cb-uso-fila .grupo { width: calc(var(--n) * 12px - 2px + 76px); }
+  .cb-uso { --n: 7 !important; }
+  .cb-uso .mapa i:nth-last-child(n+8) { display: none; }
 }
 @media (max-width: 860px) {
   .cb-puertas { grid-template-columns: 1fr; }
-  .cb-uso-fila { grid-template-columns: 26px minmax(0, 1fr) auto auto; gap: 4px 8px; padding: 9px 12px; }
+  .cb-uso-fila { grid-template-columns: 26px minmax(0, 1fr) auto auto auto; gap: 4px 8px; padding: 9px 12px; }
+  .cb-uso-fila .limp { width: 48px; }
   .cb-uso-fila .mapa { display: none; }
   .cb-uso-barra .cb-leyenda { display: none; }
-  .cb-uso-fila .grupo { width: 64px; padding-left: 10px; }
+  .cb-uso-fila .grupo, .cb-uso-cab .grupo { width: 50px; padding-left: 8px; }
+  .cb-uso-fila .grupo .num { font-size: 13px; }
   .cb-uso-fila .grupo .num { min-width: 0; }
 }
 .cb-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; }
@@ -2110,13 +2117,13 @@ a.cb-fila:hover { background: var(--gris); }
     if (vista === 'ficha' || vista === 'archivo') return { vista: vista, ruta: arg };
     if (vista === 'buscar') return { vista: 'buscar', q: arg };
     if (vista === 'carpeta') return { vista: 'carpeta', ruta: arg };
-    if (vista === 'uso') return { vista: 'uso', ruta: arg === 'lectura' ? 'lectura' : 'cambios' };
+    if (vista === 'uso') return { vista: 'uso', ruta: arg === 'lectura' || arg === 'limpieza' ? arg : 'cambios' };
     if (vista === 'indice') return { vista: 'indice' };
     return { vista: 'portada' };
   }
   function hashCerebro(vista, arg, v) {
     if (vista === 'portada') return '#cerebro';
-    if (vista === 'uso') return '#cerebro/uso' + (arg === 'lectura' ? '/lectura' : '');
+    if (vista === 'uso') return '#cerebro/uso' + (arg === 'lectura' || arg === 'limpieza' ? '/' + arg : '');
     if (vista === 'indice') return '#cerebro/indice';
     if (vista === 'historial') return '#cerebro/historial/' + encodeURI(arg) + (v ? '@' + v : '');
     return '#cerebro/' + vista + '/' + (vista === 'buscar' ? encodeURIComponent(arg) : encodeURI(arg));
@@ -2302,7 +2309,7 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function fechaCorta(d) { return +d.slice(8) + ' ' + MESES[+d.slice(5, 7) - 1]; }
   function usoCerebro(modo) {
-    var porLect = modo === 'lectura';
+    var porLect = modo === 'lectura', porLimp = modo === 'limpieza';
     var p = cerDatos('/api/cerebro/uso');
     var volver = cerVolver('Cerebro', '#cerebro');
     if (!p.datos) return [volver, cerEspera(p)];
@@ -2311,7 +2318,9 @@ a.cb-fila:hover { background: var(--gris); }
     var nivel = function (n) { return !n ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 7 ? 3 : 4; };
     var N = Math.min(14, u.dias.length), dias = u.dias.slice(-N);
     var lect = function (f) { return f.siempre ? 1e9 : f.total; };
-    var lista = u.fichas.slice().sort(porLect
+    var sucia = function (f) { return f.limpieza ? f.limpieza.puntos : 0; };
+    var hayLimp = !!u.higiene;
+    var lista = u.fichas.slice().sort(porLimp ? function (a, b) { return sucia(b) - sucia(a) || b.cambios - a.cambios; } : porLect
       ? function (a, b) { return lect(b) - lect(a) || b.chats - a.chats || b.cambios - a.cambios; }
       : function (a, b) { return b.cambios - a.cambios || lect(b) - lect(a) || a.titulo.localeCompare(b.titulo, 'es'); });
     var sinLeer = u.fichas.filter(function (f) { return !f.total && !f.siempre; }).length;
@@ -2319,30 +2328,38 @@ a.cb-fila:hover { background: var(--gris); }
     var desde = fechaCorta(dias[0]);
     var mapa = function (serie, palabra) { return h('span', { class: 'mapa' }, serie.slice(-N).map(function (n, k) { return h('i', { class: 'c' + nivel(n), title: fechaCorta(dias[k]) + ': ' + n + ' ' + palabra[n === 1 ? 0 : 1] }); })); };
     var cab = h('div', { class: 'cb-uso-fila cb-uso-cab' }, [h('span', { class: 'pos' }, '#'), h('span', { class: 'nom' }, 'Ficha'),
-      h('span', { class: 'grupo' + (porLect ? '' : ' sel') }, 'Cambios'), h('span', { class: 'grupo' + (porLect ? ' sel' : '') }, 'Lecturas')]);
+      h('span', { class: 'grupo' + (porLect || porLimp ? '' : ' sel') }, 'Cambios'), h('span', { class: 'grupo' + (porLect ? ' sel' : '') }, 'Lecturas'),
+      hayLimp ? h('span', { class: 'limp' + (porLimp ? ' sel' : '') }, 'Limpieza') : null]);
     var filas = lista.map(function (f, i) {
       var cero = !f.cambios && !(f.total || f.siempre);
       return h('a', { class: 'cb-uso-fila' + (cero ? ' cero' : ''), href: hashCerebro('ficha', f.id) }, [
         h('span', { class: 'pos' }, String(i + 1)),
         h('span', { class: 'nom' }, [h('b', {}, f.titulo), f.siempre ? h('small', {}, 'Se carga sola al empezar cada chat') : f.parteDe ? h('small', {}, 'Parte de ' + f.parteDe) : null]),
         h('span', { class: 'grupo', title: f.ultimoCambio ? 'Último cambio ' + hace(f.ultimoCambio) : 'Sin cambios' }, [h('span', { class: 'num' }, String(f.cambios)), mapa(f.porDiaCambios, ['cambio', 'cambios'])]),
-        h('span', { class: 'grupo', title: f.siempre ? 'Se lee en cada chat' : f.ultimo ? 'Última lectura ' + hace(f.ultimo) : 'Nunca leída' }, [h('span', { class: 'num' }, f.siempre ? 'siempre' : String(f.total)), mapa(f.porDia, ['vez', 'veces'])])]);
+        h('span', { class: 'grupo', title: f.siempre ? 'Se lee en cada chat' : f.ultimo ? 'Última lectura ' + hace(f.ultimo) : 'Nunca leída' }, [h('span', { class: 'num' }, f.siempre ? 'siempre' : String(f.total)), mapa(f.porDia, ['vez', 'veces'])]),
+        hayLimp ? h('span', { class: 'limp num', title: limpiezaTexto(f.limpieza) }, sucia(f) ? String(sucia(f)) : 'limpia') : null]);
     });
-    var orden = function (m, txt) { var on = (m === 'lectura') === porLect; return h('a', { href: hashCerebro('uso', m), 'aria-current': on ? 'page' : null, onclick: function (e) { e.preventDefault(); location.replace(hashCerebro('uso', m)); } }, txt); };
+    var orden = function (m, txt) { var on = m === (porLimp ? 'limpieza' : porLect ? 'lectura' : 'cambios'); return h('a', { href: hashCerebro('uso', m), 'aria-current': on ? 'page' : null, onclick: function (e) { e.preventDefault(); location.replace(hashCerebro('uso', m)); } }, txt); };
     return [volver, h('p', { class: 'ceja' }, 'Cerebro'), h('h1', {}, 'Uso de las fichas'),
-      h('p', { class: 'sub' }, 'Cuántas veces se ha cambiado cada ficha (' + u.cambios + ' cambios, sacados de su historial) y cuántas la ha abierto Claude para leerla (' + u.lecturas + ' lecturas), desde el ' + fechaCorta(u.dias[0]) + '.'),
+      h('p', { class: 'sub' }, 'Cuántas veces se ha cambiado cada ficha (' + u.cambios + ' cambios, sacados de su historial) y cuántas la ha abierto Claude para leerla (' + u.lecturas + ' lecturas; cada chat cuenta una vez al día), desde el ' + fechaCorta(u.dias[0]) + '.' + (hayLimp ? ' Limpieza: lo que le queda por arreglar a cada ficha según la última pasada semanal (' + fechaCorta(u.higiene.slice(0, 10)) + '); 0 es limpia.' : '')),
       h('div', { class: 'cifras' }, [
         h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinCambios), h('span', {}, 'fichas cambiadas')]),
         h('div', { class: 'cifra' }, [h('b', {}, sinCambios), h('span', {}, 'sin ningún cambio')]),
         h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinLeer), h('span', {}, 'fichas leídas')]),
-        h('div', { class: 'cifra' }, [h('b', {}, sinLeer), h('span', {}, 'nunca leídas')])]),
+        h('div', { class: 'cifra' }, [h('b', {}, sinLeer), h('span', {}, 'nunca leídas')]),
+        hayLimp ? h('div', { class: 'cifra' }, [h('b', {}, u.fichas.filter(function (f) { return sucia(f); }).length), h('span', {}, 'por limpiar')]) : null]),
       h('div', { class: 'cb-uso-barra' }, [
-        h('span', { class: 'cb-orden-uso' }, [h('span', {}, 'Ordenar por'), h('span', { class: 'cb-modo' }, [orden('cambios', 'Cambios'), orden('lectura', 'Lecturas')])]),
-        h('span', { class: 'cb-leyenda' }, ['Cada cuadrito es un día, del ' + desde + ' a hoy; cuanto más oscuro, más veces ese día: ', h('i', { class: 'c0' }), ' ninguna ', h('i', { class: 'c1' }), ' 1 ', h('i', { class: 'c2' }), ' 2-3 ', h('i', { class: 'c3' }), ' 4-7 ', h('i', { class: 'c4' }), ' 8 o más'])]),
+        h('span', { class: 'cb-orden-uso' }, [h('span', {}, 'Ordenar por'), h('span', { class: 'cb-modo' }, [orden('cambios', 'Cambios'), orden('lectura', 'Lecturas'), hayLimp ? orden('limpieza', 'Limpieza') : null])]),
+        h('span', { class: 'cb-leyenda' }, ['Cada cuadrito es un día y el de la derecha es hoy; cuanto más oscuro, más veces ese día: ', h('i', { class: 'c0' }), ' ninguna ', h('i', { class: 'c1' }), ' 1 ', h('i', { class: 'c2' }), ' 2-3 ', h('i', { class: 'c3' }), ' 4-7 ', h('i', { class: 'c4' }), ' 8 o más'])]),
       h('div', { class: 'tarjeta cb-uso', style: '--n:' + N }, [cab].concat(filas))];
   }
 
 
+  var LIMPIEZA = { tope: 'líneas por encima del tope', larga: 'líneas demasiado largas', falta: 'pendientes viejos', ahora: 'planes con la fecha pasada', creo: '«(creo)» sin confirmar', bitacora: 'líneas de bitácora dentro', parte: 'parte que nadie lee', escrita: 'se escribe y no se lee' };
+  function limpiezaTexto(l) {
+    if (!l || !l.puntos) return 'Limpia';
+    return Object.keys(LIMPIEZA).filter(function (k) { return l[k]; }).map(function (k) { return (k === 'parte' || k === 'escrita' ? '' : l[k] + ' ') + LIMPIEZA[k]; }).join(' · ');
+  }
   function cerVolver(texto, href) { return h('a', { class: 'volver', href: href, style: 'text-decoration:none' }, [svg('atras'), texto]); }
   function cerLinea(l, enlaces, marca) {
     var pie = [];
