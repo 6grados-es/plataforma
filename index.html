@@ -412,7 +412,9 @@ button.chip-cuando.pausada { opacity: .55; }
 .paso .etq { align-self: center; }
 .paso .etqs-paso { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-self: center; max-width: 250px; }
 .paso .etqs-paso .etq { white-space: normal; overflow-wrap: anywhere; border-radius: 12px; }
-.paso .etq.por-crear { border-style: dashed; color: var(--tinta-3); }
+.paso .etq.tipo-skill { background: color-mix(in srgb, var(--marca) 11%, var(--tarjeta)); border-color: color-mix(in srgb, var(--marca) 45%, transparent); color: var(--tinta); font-weight: 500; }
+.paso .etq.tipo-skill svg { color: var(--marca); }
+.paso .etq.tipo-codigo { background: var(--tinta); border-color: var(--tinta); color: var(--pagina); font-weight: 500; }
 .paso .etq .mono { font-family: var(--f-mono); font-size: 11.5px; }
 .paso .detalle-paso { margin: 4px 0 0; padding: 0 0 0 16px; color: var(--tinta-2); font-size: 14px; line-height: 1.45; }
 .paso .detalle-paso li { margin: 2px 0; }
@@ -623,6 +625,7 @@ a.cb-fila:hover { background: var(--gris); }
   function existeCerebro() { return typeof hayCerebro !== 'undefined' && hayCerebro && puente; }
   var ICONOS = {
     enchufe: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>',
+    codigo: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
     rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
     rejilla: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     engranaje: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
@@ -1858,10 +1861,12 @@ a.cb-fila:hover { background: var(--gris); }
         var s = x.skill ? skillPorNombre(x.skill) : null;
         // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
         // En palabras de la persona, no de programador (Pedro, 1-dic: «No entiendo… estas etiquetas»).
-        var etq = x.skill ? h('span', { class: 'etq', title: s ? tit(s) : 'La hace Claude con esta skill' }, ['Skill de Claude: ', h('span', { class: 'mono' }, x.skill)])
-          : x.script ? h('span', { class: 'etq', title: 'Lo hace el Mac solo, sin gastar Claude' + (x.script ? ' (' + x.script + ')' : '') }, 'Automático del Mac') : null;
-        var falta = x.por_crear ? h('span', { class: 'etq por-crear', title: 'Aún no existe: hoy este paso lo haces tú a mano' }, 'Falta montarlo') : null;
-        var etqs = etq ? h('span', { class: 'etqs-paso' }, [etq, falta]) : null;
+        // Solo dos etiquetas: «Código» o «Skill» (Pedro, 1-dic: «prefiero que pongas código, código skill y ya está… no hay más opciones»).
+        // El nombre y si falta por crear van en el texto al pasar el ratón.
+        var porCrear = x.por_crear ? ' · aún por crear' : '';
+        var etq = x.skill ? h('span', { class: 'etq tipo-skill', title: 'Skill ' + x.skill + porCrear + (s && !x.por_crear ? ' · ' + tit(s) : '') }, [svg('rayo'), 'Skill'])
+          : x.script ? h('span', { class: 'etq tipo-codigo', title: 'Código ' + x.script + porCrear }, [svg('codigo'), 'Código']) : null;
+        var etqs = etq ? h('span', { class: 'etqs-paso' }, [etq]) : null;
         var texto = x.detalle && x.detalle.length ? h('span', {}, [x.texto, h('ul', { class: 'detalle-paso' }, x.detalle.map(function (d) { return h('li', {}, d); }))]) : h('span', {}, x.texto);
         return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), iconoQuien(x.quien), texto, etqs]);
       })));
