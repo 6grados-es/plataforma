@@ -410,7 +410,10 @@ button.chip-cuando.pausada { opacity: .55; }
 .leyenda-quien > span { display: inline-flex; align-items: center; gap: 8px; }
 .paso .num { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); text-align: right; }
 .paso .etq { align-self: center; }
+.paso .etqs-paso { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-self: center; max-width: 250px; }
+.paso .etqs-paso .etq { white-space: normal; overflow-wrap: anywhere; border-radius: 12px; }
 .paso .etq.por-crear { border-style: dashed; color: var(--tinta-3); }
+.paso .etq .mono { font-family: var(--f-mono); font-size: 11.5px; }
 .paso .detalle-paso { margin: 4px 0 0; padding: 0 0 0 16px; color: var(--tinta-2); font-size: 14px; line-height: 1.45; }
 .paso .detalle-paso li { margin: 2px 0; }
 @media (max-width: 1100px) {
@@ -432,7 +435,8 @@ button.chip-cuando.pausada { opacity: .55; }
   .cond .hace, .cond .modo { grid-column: 1 / 4; }
   .cond .modo { justify-self: start; }
   .paso { grid-template-columns: 26px 58px minmax(0, 1fr); }
-  .paso .etq { grid-column: 3; justify-self: start; white-space: normal; overflow-wrap: anywhere; max-width: 100%; border-radius: 12px; }
+  .paso .etqs-paso { grid-column: 3; justify-content: flex-start; }
+  .paso .etq { white-space: normal; overflow-wrap: anywhere; max-width: 100%; border-radius: 12px; }
 }
 /* En el móvil, con muchas pestañas, el menú se desliza de lado en vez de apretarlas unas contra otras. */
 @media (max-width: 860px) {
@@ -1853,10 +1857,13 @@ a.cb-fila:hover { background: var(--gris); }
         n++;
         var s = x.skill ? skillPorNombre(x.skill) : null;
         // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
-        var etq = x.skill ? h('span', { class: 'etq mono' + (x.por_crear ? ' por-crear' : ''), title: x.por_crear ? 'Skill por crear' : (s ? tit(s) : x.skill) }, 'skill · ' + x.skill + (x.por_crear ? ' · por crear' : ''))
-          : x.script ? h('span', { class: 'etq mono' + (x.por_crear ? ' por-crear' : ''), title: x.por_crear ? 'Script del Mac por hacer' : 'Script del Mac, sin Claude' }, 'script · ' + x.script + (x.por_crear ? ' · por crear' : '')) : null;
+        // En palabras de la persona, no de programador (Pedro, 1-dic: «No entiendo… estas etiquetas»).
+        var etq = x.skill ? h('span', { class: 'etq', title: s ? tit(s) : 'La hace Claude con esta skill' }, ['Skill de Claude: ', h('span', { class: 'mono' }, x.skill)])
+          : x.script ? h('span', { class: 'etq', title: 'Lo hace el Mac solo, sin gastar Claude' + (x.script ? ' (' + x.script + ')' : '') }, 'Automático del Mac') : null;
+        var falta = x.por_crear ? h('span', { class: 'etq por-crear', title: 'Aún no existe: hoy este paso lo haces tú a mano' }, 'Falta montarlo') : null;
+        var etqs = etq ? h('span', { class: 'etqs-paso' }, [etq, falta]) : null;
         var texto = x.detalle && x.detalle.length ? h('span', {}, [x.texto, h('ul', { class: 'detalle-paso' }, x.detalle.map(function (d) { return h('li', {}, d); }))]) : h('span', {}, x.texto);
-        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), iconoQuien(x.quien), texto, etq]);
+        return h('div', { class: 'paso' }, [h('span', { class: 'num' }, n + '.'), iconoQuien(x.quien), texto, etqs]);
       })));
     })).concat([tablaEjecuciones(p)]));
   }
