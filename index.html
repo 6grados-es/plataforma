@@ -298,8 +298,9 @@ button.chip-cuando.pausada { opacity: .55; }
 .coment-toca .uno small { display: block; color: var(--tinta-3); font-size: 12px; margin-top: 2px; }
 .coment-toca .uno button { border: 0; background: none; color: var(--tinta-3); padding: 2px; }
 .coment-toca .uno button svg { width: 15px; height: 15px; }
-.coment-toca textarea { width: 100%; min-height: 64px; margin-top: 10px; border: 1px solid var(--linea-fuerte); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; background: var(--pagina); color: var(--tinta); resize: vertical; box-sizing: border-box; }
-.coment-toca .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.coment-toca .linea { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.coment-toca .linea input { flex: 1; min-width: 0; height: 38px; border: 1px solid var(--linea-fuerte); border-radius: 10px; padding: 0 11px; font: inherit; font-size: 14px; background: var(--pagina); color: var(--tinta); }
+.coment-toca .linea .btn { flex: none; }
 .filtros-toca { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 6px; }
 .filtros-toca select { border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 6px 30px 6px 14px; font: inherit; font-size: 13px; background: var(--pagina); color: var(--tinta); -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; max-width: 100%; }
 .filtros-toca .btn.principal { margin-left: auto; }
@@ -1958,7 +1959,8 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function cajaComentarios(x) {
     var k = claveInst(x.p, x.e), cs = comentariosDe(k), txt = '';
-    var area = h('textarea', { placeholder: 'Escribe tu comentario sobre ' + x.nombre + '…', oninput: function () { txt = this.value; } });
+    var area = h('input', { type: 'text', placeholder: 'Escribe tu comentario sobre ' + x.nombre + '…', oninput: function () { txt = this.value; },
+      onkeydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); guardarComent(); } else if (ev.key === 'Escape') { comentAbierto = null; pintar(); } } });
     function guardarComent() {
       if (enRemoto() || !puente) return sinPuente();
       if (!txt.trim()) return avisar('Escribe el comentario');
@@ -1974,7 +1976,7 @@ a.cb-fila:hover { background: var(--gris); }
           D.comentarios_procesos = antes.filter(function (z) { return z.id !== c.id; }); guardar(); pintar();
           avisar('Comentario borrado', function () { D.comentarios_procesos = antes; guardar(); pintar(); });
         } }, svg('cerrar'))]);
-    }).concat([area, h('div', { class: 'acciones' }, [
+    }).concat([h('div', { class: 'linea' }, [area,
       h('button', { class: 'btn suave', onclick: function () { comentAbierto = null; pintar(); } }, 'Cerrar'),
       h('button', { class: 'btn principal', onclick: guardarComent }, 'Guardar')])]));
   }
