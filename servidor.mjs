@@ -45,6 +45,35 @@ async function elCerebro() {
   }
   return cerebro;
 }
+// El rayo de «Qué toca ahora»: un paso con skill o guion se manda a Claude para que lo haga ya. Viene APAGADO: solo se
+// enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en el Mac de Pedro, el cerebro lo pasa al
+// chat Capturador). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué ejecutar.
+const RAYOS = path.join(CONFIG, 'rayos.json');
+function rayoGuion() {
+  try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }
+}
+function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
+function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60) } : { encendido: false, lista: [] }; }
+function lanzarRayo({ proceso, instancia, paso }) {
+  const guion = rayoGuion();
+  if (!guion) throw Object.assign(new Error('el rayo está apagado en este ordenador'), { status: 404 });
+  const p = (leerDatos().procesos || []).find(x => x.id === proceso);
+  const e = p && (p.ejecuciones || []).find(x => (x.id || x.nombre) === instancia);
+  const z = p && (p.fases || []).flatMap(f => f.pasos || []).find(x => x.id === paso);
+  if (!e || !z) throw Object.assign(new Error('no encuentro ese paso'), { status: 404 });
+  if (!(z.skill || z.script) || z.quien === 'yo') throw Object.assign(new Error('ese paso lo haces tú: márcalo como hecho'), { status: 400 });
+  const lista = leerRayos(), ahora = Date.now();
+  const vivo = lista.find(r => r.proceso === proceso && r.instancia === instancia && r.paso_id === paso && ['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000);
+  if (vivo) return vivo;
+  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), proceso, instancia, paso_id: paso, nombre: e.nombre,
+    sub: p.nombre + (e.sub ? ' · ' + e.sub : ''), paso: z.texto, skill: z.skill || null, script: z.script || null,
+    vence: (e.vence || {})[paso] || null, falta: (e.falta || {})[paso] || null, enlace: e.url || null,
+    estado: 'pendiente', creado: new Date(ahora).toISOString() };
+  const nueva = lista.concat([r]).slice(-200);
+  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1)); fs.renameSync(RAYOS + '.tmp', RAYOS);
+  spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
+  return r;
+}
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
@@ -153,7 +182,7 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let cer = null; try { const c = await elCerebro(); cer = c ? c.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), cerebro: cer });
+      return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), cerebro: cer, rayo: estadoRayo() });
     }
     if (req.method === 'GET' && url.pathname === '/api/cerebro/crudo') {
       const c = await elCerebro();
@@ -206,6 +235,10 @@ const servidor = http.createServer(async (req, res) => {
       const [cmd, args] = process.platform === 'darwin' ? ['open', [r]] : process.platform === 'win32' ? ['explorer', [r]] : ['xdg-open', [r]];
       spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
       return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/rayo') {
+      const r = lanzarRayo(await cuerpo(req));
+      return json(res, 200, { ok: true, rayo: r, ...estadoRayo() });
     }
     if (req.method !== 'GET') return json(res, 404, { error: 'no existe' });
     // Ficheros de la carpeta

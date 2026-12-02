@@ -275,7 +275,7 @@ button.chip-cuando.pausada { opacity: .55; }
 /* Por condición (dentro de Skills y rutinas) */
 .seg-skills { margin: 0 0 24px; }
 .formas { display: grid; gap: 10px; }
-.fila-toca { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1.25fr) 150px 44px 84px; gap: 14px; align-items: center; padding: 13px 18px; cursor: pointer; }
+.fila-toca { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1.25fr) 150px 44px 128px; gap: 14px; align-items: center; padding: 13px 18px; cursor: pointer; }
 .fila-toca + .fila-toca { border-top: 1px solid var(--linea); }
 .fila-toca:hover { background: var(--hueco); }
 .fila-toca .quien-toca b { font-weight: 500; font-size: 15px; display: block; line-height: 1.3; }
@@ -285,6 +285,9 @@ button.chip-cuando.pausada { opacity: .55; }
 .fila-toca .cuando-toca { font-size: 13px; color: var(--tinta-2); }
 .fila-toca .cuando-toca.tarde { color: var(--tinta); font-weight: 500; }
 .fila-toca .btn { justify-self: end; }
+.fila-toca .acc-toca { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.fila-toca .que-toca small.rayo-estado { color: var(--tinta-2); }
+.btn-coment.btn-rayo[disabled] { opacity: .45; cursor: default; }
 .btn-coment { justify-self: end; position: relative; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linea-fuerte); background: none; display: grid; place-items: center; color: var(--tinta-2); }
 .btn-coment:hover, .btn-coment.on { background: var(--gris); color: var(--tinta); }
 .btn-coment svg { width: 16px; height: 16px; }
@@ -315,7 +318,7 @@ button.chip-cuando.pausada { opacity: .55; }
   .fila-toca .punto-toca, .fila-toca .quien-toca { grid-row: 1; }
   .fila-toca .que-toca, .fila-toca .cuando-toca { grid-column: 2 / 5; }
   .fila-toca .btn-coment { grid-column: 3; grid-row: 1; }
-  .fila-toca .btn { grid-column: 4; grid-row: 1; }
+  .fila-toca .acc-toca { grid-column: 4; grid-row: 1; }
   .fila-toca > span:empty { display: none; }
   .coment-toca { padding: 4px 14px 14px 14px; }
   .filtros-toca .btn.principal { margin-left: 0; }
@@ -836,6 +839,7 @@ a.cb-fila:hover { background: var(--gris); }
   var filtroProc = params.get('filtro') || '', filtroInst = params.get('de') || '', comentAbierto = null;
   var filtroCon = 'todos', filtroApps = params.get('artefactos') === '1' ? 'artefactos' : 'apps';
   var puente = false, pendientes = 0, listaCambios = [], carpeta = '', busca = '';
+  var rayo = { encendido: false, lista: [] };          // el rayo de «Qué toca ahora» (servidor.mjs, ajuste "rayo")
   // Modo remoto: la web publicada (sin puente local) con llave. `remoto.conectado`: el ordenador ha dado señales hace poco.
   var versionDatos = null, infoRemota = null;      // en local: versión de datos.js y si este ordenador está emparejado
   var remoto = null;                               // { conectado, visto, estado, ordenes, cargado }
@@ -858,6 +862,7 @@ a.cb-fila:hover { background: var(--gris); }
   function estadoLocal(j) {
     listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null;
     hayCerebro = !!(j.cerebro && j.cerebro.hay);
+    rayo = j.rayo || { encendido: false, lista: [] };
   }
   function comprobarPuente() {
     if (location.protocol === 'file:') return arrancarRemoto();
@@ -1976,6 +1981,37 @@ a.cb-fila:hover { background: var(--gris); }
   function ponerFiltroUrl() {
     try { var q = '?pestana=procesos' + (filtroProc ? '&filtro=' + encodeURIComponent(filtroProc) : '') + (filtroInst ? '&de=' + encodeURIComponent(filtroInst) : ''); history.replaceState(null, '', location.pathname + q); } catch (e) {}
   }
+  // El rayo: el paso con skill o guion se lo pasa a Claude para que lo haga ya (en el Mac de Pedro, al chat Capturador).
+  // Los pasos que solo puede hacer la persona no lo llevan: esos se marcan «Hecho». Pedro (2-dic): «la cosa que tiene
+  // un script o una skill, pues ya está».
+  function pasoDe(x) { return typeof x.k === 'number' ? pasosEnOrden(x.p)[x.k] : null; }
+  function conRayo(x) { var z = pasoDe(x); return !!(z && (z.skill || z.script) && z.quien !== 'yo'); }
+  function rayoDe(x) {
+    var z = pasoDe(x), ins = x.e.id || x.e.nombre;
+    return rayo.lista.filter(function (r) { return r.proceso === x.p.id && r.instancia === ins && r.paso_id === z.id; }).pop() || null;
+  }
+  function rayoVivo(r) { return r && (r.estado === 'pendiente' || r.estado === 'entregado') && Date.now() - new Date(r.creado).getTime() < 30 * 6e4; }
+  function textoRayo(r) {
+    if (!r) return '';
+    var cu = hace(r.hora || r.creado);
+    if (r.estado === 'pendiente') return 'Enviado a Claude · ' + cu + (r.nota ? ' · ' + r.nota : '');
+    if (r.estado === 'entregado') return 'Claude lo está haciendo · desde ' + cu;
+    if (r.estado === 'hecho') return 'Claude: ' + (r.nota || 'hecho') + ' · ' + cu;
+    return 'No salió: ' + (r.nota || 'sin motivo') + ' · ' + cu;
+  }
+  function botonRayo(x) {
+    var z = pasoDe(x), r = rayoDe(x), vivo = rayoVivo(r);
+    return h('button', { class: 'btn-coment btn-rayo', disabled: vivo ? 'disabled' : null, 'aria-label': 'Que lo haga Claude ya',
+      title: vivo ? 'Ya se lo has pasado a Claude' : 'Que lo haga Claude ya (' + (z.skill ? 'skill ' + z.skill : 'guion ' + z.script) + ')', onclick: function () {
+        if (!puente || enRemoto() || !rayo.encendido) {
+          return copiarAClaude('Haz ya, sin preguntarme, el paso «' + x.texto + '» de ' + x.nombre + ' (' + x.sub + ') con ' + (z.skill ? 'la skill `' + z.skill + '`' : 'el guion `' + z.script + '`') +
+            '. Sigue el INSTRUCCIONES.md de ' + dondeEsta() + '. No envíes nada a nadie de fuera: lo que vaya a un cliente déjalo en borrador. Al acabar, márcalo hecho en «Mis procesos».', 'Copiado. Pégalo en un chat de Claude y lo hace');
+        }
+        api('/api/rayo', { proceso: x.p.id, instancia: x.e.id || x.e.nombre, paso: z.id }).then(function (j) {
+          rayo = { encendido: j.encendido, lista: j.lista || [] }; pintar(); avisar('Enviado a Claude: ' + x.texto);
+        }).catch(function (e) { avisar('No se pudo enviar: ' + e.message); });
+      } }, svg('rayo'));
+  }
   function vistaToca() {
     var todas = filasToca();
     if (!todas.length) return h('div', { class: 'vacio' }, 'Aún no sigues ningún proceso. Abre uno en «Procesos» y pulsa «Añadir».');
@@ -2014,17 +2050,17 @@ a.cb-fila:hover { background: var(--gris); }
           return [h('div', { class: 'fila-toca', role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn, .btn-coment')) return; vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
             h('i', { class: 'punto-toca ' + x.estado }),
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
-            h('span', { class: 'que-toca' }, [x.quien ? iconoQuien(x.quien) : null, h('span', {}, [x.texto, x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null])]),
+            h('span', { class: 'que-toca' }, [x.quien ? iconoQuien(x.quien) : null, h('span', {}, [x.texto, x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) && rayoDe(x) ? h('small', { class: 'rayo-estado' }, textoRayo(rayoDe(x))) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' || x.estado === 'bloqueado' ? ' tarde' : '') }, cuando),
             h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
-            typeof x.k === 'number' ? h('button', { class: 'btn suave', onclick: function () {
+            h('span', { class: 'acc-toca' }, [conRayo(x) ? botonRayo(x) : null, typeof x.k === 'number' ? h('button', { class: 'btn suave', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
             } }, 'Hecho') : x.sig ? h('button', { class: 'btn suave', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               x.sig.hecho = true; guardar(); pintar();
               avisar('Hecho: ' + x.texto.replace(/ \(propuestas:.*\)$/, ''), function () { delete x.sig.hecho; guardar(); pintar(); });
-            } }, 'Hecho') : h('span', {})
+            } }, 'Hecho') : null])
           ]), abierto ? cajaComentarios(x) : null].filter(Boolean);
         })))
       ]));
