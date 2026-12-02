@@ -48,7 +48,7 @@ async function elCerebro() {
 }
 // El rayo de «Qué toca ahora»: un paso con skill o guion se manda a Claude para que lo haga ya. Viene APAGADO: solo se
 // enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en el Mac de Pedro, el cerebro lo pasa al
-// chat Capturador). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué ejecutar.
+// chat Tareas varias). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué ejecutar.
 const RAYOS = path.join(CONFIG, 'rayos.json');
 function rayoGuion() {
   try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }

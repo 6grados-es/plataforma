@@ -2003,7 +2003,7 @@ a.cb-fila:hover { background: var(--gris); }
   function ponerFiltroUrl() {
     try { var q = '?pestana=procesos' + (filtroProc ? '&filtro=' + encodeURIComponent(filtroProc) : '') + (filtroInst ? '&de=' + encodeURIComponent(filtroInst) : ''); history.replaceState(null, '', location.pathname + q); } catch (e) {}
   }
-  // El rayo: el paso con skill o guion se lo pasa a Claude para que lo haga ya (en el Mac de Pedro, al chat Capturador).
+  // El rayo: el paso con skill o guion se lo pasa a Claude para que lo haga ya (en el Mac de Pedro, al chat Tareas varias).
   // Los pasos que solo puede hacer la persona no lo llevan: esos se marcan «Hecho». Pedro (2-dic): «la cosa que tiene
   // un script o una skill, pues ya está».
   function pasoDe(x) { return typeof x.k === 'number' ? pasosEnOrden(x.p)[x.k] : null; }
