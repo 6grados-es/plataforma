@@ -1495,6 +1495,26 @@ a.cb-fila:hover { background: var(--gris); }
         h('div', { class: 'acciones' }, [h('button', { class: 'btn suave', onclick: cerrar }, 'Cancelar')])];
     });
   }
+  // Aviso de Rutinas: lo que se ejecuta solo en el ordenador y no sale aquí, o lo apuntado que ya no corre (rutinas-reales.mjs).
+  // Pedro (2-dic): «siempre mi plataforma tiene que estar actualizada… si a mí me pasa, puede que le pase además a los clientes».
+  var rutReales = null, rutRealesEn = 0;
+  function cargarRutReales() {
+    if (Date.now() - rutRealesEn < 60000 || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    rutRealesEn = Date.now();
+    api('/api/rutinas-reales').then(function (j) { var antes = JSON.stringify(rutReales); rutReales = j; if (JSON.stringify(j) !== antes) pintar(); }).catch(function () {});
+  }
+  function bandaReales() {
+    cargarRutReales();
+    var j = rutReales; if (!j || (!j.sinApuntar.length && !j.noCorren.length)) return null;
+    var n = j.sinApuntar.length, m = j.noCorren.length;
+    var texto = 'Mi plataforma (pestaña Rutinas) no cuadra con lo que se ejecuta solo en este ordenador. Ponla al día en `rutinas` de datos.js (con su `tarea_id` o `ids`, nombre, para qué y horario reales) o, si no es una rutina, en `rutinas_ignoradas` con su motivo; comprueba con `node rutinas-reales.mjs` que queda a cero.\n'
+      + (n ? '\nSe ejecutan solas y no salen:\n' + j.sinApuntar.map(function (x) { return '- ' + x.id + ' · ' + x.nombre + ' · ' + x.cuando + (x.que ? ' · ' + x.que : ''); }).join('\n') : '')
+      + (m ? '\nSalen como activas pero ya no corren:\n' + j.noCorren.map(function (x) { return '- ' + x.id + ' · ' + x.nombre + ' (' + x.tarea_id + ')'; }).join('\n') : '');
+    return h('div', { class: 'banda' }, [h('i', { class: 'punto pendiente' }),
+      h('span', { class: 'txt' }, [h('b', {}, (n ? n + (n > 1 ? ' cosas se ejecutan solas y no salen aquí' : ' cosa se ejecuta sola y no sale aquí') : '') + (n && m ? ' y ' : '') + (m ? m + (m > 1 ? ' rutinas ya no corren' : ' rutina ya no corre') : '')),
+        '. ' + j.sinApuntar.concat(j.noCorren).slice(0, 3).map(function (x) { return x.nombre; }).join(', ') + (n + m > 3 ? '…' : '')]),
+      h('button', { class: 'btn', onclick: function () { copiarAClaude(texto, 'Copiado: pégaselo a Claude'); } }, [svg('copiar'), 'Copiar a Claude'])]);
+  }
   function bandaPendientes() {
     return pendientes ? h('div', { class: 'banda' }, [h('i', { class: 'punto pendiente' }),
       h('span', { class: 'txt' }, [h('b', {}, pendientes + (pendientes > 1 ? ' cambios por aplicar' : ' cambio por aplicar')), '. Están guardados; Claude los hace cuando se los pases.']),
@@ -1616,7 +1636,7 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function vistaRutinas() {
     var cuerpo = vistaRu === 'todas' ? vistaTodas() : vistaRu === 'condicion' ? vistaCondiciones() : vistaRu === 'secuencial' ? vistaSecuencial() : vistaPorHora();
-    return h('div', {}, [segRutinas(), bandaPendientes(), cuerpo]);
+    return h('div', {}, [segRutinas(), bandaReales(), bandaPendientes(), cuerpo]);
   }
   function vistaSecuencial() {
     var l = cadenas();

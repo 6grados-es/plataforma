@@ -19,6 +19,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
+import { inventario as rutinasReales } from './rutinas-reales.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -79,6 +80,7 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 // ---------- datos.js ----------
 // datos.js es JavaScript (con comentarios), no JSON: se evalúa aparte, sin acceso a nada.
+let cacheReales = null;
 function leerDatos() {
   const caja = { window: {} };
   vm.runInNewContext(fs.readFileSync(DATOS, 'utf8'), caja, { timeout: 1000 });
@@ -196,6 +198,11 @@ const servidor = http.createServer(async (req, res) => {
       const c = await elCerebro();
       if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
       return json(res, 200, await c.responder(url));
+    }
+    // Lo que se ejecuta solo de verdad frente a la pestaña Rutinas (rutinas-reales.mjs). La web avisa si no cuadra.
+    if (url.pathname === '/api/rutinas-reales') {
+      if (!cacheReales || Date.now() - cacheReales.en > 60000) cacheReales = { en: Date.now(), r: rutinasReales(leerDatos()) };
+      return json(res, 200, cacheReales.r);
     }
     if (url.pathname === '/api/datos') return json(res, 200, { datos: leerDatos(), version: version() });
     if (req.method === 'POST' && url.pathname === '/api/guardar') {
