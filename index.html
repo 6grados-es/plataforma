@@ -1960,7 +1960,7 @@ a.cb-fila:hover { background: var(--gris); }
           var z = orden[k], v = e.vence && e.vence[z.id];
           l.push(Object.assign({}, base, { k: k, quien: z.quien, texto: z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
         } else if (sig) {
-          l.push(Object.assign({}, base, { sig: sig, quien: sig.quien, texto: sig.texto, vence: sig.vence, estado: estadoToca(sig.quien, sig.vence) }));
+          l.push(Object.assign({}, base, { sig: sig, quien: sig.quien, texto: sig.texto, vence: sig.vence, nota: sig.nota, estado: estadoToca(sig.quien, sig.vence) }));
         } else if (e.siguiente && e.siguiente.hecho) {
           l.push(Object.assign({}, base, { texto: e.siguiente.texto.replace(/ \(propuestas:.*\)$/, '') + ': hecho', estado: 'aldia' }));
         } else l.push(Object.assign({}, base, { texto: 'Ciclo cerrado', estado: 'aldia' }));
@@ -2072,7 +2072,7 @@ a.cb-fila:hover { background: var(--gris); }
           return [h('div', { class: 'fila-toca', role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn, .btn-coment')) return; vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
             h('i', { class: 'punto-toca ' + x.estado }),
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
-            h('span', { class: 'que-toca' }, [x.quien ? iconoQuien(x.quien) : null, h('span', {}, [x.texto, x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) && rayoDe(x) ? h('small', { class: 'rayo-estado' }, textoRayo(rayoDe(x))) : null])]),
+            h('span', { class: 'que-toca' }, [x.quien ? iconoQuien(x.quien) : null, h('span', {}, [x.texto, x.nota ? h('small', {}, x.nota) : x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) && rayoDe(x) ? h('small', { class: 'rayo-estado' }, textoRayo(rayoDe(x))) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' || x.estado === 'bloqueado' ? ' tarde' : '') }, cuando),
             h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
             h('span', { class: 'acc-toca' }, [conRayo(x) ? botonRayo(x) : null, typeof x.k === 'number' ? h('button', { class: 'btn suave', onclick: function () {
