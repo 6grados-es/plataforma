@@ -1006,7 +1006,7 @@ a.cb-fila:hover { background: var(--gris); }
     }
     var p = navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(texto) : Promise.reject();
     p.catch(function () { if (!aMano()) throw new Error('no'); })
-      .then(function () { avisar(aviso || 'Copiado. Pégalo en un chat de Claude'); }, function () { avisar('No he podido copiarlo. Inténtalo otra vez.'); });
+      .then(function () { avisar(aviso || 'Copiado. Pégalo en un chat de tu IA'); }, function () { avisar('No he podido copiarlo. Inténtalo otra vez.'); });
   }
   function fraseDisparador(d) {
     if (!d) return '';
@@ -1042,7 +1042,7 @@ a.cb-fila:hover { background: var(--gris); }
   }
   function copiarCambios() {              // sin esperas: el portapapeles necesita el clic del momento
     if (!listaCambios.length) return avisar('No hay nada por aplicar.');
-    copiarAClaude(textoCambios(listaCambios), 'Copiado. Pégalo en un chat de Claude y él lo aplica');
+    copiarAClaude(textoCambios(listaCambios), 'Copiado. Pégalo en un chat de tu IA y lo aplica');
   }
   // Guardar datos.js entero: solo en local, y solo si nadie lo ha cambiado desde que esta página lo leyó (si no, pisaría
   // lo que acaba de hacer Claude o lo que se ha pedido desde el móvil). Desde la web publicada nunca se guarda entero.
@@ -1254,7 +1254,7 @@ a.cb-fila:hover { background: var(--gris); }
         cont.appendChild(resumen);
       }
       dibujar();
-      return [h('h3', {}, titulo), cont, h('p', {}, 'Se guarda al momento. Para que Claude lo aplique, pulsa «Copiar a Claude» y pégalo en un chat.'),
+      return [h('h3', {}, titulo), cont, h('p', {}, 'Se guarda al momento. Para que tu IA lo aplique, pulsa «Copiar a IA» y pégalo en un chat.'),
         h('div', { class: 'acciones' }, [
           h('button', { class: 'btn suave', onclick: cerrar }, 'Cancelar'),
           h('button', { class: 'btn principal', onclick: function () {
@@ -1513,12 +1513,12 @@ a.cb-fila:hover { background: var(--gris); }
     return h('div', { class: 'banda' }, [h('i', { class: 'punto pendiente' }),
       h('span', { class: 'txt' }, [h('b', {}, (n ? n + (n > 1 ? ' cosas se ejecutan solas y no salen aquí' : ' cosa se ejecuta sola y no sale aquí') : '') + (n && m ? ' y ' : '') + (m ? m + (m > 1 ? ' rutinas ya no corren' : ' rutina ya no corre') : '')),
         '. ' + j.sinApuntar.concat(j.noCorren).slice(0, 3).map(function (x) { return x.nombre; }).join(', ') + (n + m > 3 ? '…' : '')]),
-      h('button', { class: 'btn', onclick: function () { copiarAClaude(texto, 'Copiado: pégaselo a Claude'); } }, [svg('copiar'), 'Copiar a Claude'])]);
+      h('button', { class: 'btn', onclick: function () { copiarAClaude(texto, 'Copiado: pégaselo a tu IA'); } }, [svg('copiar'), 'Copiar a IA'])]);
   }
   function bandaPendientes() {
     return pendientes ? h('div', { class: 'banda' }, [h('i', { class: 'punto pendiente' }),
-      h('span', { class: 'txt' }, [h('b', {}, pendientes + (pendientes > 1 ? ' cambios por aplicar' : ' cambio por aplicar')), '. Están guardados; Claude los hace cuando se los pases.']),
-      h('button', { class: 'btn', onclick: copiarCambios }, [svg('copiar'), 'Copiar a Claude'])]) : null;
+      h('span', { class: 'txt' }, [h('b', {}, pendientes + (pendientes > 1 ? ' cambios por aplicar' : ' cambio por aplicar')), '. Están guardados; tu IA los hace cuando se los pases.']),
+      h('button', { class: 'btn', onclick: copiarCambios }, [svg('copiar'), 'Copiar a IA'])]) : null;
   }
   function corto(t, n) { return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function vistaSkills() {
@@ -1668,7 +1668,7 @@ a.cb-fila:hover { background: var(--gris); }
     nodo.appendChild(h('div', { class: 'tarjeta lista' }, l.map(function (k) {
       return h('div', { class: 'cadena' }, [
         eslabon(k.a, 'a'), h('span', { class: 'flecha' }, svg('flecha')), eslabon(k.b, 'b', k.texto),
-        k.pendiente ? h('span', { class: 'pendiente-aviso pend', title: 'Pulsa «Copiar a Claude» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : h('span'),
+        k.pendiente ? h('span', { class: 'pendiente-aviso pend', title: 'Pulsa «Copiar a IA» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : h('span'),
         k.rutina ? h('span') : h('button', { class: 'mas', 'aria-label': 'Más opciones', onclick: function (e) { menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { encadenarSkill(k.a); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(k.a); } }]); } }, svg('puntos'))
       ]);
     })));
@@ -1719,7 +1719,7 @@ a.cb-fila:hover { background: var(--gris); }
         h('div', { class: 'pie-rutina' }, [
           r.skill ? h('span', { class: 'etq mono' }, r.skill) : null,
           h('span', { class: 'etq' }, [svg(r.donde === 'en la nube' ? 'nube' : 'ordenador'), r.donde === 'en la nube' ? 'En la nube' : 'En tu ordenador']),
-          r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «Copiar a Claude» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
+          r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «Copiar a IA» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
           h('button', { class: 'mas primero', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: 'Ejecutar ahora (copia el texto para Claude)', onclick: function () { ejecutarAhora(r); } }, svg('play')),
           h('button', { class: 'mas', 'aria-label': 'Cambiar cuándo', title: 'Cambiar cuándo', onclick: editar }, svg('lapiz')),
           h('button', { class: 'interruptor' + (r.activa ? ' on' : ''), role: 'switch', 'aria-checked': r.activa ? 'true' : 'false', 'aria-label': (r.activa ? 'Pausar ' : 'Activar ') + r.nombre, onclick: function () { pausarRutina(r); } })
@@ -1790,7 +1790,7 @@ a.cb-fila:hover { background: var(--gris); }
   // ---------- Por condición ----------
   // Una tabla: cuando pasa algo (acaba una reunión, falta una hora para una sesión…) → qué skill → si Claude la lanza solo o te la propone.
   // La rutina que la lee cada hora es la que lleva `evalua_condiciones: true` (o su skill). Cambiar una fila solo toca datos.js:
-  // la rutina la lee en su siguiente pasada, así que no hace falta «Copiar a Claude».
+  // la rutina la lee en su siguiente pasada, así que no hace falta «Copiar a IA».
   function rutinaCondiciones() { return D.rutinas.filter(function (r) { return r.evalua_condiciones; })[0]; }
   function editarCondicion(c, skillPrevia) {
     if (enRemoto() || !puente) return sinPuente();
@@ -2027,7 +2027,7 @@ a.cb-fila:hover { background: var(--gris); }
       title: vivo ? 'Ya se lo has pasado a Claude' : 'Que lo haga Claude ya (' + (z.skill ? 'skill ' + z.skill : 'guion ' + z.script) + ')', onclick: function () {
         if (!puente || enRemoto() || !rayo.encendido) {
           return copiarAClaude('Haz ya, sin preguntarme, el paso «' + x.texto + '» de ' + x.nombre + ' (' + x.sub + ') con ' + (z.skill ? 'la skill `' + z.skill + '`' : 'el guion `' + z.script + '`') +
-            '. Sigue el INSTRUCCIONES.md de ' + dondeEsta() + '. No envíes nada a nadie de fuera: lo que vaya a un cliente déjalo en borrador. Al acabar, márcalo hecho en «Mis procesos».', 'Copiado. Pégalo en un chat de Claude y lo hace');
+            '. Sigue el INSTRUCCIONES.md de ' + dondeEsta() + '. No envíes nada a nadie de fuera: lo que vaya a un cliente déjalo en borrador. Al acabar, márcalo hecho en «Mis procesos».', 'Copiado. Pégalo en un chat de tu IA y lo hace');
         }
         api('/api/rayo', { proceso: x.p.id, instancia: x.e.id || x.e.nombre, paso: z.id }).then(function (j) {
           rayo = { encendido: j.encendido, lista: j.lista || [] }; pintar(); avisar('Enviado a Claude: ' + x.texto);
@@ -2049,9 +2049,9 @@ a.cb-fila:hover { background: var(--gris); }
         [h('option', { value: '' }, 'Todos los procesos')].concat(ps.map(function (p) { return h('option', { value: p.id, selected: p.id === filtroProc ? 'selected' : null }, p.nombre); }))) : null,
       h('select', { 'aria-label': 'Cliente o reunión', onchange: function () { filtroInst = this.value; ponerFiltroUrl(); pintar(); } },
         [h('option', { value: '' }, filtroProc ? 'Todos los de este proceso' : 'Todos los clientes y reuniones')].concat(insts.map(function (i) { return h('option', { value: i.k, selected: i.k === filtroInst ? 'selected' : null }, i.t); }))),
-      coments.length ? h('button', { class: 'btn principal', title: 'Copia tus comentarios en un texto para pegarlo en un chat de Claude', onclick: function () {
-        copiarAClaude(textoComentarios(coments), 'Copiado. Pégalo en un chat de Claude y él lo aplica');
-      } }, [svg('copiar'), 'Copiar a Claude · ' + coments.length]) : null,
+      coments.length ? h('button', { class: 'btn principal', title: 'Copia tus comentarios en un texto para pegarlo en un chat de tu IA', onclick: function () {
+        copiarAClaude(textoComentarios(coments), 'Copiado. Pégalo en un chat de tu IA y lo aplica');
+      } }, [svg('copiar'), 'Copiar a IA · ' + coments.length]) : null,
       coments.length ? h('button', { class: 'btn suave', title: 'Borra todos los comentarios', onclick: function () {
         if (enRemoto() || !puente) return sinPuente();
         var antes = coments.slice(); D.comentarios_procesos = []; comentAbierto = null; guardar(); pintar();

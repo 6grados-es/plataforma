@@ -269,7 +269,7 @@ async function asegurarLlave() {
   fs.writeFileSync(LLAVE, j.llave + '\n', { mode: 0o600 });
   return j.llave;
 }
-// Lo vivo que ve la web publicada: solo nombres y verdadero/falso (y la lista de cambios por aplicar, para «Copiar a Claude»).
+// Lo vivo que ve la web publicada: solo nombres y verdadero/falso (y la lista de cambios por aplicar, para «Copiar a IA»).
 function estadoVivo() {
   const d = leerDatos();
   const cambios = leerCambios().filter(c => !c.hecho).slice(-30);
