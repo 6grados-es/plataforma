@@ -10,8 +10,10 @@
 # Para poner al día una plataforma que ya tienes (nuevo index.html, servidor.mjs…, sin tocar tus datos):
 #   curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash
 # (si no está donde la buscaría el instalador, añade PLATAFORMA_DESTINO=<carpeta que la contiene>).
+#
+# Los clientes bajan siempre la rama estable (main). PLATAFORMA_RAMA=mejoras es solo para que el equipo pruebe lo que aún no ha salido.
 set -euo pipefail
-ZIP_URL="https://github.com/6grados-es/plataforma/archive/refs/heads/main.zip"
+ZIP_URL="https://github.com/6grados-es/plataforma/archive/refs/heads/${PLATAFORMA_RAMA:-main}.zip"
 
 if [ -n "${PLATAFORMA_DESTINO:-}" ]; then PADRE="$PLATAFORMA_DESTINO"
 else
