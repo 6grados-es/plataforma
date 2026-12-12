@@ -16,7 +16,7 @@ Web de una sola página, en blanco y negro con el sistema de diseño de 6 Grados
 ## Dos ramas (equipo de 6 Grados)
 
 - `main` es la **estable**: lo que baja cada cliente (instalador, zip y `git clone`). Nunca se trabaja directamente en ella.
-- `mejoras` es la de **trabajo**: todo cambio entra aquí primero y no le llega a ningún cliente.
-- Probar `mejoras` en una carpeta aparte, nunca en la de un cliente: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/mejoras/instalar.sh | PLATAFORMA_RAMA=mejoras PLATAFORMA_DESTINO=<carpeta de prueba> bash`
-- Pasar a estable todo lo de `mejoras`, ya probado: `git push origin mejoras:main` (si GitHub lo rechaza, en `main` hay algo que falta en `mejoras`: `git merge origin/main` y otra vez; nunca se fuerza).
-- Pasar solo una parte, o un arreglo urgente: `git worktree add ../plataforma-estable main`, ahí `git cherry-pick <commit>` y `git push origin main`; después, en `mejoras`, `git merge origin/main`.
+- `devel` es la de **trabajo**: todo cambio entra aquí primero y no le llega a ningún cliente.
+- Probar `devel` en una carpeta aparte, nunca en la de un cliente: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/devel/instalar.sh | PLATAFORMA_RAMA=devel PLATAFORMA_DESTINO=<carpeta de prueba> bash`
+- Pasar a estable todo lo de `devel`, ya probado: `git push origin devel:main` (si GitHub lo rechaza, en `main` hay algo que falta en `devel`: `git merge origin/main` y otra vez; nunca se fuerza).
+- Pasar solo una parte, o un arreglo urgente: `git worktree add ../plataforma-estable main`, ahí `git cherry-pick <commit>` y `git push origin main`; después, en `devel`, `git merge origin/main`.
