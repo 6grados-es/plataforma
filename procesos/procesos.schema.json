@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/6grados-es/6g-skills/plataforma/procesos/procesos.schema.json",
+  "$id": "https://github.com/6grados-es/plataforma/procesos/procesos.schema.json",
   "title": "Procesos de «Mis procesos»",
   "description": "Los procesos de una persona con el formato de pasos numerados: cada paso lo hace Claude con una skill o lo hace la persona; cada uno dice qué lo pone en marcha (activador) y, si es skill, sus subpasos. El estado de cada caso no va aquí: vive en la tabla procesos_casos de su Supabase (estado.sql) y procesos.mjs lo trae a datos.js.",
   "type": "object",

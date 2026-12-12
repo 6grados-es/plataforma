@@ -1,17 +1,17 @@
 #!/bin/bash
 # instalar.sh — baja la plataforma de 6 Grados (una web de una sola página) y la deja en una carpeta «Plataforma».
 #
-#   curl -fsSL https://raw.githubusercontent.com/6grados-es/6g-skills/main/plataforma/instalar.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | bash
 #
 # Solo necesita curl y unzip. Pone «Plataforma» al lado de tu carpeta «Cerebro» si ya la tienes; si no, en Documentos.
 # Nunca pisa una plataforma que ya exista (tus datos están en datos.js) y no toca ningún otro archivo tuyo.
 # Al terminar escribe la ruta en la última línea: «PLATAFORMA=<ruta>».
 #
 # Para poner al día una plataforma que ya tienes (nuevo index.html, servidor.mjs…, sin tocar tus datos):
-#   curl -fsSL https://raw.githubusercontent.com/6grados-es/6g-skills/main/plataforma/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash
+#   curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash
 # (si no está donde la buscaría el instalador, añade PLATAFORMA_DESTINO=<carpeta que la contiene>).
 set -euo pipefail
-ZIP_URL="https://github.com/6grados-es/6g-skills/archive/refs/heads/main.zip"
+ZIP_URL="https://github.com/6grados-es/plataforma/archive/refs/heads/main.zip"
 
 if [ -n "${PLATAFORMA_DESTINO:-}" ]; then PADRE="$PLATAFORMA_DESTINO"
 else
@@ -33,7 +33,7 @@ fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 curl -fsSL "$ZIP_URL" -o "$TMP/p.zip"
 unzip -q "$TMP/p.zip" -d "$TMP"
-ORIGEN="$(ls -d "$TMP"/*/plataforma | head -n1)"
+ORIGEN="$(ls -d "$TMP"/*/ | head -n1)"; ORIGEN="${ORIGEN%/}"
 [ -f "$ORIGEN/index.html" ] || { echo "  ✘ No encuentro la plataforma en la descarga." >&2; exit 1; }
 
 if [ -f "$DEST/index.html" ]; then
@@ -48,7 +48,7 @@ if [ -f "$DEST/index.html" ]; then
 fi
 mkdir -p "$DEST"
 cp -R "$ORIGEN"/. "$DEST"/
-rm -f "$DEST/instalar.sh"
+rm -f "$DEST/instalar.sh" "$DEST/.gitignore"
 chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
 echo "  ✔ Plataforma instalada en: $DEST"
 echo "PLATAFORMA=$DEST"

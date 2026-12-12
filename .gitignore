@@ -1,0 +1,8 @@
+# Lo de cada persona nunca se sube (datos.js va vacío, es la plantilla)
+cambios.json
+procesos/mis-procesos.json
+.env
+.env.*
+supabase.env
+node_modules/
+.DS_Store
