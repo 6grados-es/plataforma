@@ -172,6 +172,23 @@ function estadoRemoto() {
   return r;
 }
 
+// «Mis procesos» con su estado en Supabase: si están procesos/procesos.mjs y las claves (supabase.env), trae el estado de
+// cada caso a datos.js al arrancar y cada minuto. La web ya se recarga sola cuando datos.js cambia.
+function arrancarProcesos() {
+  const guion = path.join(DIR, 'procesos', 'procesos.mjs');
+  if (!fs.existsSync(guion) || !fs.existsSync(path.join(CONFIG, 'supabase.env'))) return;
+  let enMarcha = false;
+  const una = () => {
+    if (enMarcha) return; enMarcha = true;
+    const h = spawn(process.execPath, [guion, 'sincronizar', '--callado'], { cwd: DIR, env: { ...process.env, PLATAFORMA_CONFIG: CONFIG }, stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = ''; h.stderr.on('data', d => { err += d; });
+    const t = setTimeout(() => h.kill(), 20000);
+    h.on('close', c => { clearTimeout(t); enMarcha = false; if (c) console.log('  «Mis procesos»: no se pudo traer el estado de Supabase. ' + err.trim().slice(0, 200)); });
+  };
+  una(); setInterval(una, 60000);
+  console.log('«Mis procesos»: el estado de cada caso se trae de tu Supabase cada minuto.');
+}
+
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   // Solo esta misma web: el Host tiene que ser localhost (frena el «DNS rebinding») y, si no es GET, el origen también.
@@ -381,6 +398,7 @@ else {
     console.log(`Tu plataforma: http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`);
     if (leerLlave()) console.log('Conectada al puente web: lo que pidas desde la web publicada (o el móvil) se hace en este ordenador.');
     arrancarRemoto();
+    arrancarProcesos();
   });
   servidor.on('error', e => {
     if (e.code === 'EADDRINUSE') { console.log(`Ya estaba abierta en http://localhost:${PUERTO}`); process.exit(0); }

@@ -1,0 +1,261 @@
+#!/usr/bin/env node
+// «Mis procesos» de la plataforma: los procesos (procesos.json, formato de procesos.schema.json) y su estado
+// (tabla procesos_casos de tu Supabase, estado.sql). Va dentro de la carpeta de la plataforma: Plataforma/procesos/.
+//
+//   node procesos/procesos.mjs validar <procesos.json | datos.js>   comprueba el formato; sale con 1 si algo falla
+//   node procesos/procesos.mjs instalar <procesos.json>             valida y pone esos procesos en datos.js
+//   node procesos/procesos.mjs importar                             una vez, con la tabla creada: sube los casos de datos.js y activa Supabase
+//   node procesos/procesos.mjs sincronizar                          trae de Supabase el estado de cada caso a datos.js (lo hace la plataforma cada minuto)
+//   node procesos/procesos.mjs caso <proceso> <referencia> [opciones] crea o cambia un caso en Supabase y sincroniza
+//       --nombre "Exp. 395"   --desde 2026-12-12   --notas "…"   --cerrar
+//       --hecho <paso>        lo marca hecho (en un proceso secuencial, también los de antes) y pone en marcha el siguiente
+//       --paso <paso> --estado hecho|en-marcha|pendiente
+//       --vence <paso>=<fecha ISO>
+//   node procesos/procesos.mjs ver [proceso]                       lista los casos de Supabase y su paso actual
+//
+// Las claves de Supabase viven solo en este ordenador: <carpeta de configuración>/supabase.env, con SUPABASE_URL y
+// SUPABASE_CLAVE (la secreta, service_role). La carpeta es PLATAFORMA_CONFIG o ~/.config/plataforma
+// (%USERPROFILE%\.config\plataforma en Windows). Nunca en datos.js, en el navegador ni en GitHub.
+// En los procesos de pasos numerados, Supabase manda: «sincronizar» pisa las ejecuciones de datos.js con lo que haya allí.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const DATOS = process.env.PLATAFORMA_DATOS || path.join(AQUI, '..', 'datos.js');
+const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
+const ESTADOS = ['hecho', 'en-marcha', 'pendiente'];
+
+// ---------- datos.js (JavaScript con comentarios, no JSON; se escribe igual que servidor.mjs) ----------
+function leerJs(ruta) {
+  const caja = { window: {} };
+  vm.runInNewContext(fs.readFileSync(ruta, 'utf8'), caja, { timeout: 1000 });
+  if (!caja.window.PLATAFORMA) throw new Error(ruta + ' no define window.PLATAFORMA');
+  return JSON.parse(JSON.stringify(caja.window.PLATAFORMA));
+}
+function escribirDatos(d) {
+  const cab = '// Los datos de tu plataforma. Los rellena Claude (reglas en INSTRUCCIONES.md) y los cambia la propia web.\n';
+  const tmp = DATOS + '.tmp';
+  fs.writeFileSync(tmp, cab + 'window.PLATAFORMA = ' + JSON.stringify(d, null, 1) + ';\n');
+  fs.renameSync(tmp, DATOS);
+}
+function leerProcesos(ruta) {
+  if (/\.js$/i.test(ruta)) return { version: 1, procesos: (leerJs(ruta).procesos || []).map(p => { const q = { ...p }; delete q.ejecuciones; return q; }) };
+  return JSON.parse(fs.readFileSync(ruta, 'utf8'));
+}
+
+// ---------- validar (las reglas de procesos.schema.json, sin dependencias) ----------
+const CAMPOS_PROC = ['id', 'nombre', 'para', 'figura', 'secuencial', 'unidad', 'prefijo_unidad', 'ejemplo_unidad', 'entran_solos', 'fases', 'ejecuciones'];
+const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'skill', 'por_crear', 'subpasos', 'vuelta'];
+const ID = /^[a-z0-9][a-z0-9-]*$/;
+function validar(doc) {
+  const f = [];
+  if (!doc || typeof doc !== 'object') return ['no es un objeto'];
+  if (doc.version !== 1) f.push('falta "version": 1');
+  if (!Array.isArray(doc.procesos) || !doc.procesos.length) { f.push('falta la lista "procesos"'); return f; }
+  const ids = new Set();
+  for (const p of doc.procesos) {
+    const dp = `proceso «${p.nombre || p.id}»`;
+    for (const k of Object.keys(p)) if (!CAMPOS_PROC.includes(k)) f.push(`${dp}: campo desconocido «${k}»`);
+    if (!ID.test(p.id || '')) f.push(`${dp}: id vacío o con mayúsculas, espacios o tildes`);
+    if (ids.has(p.id)) f.push(`${dp}: id repetido`); ids.add(p.id);
+    if (!p.nombre) f.push(`${dp}: falta nombre`);
+    if (!Array.isArray(p.fases) || !p.fases.length) { f.push(`${dp}: sin fases`); continue; }
+    const pasoIds = new Set();
+    p.fases.forEach((fa, i) => {
+      if (!fa.titulo) f.push(`${dp}: la fase ${i + 1} no tiene título`);
+      (fa.pasos || []).forEach((x, j) => {
+        const d = `${dp}, «${fa.titulo}», paso ${x.n || j + 1} «${x.texto || ''}»`;
+        for (const k of Object.keys(x)) if (!CAMPOS_PASO.includes(k)) f.push(`${d}: campo desconocido «${k}»`);
+        if (!ID.test(x.id || '')) f.push(`${d}: id vacío o mal escrito`);
+        else if (pasoIds.has(x.id)) f.push(`${d}: id repetido (${x.id})`); else pasoIds.add(x.id);
+        // La primera fase cuenta desde 1; una rama sigue desde donde se separa, pero sin saltos.
+        const ini = i === 0 ? 1 : Number((fa.pasos[0] || {}).n) || 1;
+        if (String(x.n) !== String(ini + j)) f.push(`${d}: n tendría que ser "${ini + j}"`);
+        if (!x.texto) f.push(`${d}: falta texto`);
+        if (!x.activador) f.push(`${d}: falta activador (qué lo pone en marcha)`);
+        if (x.tipo === 'skill') {
+          if (x.quien !== 'claude') f.push(`${d}: una skill va con quien "claude"`);
+          if (!ID.test(x.skill || '')) f.push(`${d}: falta el nombre de la skill (minúsculas y guiones)`);
+          if (!Array.isArray(x.subpasos) || !x.subpasos.length) f.push(`${d}: una skill lleva sus subpasos`);
+        } else if (x.tipo === 'persona') {
+          if (x.quien !== 'yo') f.push(`${d}: un paso de la persona va con quien "yo"`);
+          if (x.skill) f.push(`${d}: un paso de la persona no lleva skill`);
+        } else f.push(`${d}: tipo tiene que ser "skill" o "persona"`);
+      });
+      if (!(fa.pasos || []).length) f.push(`${dp}: la fase «${fa.titulo}» no tiene pasos`);
+    });
+  }
+  return f;
+}
+
+// ---------- Supabase (REST con la clave secreta, solo desde este ordenador) ----------
+function claves() {
+  const r = path.join(CONFIG, 'supabase.env');
+  if (!fs.existsSync(r)) throw new Error('Falta ' + r + ' (SUPABASE_URL y SUPABASE_CLAVE). Lo crea el prompt de «Mis procesos».');
+  const e = {};
+  for (const l of fs.readFileSync(r, 'utf8').split(/\r?\n/)) { const m = l.match(/^\s*([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$/); if (m) e[m[1]] = m[2]; }
+  if (!e.SUPABASE_URL || !e.SUPABASE_CLAVE) throw new Error(r + ' no tiene SUPABASE_URL y SUPABASE_CLAVE');
+  return { url: e.SUPABASE_URL.replace(/\/$/, ''), clave: e.SUPABASE_CLAVE };
+}
+async function sb(metodo, ruta, cuerpo, extra = {}) {
+  const { url, clave } = claves();
+  const r = await fetch(url + '/rest/v1/' + ruta, {
+    method: metodo,
+    headers: { apikey: clave, Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json', ...extra },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${t.slice(0, 300)}`);
+  return t ? JSON.parse(t) : null;
+}
+const casosDe = (proc) => sb('GET', 'procesos_casos?select=*&cerrado=eq.false' + (proc ? '&proceso=eq.' + encodeURIComponent(proc) : '') + '&order=desde.asc');
+
+function pasosEnOrden(p) { return (p.fases || []).flatMap(f => f.pasos || []); }
+// Un caso recorre el camino principal (la primera fase) y, si la hay, la rama que ha tomado (la que tiene algún paso tocado).
+function pasosDelCaso(p, c) {
+  const fs = p.fases || [], ps = c.pasos || {};
+  const tocada = fs.slice(1).find(f => (f.pasos || []).some(x => ps[x.id]));
+  return (fs[0].pasos || []).concat(tocada ? tocada.pasos || [] : []);
+}
+function pasoActual(p, c) {
+  const ps = c.pasos || {}, fs = p.fases || [];
+  const z = pasosDelCaso(p, c).find(x => ps[x.id] !== 'hecho');
+  if (z) return z;
+  // Hecho el camino principal y sin rama tomada: toca elegir.
+  if (fs.length > 1 && !fs.slice(1).some(f => (f.pasos || []).some(x => ps[x.id]))) return { n: '', texto: 'Elegir: ' + fs.slice(1).map(f => f.titulo).join(' o ') };
+  return null;
+}
+const conPasos = p => pasosEnOrden(p).some(x => x.tipo);
+const comoEjecucion = (p, c) => {
+  const uni = p.unidad || 'caso';
+  return { id: c.id, nombre: c.nombre || (p.prefijo_unidad || '') + c.referencia, tipo: uni, sub: uni.charAt(0).toUpperCase() + uni.slice(1), desde: c.desde, pasos: c.pasos || {}, vence: c.vence || {} };
+};
+
+// Solo con `procesos_estado: "supabase"` en datos.js (lo pone «importar», cuando la tabla ya existe): sin eso no toca nada,
+// para no borrar los casos escritos a mano ni dar error cada minuto a quien tiene supabase.env solo para Tareas.
+async function sincronizar({ callado } = {}) {
+  if (leerJs(DATOS).procesos_estado !== 'supabase') { if (!callado) console.log('«Mis procesos» aún no va con Supabase: lanza «importar» primero.'); return; }
+  const casos = await casosDe();          // primero Supabase; después datos.js, para no pisar lo que se guarde mientras
+  const d = leerJs(DATOS);
+  let n = 0, cambia = false;
+  for (const p of d.procesos || []) {
+    if (!conPasos(p)) continue;            // los procesos de antes no se tocan
+    const nuevas = casos.filter(c => c.proceso === p.id).map(c => comoEjecucion(p, c));
+    if (JSON.stringify(nuevas) !== JSON.stringify(p.ejecuciones || []) || !p.sincronizado) { p.ejecuciones = nuevas; p.sincronizado = true; cambia = true; }
+    n += nuevas.length;
+  }
+  if (cambia) escribirDatos(d);            // si no cambia nada, datos.js no se toca y la web no se recarga
+  if (!callado) console.log(`✓ ${n} caso(s) en Supabase` + (cambia ? '; datos.js al día' : '; datos.js ya estaba al día'));
+}
+
+// Una vez: sube a Supabase los casos que ya hubiera en datos.js y desde ahí el estado vive allí.
+async function importar() {
+  const d = leerJs(DATOS);
+  await sb('GET', 'procesos_casos?select=id&limit=1');   // si la tabla no existe, para aquí con el error
+  let n = 0;
+  for (const p of d.procesos || []) {
+    if (!conPasos(p)) continue;
+    for (const e of p.ejecuciones || []) {
+      const ref = String(e.nombre || '').replace(p.prefijo_unidad || '\u0000', '').trim() || e.id;
+      await sb('POST', 'procesos_casos?on_conflict=proceso,referencia', { proceso: p.id, referencia: ref, nombre: e.nombre, desde: e.desde || undefined, pasos: e.pasos || {}, vence: e.vence || {} }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+      n++;
+    }
+  }
+  d.procesos_estado = 'supabase';
+  escribirDatos(d);
+  console.log(`✓ ${n} caso(s) subidos a Supabase; desde ahora «Mis procesos» lee el estado de allí`);
+  await sincronizar();
+}
+
+async function caso(proc, ref, op) {
+  const d = leerJs(DATOS);
+  const p = (d.procesos || []).find(x => x.id === proc);
+  if (!p) throw new Error(`No hay ningún proceso «${proc}» en datos.js`);
+  const orden = pasosEnOrden(p), ids = orden.map(x => x.id);
+  const previo = (await sb('GET', `procesos_casos?select=*&proceso=eq.${encodeURIComponent(proc)}&referencia=eq.${encodeURIComponent(ref)}`))[0];
+  const fila = previo ? { ...previo } : { proceso: proc, referencia: ref, pasos: {}, vence: {} };
+  fila.pasos = { ...(fila.pasos || {}) }; fila.vence = { ...(fila.vence || {}) };
+  if (op.nombre) fila.nombre = op.nombre;
+  if (op.desde) fila.desde = op.desde;
+  if (op.notas) fila.notas = op.notas;
+  if (op.cerrar) fila.cerrado = true;
+  const comprobarPaso = (k) => { if (!ids.includes(k)) throw new Error(`El paso «${k}» no existe en «${proc}» (hay: ${ids.join(', ')})`); };
+  if (op.hecho) {
+    comprobarPaso(op.hecho);
+    // Solo dentro de su fase: una rama no marca el camino principal.
+    const fase = (p.fases || []).find(f => (f.pasos || []).some(x => x.id === op.hecho));
+    const enFase = fase.pasos.map(x => x.id), i = enFase.indexOf(op.hecho);
+    if (p.secuencial !== false) enFase.slice(0, i).forEach(k => { fila.pasos[k] = 'hecho'; });
+    // Un paso de una rama da por hecho el camino principal entero.
+    if (p.secuencial !== false && fase !== p.fases[0]) (p.fases[0].pasos || []).forEach(x => { fila.pasos[x.id] = 'hecho'; });
+    fila.pasos[op.hecho] = 'hecho';
+    delete fila.vence[op.hecho];
+    if (enFase[i + 1] && fila.pasos[enFase[i + 1]] !== 'hecho') fila.pasos[enFase[i + 1]] = 'en-marcha';
+  }
+  if (op.paso) {
+    comprobarPaso(op.paso);
+    if (!ESTADOS.includes(op.estado)) throw new Error('--estado tiene que ser hecho, en-marcha o pendiente');
+    if (op.estado === 'pendiente') delete fila.pasos[op.paso]; else fila.pasos[op.paso] = op.estado;
+  }
+  for (const v of op.vence) {
+    const [k, cuando] = v.split('=');
+    comprobarPaso(k);
+    if (isNaN(Date.parse(cuando))) throw new Error(`--vence ${v}: la fecha no vale (usa 2026-12-15T13:00:00+01:00)`);
+    fila.vence[k] = cuando;
+  }
+  delete fila.id; delete fila.actualizado;
+  await sb('POST', 'procesos_casos?on_conflict=proceso,referencia', fila, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  const actual = pasoActual(p, fila);
+  console.log(`✓ ${(p.prefijo_unidad || '') + ref}: ${fila.cerrado ? 'cerrado' : actual ? (actual.n ? 'Paso ' + actual.n + ' · ' : '') + actual.texto : 'terminado'}`);
+  await sincronizar();
+}
+
+async function ver(proc) {
+  const d = leerJs(DATOS);
+  for (const c of await casosDe(proc)) {
+    const p = (d.procesos || []).find(x => x.id === c.proceso);
+    const a = p ? pasoActual(p, c) : null;
+    console.log(`${c.proceso} · ${c.nombre || ((p && p.prefijo_unidad) || '') + c.referencia} · ${a ? (a.n ? 'Paso ' + a.n + ' · ' : '') + a.texto : 'terminado'}`);
+  }
+}
+
+// ---------- órdenes ----------
+const [orden, ...args] = process.argv.slice(2);
+function opciones(a) {
+  const o = { vence: [] };
+  for (let i = 0; i < a.length; i++) {
+    const k = a[i];
+    if (k === '--cerrar') o.cerrar = true;
+    else if (k === '--vence') o.vence.push(a[++i]);
+    else if (k.startsWith('--')) o[k.slice(2)] = a[++i];
+  }
+  return o;
+}
+try {
+  if (orden === 'validar' || orden === 'instalar') {
+    if (!args[0]) throw new Error(`Uso: node procesos/procesos.mjs ${orden} <procesos.json>`);
+    const doc = leerProcesos(args[0]);
+    const f = validar(doc);
+    if (f.length) { f.forEach(x => console.log('✗ ' + x)); process.exit(1); }
+    if (orden === 'validar') { console.log(`✓ ${doc.procesos.length} proceso(s) en orden: ` + doc.procesos.map(p => `${p.nombre} (${pasosEnOrden(p).length} pasos)`).join(' · ')); process.exit(0); }
+    const d = leerJs(DATOS);
+    d.procesos = d.procesos || [];
+    for (const nuevo of doc.procesos) {
+      const i = d.procesos.findIndex(x => x.id === nuevo.id);
+      const ejecuciones = i >= 0 ? (d.procesos[i].ejecuciones || []) : [];
+      const q = { ...nuevo, ejecuciones };
+      if (i >= 0) d.procesos[i] = q; else d.procesos.push(q);
+    }
+    escribirDatos(d);
+    console.log(`✓ Instalados en datos.js: ${doc.procesos.map(p => p.nombre).join(' · ')}`);
+  } else if (orden === 'sincronizar') await sincronizar({ callado: args[0] === '--callado' });
+  else if (orden === 'importar') await importar();
+  else if (orden === 'caso') {
+    if (args.length < 2) throw new Error('Uso: node procesos/procesos.mjs caso <proceso> <referencia> [--hecho p3] …');
+    await caso(args[0], args[1], opciones(args.slice(2)));
+  } else if (orden === 'ver') await ver(args[0]);
+  else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(orden ? 2 : 0); }
+} catch (e) { console.error('✗ ' + e.message); process.exit(1); }

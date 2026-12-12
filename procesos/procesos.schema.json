@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/6grados-es/6g-skills/plataforma/procesos/procesos.schema.json",
+  "title": "Procesos de «Mis procesos»",
+  "description": "Los procesos de una persona con el formato de pasos numerados: cada paso lo hace Claude con una skill o lo hace la persona; cada uno dice qué lo pone en marcha (activador) y, si es skill, sus subpasos. El estado de cada caso no va aquí: vive en la tabla procesos_casos de su Supabase (estado.sql) y procesos.mjs lo trae a datos.js.",
+  "type": "object",
+  "required": ["version", "procesos"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1, "description": "Versión del formato." },
+    "procesos": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/proceso" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "proceso": {
+      "type": "object",
+      "required": ["id", "nombre", "fases"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "nombre": { "type": "string", "minLength": 1 },
+        "para": { "type": "string", "description": "Qué lo dispara, en una frase." },
+        "figura": { "type": "string", "description": "Icono plano de la plataforma (documento, pasos, llave…)." },
+        "secuencial": { "type": "boolean", "default": true, "description": "true si los pasos van en orden y las ramas van después del camino principal; false si una rama sustituye a pasos del camino principal." },
+        "unidad": { "type": "string", "default": "caso", "description": "Cómo se llama cada caso: expediente, pedido, cliente…" },
+        "prefijo_unidad": { "type": "string", "description": "Lo que va delante de la referencia al enseñarla (\"Exp. \")." },
+        "ejemplo_unidad": { "type": "string", "description": "Ejemplo de referencia para el campo «Añadir»." },
+        "entran_solos": { "type": "string", "description": "Una frase si los casos entran solos desde otra app." },
+        "fases": {
+          "type": "array", "minItems": 1,
+          "description": "La primera es el camino principal («Paso a paso»); cada rama es una fase más con su título («Si hay ampliación»).",
+          "items": {
+            "type": "object", "required": ["titulo", "pasos"], "additionalProperties": false,
+            "properties": {
+              "titulo": { "type": "string", "minLength": 1 },
+              "pasos": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/paso" } }
+            }
+          }
+        }
+      }
+    },
+    "paso": {
+      "type": "object",
+      "required": ["id", "n", "texto", "tipo", "quien", "activador"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Único en todo el proceso (p1, p2… y pa1, pa2… en una rama). Es la clave del estado en Supabase: no se cambia una vez hay casos." },
+        "n": { "type": "string", "pattern": "^[0-9]+$", "description": "Su número: seguido desde 1 en la primera fase; una rama sigue desde donde se separa (si se separa tras el paso 2, empieza en 3), sin saltos." },
+        "texto": { "type": "string", "minLength": 1, "description": "Título corto de lo que pasa." },
+        "tipo": { "enum": ["skill", "persona"] },
+        "quien": { "enum": ["claude", "yo"], "description": "claude en una skill; yo en un paso de la persona (si es otra persona del equipo, se dice en el texto)." },
+        "activador": { "type": "string", "minLength": 1, "description": "Qué lo pone en marcha: el evento de fuera, «Paso N: <título>» o «Termina el paso N, con el juez pasado»." },
+        "skill": { "$ref": "#/$defs/id", "description": "Nombre de la skill (solo en tipo skill)." },
+        "por_crear": { "type": "boolean", "description": "true si esa skill aún no existe." },
+        "subpasos": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Lo que hace la skill, en orden; el que llama a otra skill acaba en «→ /otra-skill»." },
+        "vuelta": { "type": "string", "description": "Si desde aquí se puede volver atrás: «Con observaciones, vuelve al paso anterior»." }
+      },
+      "allOf": [
+        { "if": { "properties": { "tipo": { "const": "skill" } } }, "then": { "required": ["skill", "subpasos"], "properties": { "quien": { "const": "claude" }, "subpasos": { "minItems": 1 } } } },
+        { "if": { "properties": { "tipo": { "const": "persona" } } }, "then": { "properties": { "quien": { "const": "yo" } }, "not": { "required": ["skill"] } } }
+      ]
+    }
+  }
+}

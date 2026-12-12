@@ -395,6 +395,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .cabeza-cond { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto 44px 32px; gap: 16px; padding: 0 18px 8px; font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
 .dialogo textarea { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; font: inherit; resize: vertical; }
 /* Mis procesos */
+  .tabla-ejec td.fuera { opacity: .25; }
 .ps { display: grid; grid-template-columns: 26px 30px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--linea); }
 .ps:last-child { border-bottom: 0; }
 .ps-n { font-family: var(--f-mono); font-size: 13px; color: var(--tinta-3); text-align: right; padding-top: 5px; }
@@ -1987,13 +1988,14 @@ a.cb-fila:hover { background: var(--gris); }
     (D.procesos || []).forEach(function (p) {
       var orden = pasosEnOrden(p);
       (p.ejecuciones || []).forEach(function (e) {
-        var ps = e.pasos || {}, k = -1;
+        var ps = e.pasos || {}, k = -1, orden = pasosDelCaso(p, e);
         orden.some(function (z, i) { if (ps[z.id] !== 'hecho') { k = i; return true; } return false; });
         var base = { p: p, e: e, nombre: e.nombre, sub: p.nombre + (e.sub ? ' · ' + e.sub : '') };
         // Si ya toca agendar la siguiente (pasó su hora), eso va por delante de lo que quede del ciclo.
         var sig = e.siguiente && !e.siguiente.hecho ? e.siguiente : null;
         if (k >= 0 && sig && sig.vence && new Date(sig.vence).getTime() < Date.now()) k = -1;
         if (e.siguiente && e.siguiente.hecho) k = -1;
+        if (k < 0 && eleccionPendiente(p, e)) { l.push(Object.assign({}, base, { quien: 'yo', texto: eleccionPendiente(p, e), estado: estadoToca('yo', null) })); return; }
         if (k >= 0) {
           var z = orden[k], v = e.vence && e.vence[z.id];
           l.push(Object.assign({}, base, { k: k, quien: z.quien, texto: (z.n ? 'Paso ' + z.n + ' · ' : '') + z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
@@ -2113,7 +2115,7 @@ a.cb-fila:hover { background: var(--gris); }
             h('span', { class: 'que-toca' }, [x.quien ? iconoQuien(x.quien) : null, h('span', {}, [x.texto, x.nota ? h('small', {}, x.nota) : x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) && rayoDe(x) ? h('small', { class: 'rayo-estado' }, textoRayo(rayoDe(x))) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' || x.estado === 'bloqueado' ? ' tarde' : '') }, cuando),
             h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
-            h('span', { class: 'acc-toca' }, [conRayo(x) ? botonRayo(x) : null, typeof x.k === 'number' ? h('button', { class: 'btn suave', onclick: function () {
+            h('span', { class: 'acc-toca' }, [conRayo(x) ? botonRayo(x) : null, typeof x.k === 'number' && !x.p.sincronizado ? h('button', { class: 'btn suave', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
             } }, 'Hecho') : x.sig ? h('button', { class: 'btn suave', onclick: function () {
@@ -2147,9 +2149,23 @@ a.cb-fila:hover { background: var(--gris); }
       });
     })();
   }
+  function pasosDelCaso(p, e) {
+    var fs = p.fases || [], ps = e.pasos || {};
+    if (fs.length < 2 || !pasosEnOrden(p).some(function (x) { return x.tipo; })) return pasosEnOrden(p);
+    var tocada = fs.slice(1).filter(function (f) { return (f.pasos || []).some(function (x) { return ps[x.id]; }); })[0];
+    return (fs[0].pasos || []).concat(tocada ? tocada.pasos || [] : (fs[1].pasos || []).slice(0, 0));
+  }
+  function eleccionPendiente(p, e) {
+    var ps = e.pasos || {}, fs = p.fases || [];
+    if (fs.length < 2 || !pasosEnOrden(p).some(function (x) { return x.tipo; })) return '';
+    if (!(fs[0].pasos || []).every(function (x) { return ps[x.id] === 'hecho'; })) return '';
+    if (fs.slice(1).some(function (f) { return (f.pasos || []).some(function (x) { return ps[x.id]; }); })) return '';
+    return 'Elegir: ' + fs.slice(1).map(function (f) { return f.titulo; }).join(' o ');
+  }
   function pasoActualTexto(p, e) {
     var ps = e.pasos || {}, z = null;
-    pasosEnOrden(p).some(function (x) { if (ps[x.id] !== 'hecho') { z = x; return true; } return false; });
+    if (eleccionPendiente(p, e)) return eleccionPendiente(p, e);
+    pasosDelCaso(p, e).some(function (x) { if (ps[x.id] !== 'hecho') { z = x; return true; } return false; });
     return z ? z.texto : 'Terminado';
   }
   function tablaEjecuciones(p) {
@@ -2174,8 +2190,8 @@ a.cb-fila:hover { background: var(--gris); }
       });
     }
     var nodo = h('section', { class: 'seguimiento' }, [
-      h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
-      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat([h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')].concat(p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : [])))
+      h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), p.sincronizado ? null : h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
+      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat(p.sincronizado ? [h('span', {}, 'Lo marcan tu app y tus skills; se pone al día solo cada minuto.')] : [h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]).concat(!p.sincronizado && p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : []))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
     var cab1 = h('tr', {}, [h('th', {}, '')].concat(cabFases.map(function (f) { return h('th', { class: 'fase-cab', colspan: f.n }, f.t); }), [h('th', {}, '')]));
@@ -2183,9 +2199,12 @@ a.cb-fila:hover { background: var(--gris); }
     var filas = es.map(function (e) {
       e.pasos = e.pasos || {};
       var hechos = pasos.filter(function (q) { return e.pasos[q.x.id] === 'hecho'; }).length;
+      var suyos = pasosDelCaso(p, e), deRama = eleccionPendiente(p, e) ? pasosEnOrden(p).length : suyos.length;
       return h('tr', {}, [h('td', { class: 'quien-n' }, [e.nombre, h('small', {}, (pasosEnOrden(p).some(function (x) { return x.tipo; }) ? pasoActualTexto(p, e) : e.sub || (e.tipo === 'equipo' ? 'Reunión de equipo' : 'Cliente')))])].concat(pasos.map(function (q) {
         var v = e.pasos[q.x.id] || 'pendiente';
-        return h('td', { class: q.inicio ? 'sep' : '' }, h('button', { class: 'estado ' + v, title: q.x.texto + ': ' + NOM_ESTADO[v] + (e.detalle && e.detalle[q.x.id] ? ' · ' + e.detalle[q.x.id] : ''), 'aria-label': e.nombre + ' · ' + q.x.texto + ': ' + NOM_ESTADO[v], onclick: function () {
+        var fuera = p.fases.length > 1 && !eleccionPendiente(p, e) && suyos.indexOf(q.x) < 0 && suyos.length < pasosEnOrden(p).length && pasosEnOrden(p).some(function (x) { return x.tipo; }) && p.fases.slice(1).some(function (f) { return (f.pasos || []).some(function (x) { return e.pasos[x.id]; }); });
+        return h('td', { class: (q.inicio ? 'sep' : '') + (fuera ? ' fuera' : '') }, h('button', { class: 'estado ' + v, title: q.x.texto + ': ' + NOM_ESTADO[v] + (e.detalle && e.detalle[q.x.id] ? ' · ' + e.detalle[q.x.id] : ''), 'aria-label': e.nombre + ' · ' + q.x.texto + ': ' + NOM_ESTADO[v], onclick: function () {
+          if (p.sincronizado) return avisar('Esto lo marcan tu app y tus skills');
           if (enRemoto() || !puente) return sinPuente();
           if (p.secuencial) {   // en orden: pulsar marca hecho todo hasta ahí; pulsar el último hecho lo desmarca
             var k = pasos.indexOf(q), ult = -1;
@@ -2197,7 +2216,7 @@ a.cb-fila:hover { background: var(--gris); }
           if (sig === 'pendiente') delete e.pasos[q.x.id]; else e.pasos[q.x.id] = sig;
           guardar(); pintar();
         } }, v === 'hecho' ? svg('bien') : v === 'en-marcha' ? svg('mitad') : null));
-      }), [h('td', { class: 'cuenta' }, hechos + '/' + pasos.length)]));
+      }), [h('td', { class: 'cuenta' }, hechos + '/' + (pasosEnOrden(p).some(function (x) { return x.tipo; }) ? deRama : pasos.length))]));
     });
     nodo.appendChild(h('div', { class: 'tabla-ejec' }, h('table', {}, [h('thead', {}, [cab1, cab2]), h('tbody', {}, filas)])));
     return nodo;
