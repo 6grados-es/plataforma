@@ -395,6 +395,29 @@ button.chip-cuando.pausada { opacity: .55; }
 .cabeza-cond { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto 44px 32px; gap: 16px; padding: 0 18px 8px; font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
 .dialogo textarea { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; font: inherit; resize: vertical; }
 /* Mis procesos */
+.ps { display: grid; grid-template-columns: 26px 30px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--linea); }
+.ps:last-child { border-bottom: 0; }
+.ps-n { font-family: var(--f-mono); font-size: 13px; color: var(--tinta-3); text-align: right; padding-top: 5px; }
+.ps-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 16px; font-weight: 500; line-height: 1.4; padding-top: 2px; }
+.ps-skill { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); font-weight: 400; }
+.ps-nueva { font-size: 11.5px; color: var(--tinta-2); border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 0 7px; font-weight: 400; }
+.ps-cuenta { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; border: 0; background: var(--marca); color: #fff; font: 600 12.5px var(--f-mono, inherit); cursor: pointer; display: inline-grid; place-items: center; }
+.ps-cuenta.on { background: var(--tinta); color: var(--pagina); }
+.ps-cuenta:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.ps-act { display: inline-flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 13.5px; color: var(--tinta-2); }
+.ps-act svg { width: 15px; height: 15px; flex: none; color: var(--tinta-3); }
+.ps-cuerpo > .ps-act { display: flex; }
+.ps-vuelta { width: 15px; text-align: center; color: var(--tinta-3); }
+.ps-subs { list-style: none; margin: 8px 0 2px; padding: 0 0 0 2px; }
+.ps-subs li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px; padding: 4px 0; font-size: 14.5px; color: var(--tinta); }
+.ps-sn { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); padding-top: 1px; }
+.exps { margin-top: 12px; }
+.exp { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
+.exp-paso { display: flex; align-items: center; gap: 8px; }
+.exp-est { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--hueco); color: var(--tinta-2); white-space: nowrap; }
+.exp-est.est-retrasado, .exp-est.est-bloqueado { background: var(--marca); color: #fff; }
+.exp-est.est-ahora { background: var(--tinta); color: var(--pagina); }
+@media (max-width: 600px) { .exp { grid-template-columns: 1fr auto; } .exp-paso { grid-column: 1 / -1; grid-row: 2; } }
 .proceso-tarjeta { cursor: pointer; text-align: left; font: inherit; color: inherit; }
 .proceso-tarjeta:hover { border-color: var(--linea-fuerte); }
 .volver { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; font-size: 13.5px; color: var(--tinta-2); margin: 0 0 18px; }
@@ -635,6 +658,7 @@ a.cb-fila:hover { background: var(--gris); }
   function existe(p) { return p.id === 'cerebro' ? existeCerebro() : p.id !== 'procesos' || Array.isArray(D.procesos); }
   function existeCerebro() { return typeof hayCerebro !== 'undefined' && hayCerebro && puente; }
   var ICONOS = {
+    puerta: '<path d="M5 21V4a1 1 0 0 1 1-1h9l3 2v16M3 21h18M14.5 12.5v.01"/>',
     enchufe: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>',
     codigo: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
     rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
@@ -1879,6 +1903,23 @@ a.cb-fila:hover { background: var(--gris); }
     var d = QUIEN[q]; if (!d) return h('span', {});
     return h('span', { class: 'quien', title: d.t, 'aria-label': d.t }, d.i.map(function (k) { return h('i', { class: k === 'humano' ? 'yo' : '' }, svg(k)); }));
   }
+  // Pasos documentados con la teoría de la pausa: cada paso es una skill (Claude) o la persona, con su activador (puerta)
+  // y, si es skill, sus subpasos plegados tras un número rojo. Pedro (12-dic): «que eso sea como un 4 rojo… y cuando yo pinche, pues se despliegue».
+  var subAbiertos = {};
+  function pasoSimple(x) {
+    var abierto = !!subAbiertos[x.id], subs = x.subpasos || [];
+    var cab = h('div', { class: 'ps-tit' }, [h('span', {}, x.texto),
+      x.skill ? h('code', { class: 'ps-skill' }, '/' + x.skill) : null,
+      x.por_crear ? h('span', { class: 'ps-nueva' }, 'por crear') : null,
+      subs.length ? h('button', { class: 'ps-cuenta' + (abierto ? ' on' : ''), 'aria-expanded': abierto ? 'true' : 'false', title: abierto ? 'Plegar' : 'Ver sus ' + subs.length + ' pasos', onclick: function () { subAbiertos[x.id] = !abierto; pintar(); } }, String(subs.length)) : null]);
+    var act = x.activador ? h('div', { class: 'ps-act' }, [svg('puerta'), h('span', {}, x.activador)]) : null;
+    var vuelta = x.vuelta ? h('div', { class: 'ps-act' }, [h('span', { class: 'ps-vuelta' }, '↺'), h('span', {}, x.vuelta)]) : null;
+    var lista = subs.length && abierto ? h('ol', { class: 'ps-subs' }, subs.map(function (t, i) {
+      var m = t.match(/^(.*?)\s*→\s*(\/?[\w-]+)$/);
+      return h('li', {}, [h('span', { class: 'ps-sn' }, x.n + '.' + (i + 1)), m ? h('span', {}, [m[1] + ' ', h('code', { class: 'ps-skill' }, '→ ' + m[2])]) : h('span', {}, t)]);
+    })) : null;
+    return h('div', { class: 'ps' }, [h('span', { class: 'ps-n' }, x.n), iconoQuien(x.quien), h('div', { class: 'ps-cuerpo' }, [cab, act, vuelta, lista])]);
+  }
   function paginaProceso(p) {
     var n = 0;
     var hay = {}; p.fases.forEach(function (f) { (f.pasos || []).forEach(function (x) { if (x.quien) hay[x.quien] = 1; }); });
@@ -1887,10 +1928,12 @@ a.cb-fila:hover { background: var(--gris); }
       h('div', { class: 'icono-grande' }, svg(p.figura && ICONOS[p.figura] ? p.figura : 'pasos')),
       h('h1', {}, p.nombre),
       p.para ? h('p', { class: 'sub' }, p.para) : null,
-      Object.keys(hay).length ? h('div', { class: 'leyenda-quien' }, Object.keys(QUIEN).filter(function (q) { return hay[q]; }).map(function (q) { return h('span', {}, [iconoQuien(q), QUIEN[q].t]); })) : null
+      pasosEnOrden(p).some(function (x) { return x.tipo; }) ? h('div', { class: 'leyenda-quien' }, [h('span', {}, [iconoQuien('claude'), 'Lo hace Claude (skill)']), h('span', {}, [iconoQuien('yo'), 'Lo hace la persona']), h('span', {}, [h('span', { class: 'ps-act' }, svg('puerta')), 'Lo que hace que empiece']), h('span', {}, [h('span', { class: 'ps-cuenta' }, '4'), 'Pulsa para ver sus pasos'])])
+      : Object.keys(hay).length ? h('div', { class: 'leyenda-quien' }, Object.keys(QUIEN).filter(function (q) { return hay[q]; }).map(function (q) { return h('span', {}, [iconoQuien(q), QUIEN[q].t]); })) : null
     ].concat(p.fases.map(function (f) {
       return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
         n++;
+        if (x.tipo) return pasoSimple(x);
         var s = x.skill ? skillPorNombre(x.skill) : null;
         // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
         // En palabras de la persona, no de programador (Pedro, 1-dic: «No entiendo… estas etiquetas»).
@@ -1917,12 +1960,9 @@ a.cb-fila:hover { background: var(--gris); }
   // Pedro (30-nov): «lo que me interesa saber es qué paso toca ahora… si está retrasado… si se va a ejecutar solo,
   // si lo tengo que ejecutar yo, si está bloqueado». Las horas límite (`vence`) y lo que falta (`falta`) los pone el guion.
   var GRUPOS_TOCA = [
-    { id: 'retrasado', t: 'Retrasado', p: 'Ya tendría que estar hecho y depende de ti.' },
-    { id: 'bloqueado', t: 'Bloqueado', p: 'Le tocaba a Claude solo y no ha pasado: falta algo.' },
-    { id: 'ahora', t: 'Te toca ahora', p: 'Hoy o en las próximas dos horas.' },
-    { id: 'claude', t: 'Lo hará Claude solo', p: 'Va en hora: no tienes que hacer nada.' },
-    { id: 'luego', t: 'Más adelante', p: '' },
-    { id: 'aldia', t: 'Al día', p: 'Nada pendiente hasta la siguiente reunión.' }
+    { id: 'retrasado', t: 'Retrasado', p: 'Ya tendría que estar hecho.' },
+    { id: 'ahora', t: 'Toca hoy', p: '' },
+    { id: 'luego', t: 'Próximamente', p: '' }
   ];
   var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   function diaDe(ms) { return new Date(ms).toLocaleDateString('sv-SE'); }
@@ -1937,12 +1977,10 @@ a.cb-fila:hover { background: var(--gris); }
     return DIAS[d.getDay()] + ' ' + d.getDate() + '-' + MESES_C[d.getMonth()] + ' ' + hora;
   }
   function estadoToca(quien, vence) {
-    var solo = !!SOLOS[quien];
-    if (!vence) return solo ? 'claude' : 'ahora';
+    if (!vence) return 'ahora';
     var t = new Date(vence).getTime(), ahora = Date.now();
-    if (t < ahora) return solo ? 'bloqueado' : 'retrasado';
-    if (solo) return 'claude';
-    return t - ahora < 2 * 36e5 || diaDe(t) === diaDe(ahora) ? 'ahora' : 'luego';
+    if (t < ahora) return 'retrasado';
+    return diaDe(t) === diaDe(ahora) ? 'ahora' : 'luego';
   }
   function filasToca() {
     var l = [];
@@ -1958,7 +1996,7 @@ a.cb-fila:hover { background: var(--gris); }
         if (e.siguiente && e.siguiente.hecho) k = -1;
         if (k >= 0) {
           var z = orden[k], v = e.vence && e.vence[z.id];
-          l.push(Object.assign({}, base, { k: k, quien: z.quien, texto: z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
+          l.push(Object.assign({}, base, { k: k, quien: z.quien, texto: (z.n ? 'Paso ' + z.n + ' · ' : '') + z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
         } else if (sig) {
           l.push(Object.assign({}, base, { sig: sig, quien: sig.quien, texto: sig.texto, vence: sig.vence, nota: sig.nota, estado: estadoToca(sig.quien, sig.vence) }));
         } else if (e.siguiente && e.siguiente.hecho) {
@@ -2092,11 +2130,34 @@ a.cb-fila:hover { background: var(--gris); }
 
   var ESTADOS = ['pendiente', 'en-marcha', 'hecho'], NOM_ESTADO = { pendiente: 'Pendiente', 'en-marcha': 'En marcha', hecho: 'Hecho' };
   function casillaEstado(v) { return h('span', { class: 'estado ' + v }, v === 'hecho' ? svg('bien') : v === 'en-marcha' ? svg('mitad') : null); }
+  // Alta de un caso a mano en un proceso de pasos numerados (expediente, cliente, pedido…): solo pide su nombre o referencia. La palabra sale de `unidad` del proceso.
+  function nuevoExpediente(p) {
+    var es = p.ejecuciones || [], uni = p.unidad || 'caso';
+    return (function nuevo() {
+      if (enRemoto() || !puente) return sinPuente();
+      var ref = '';
+      dialogo(function (cerrar) {
+        var inp = h('input', { type: 'text', placeholder: p.ejemplo_unidad || '', oninput: function () { ref = this.value; } });
+        return [h('h3', {}, 'Nuevo ' + uni), p.entran_solos ? h('p', { class: 'sub', style: 'margin:0 0 12px' }, p.entran_solos) : null, h('label', {}, ['Nombre o referencia', inp]),
+          h('div', { class: 'acciones' }, [h('button', { class: 'btn suave', onclick: cerrar }, 'Cancelar'), h('button', { class: 'btn principal', onclick: function () {
+            if (!ref.trim()) return avisar('Escribe la referencia');
+            es.push({ id: uid(), nombre: (p.prefijo_unidad || '') + ref.trim(), tipo: uni, sub: uni.charAt(0).toUpperCase() + uni.slice(1), desde: new Date().toISOString().slice(0, 10), pasos: {} }); p.ejecuciones = es;
+            cerrar(); guardar(); pintar(); avisar('Añadido: ' + (p.prefijo_unidad || '') + ref.trim());
+          } }, 'Añadir')])];
+      });
+    })();
+  }
+  function pasoActualTexto(p, e) {
+    var ps = e.pasos || {}, z = null;
+    pasosEnOrden(p).some(function (x) { if (ps[x.id] !== 'hecho') { z = x; return true; } return false; });
+    return z ? z.texto : 'Terminado';
+  }
   function tablaEjecuciones(p) {
     var pasos = [], cabFases = [];
     p.fases.forEach(function (f) { var ps = f.pasos || []; if (ps.length) cabFases.push({ t: f.titulo, n: ps.length }); ps.forEach(function (x, k) { pasos.push({ x: x, inicio: k === 0 }); }); });
     var es = p.ejecuciones || [];
     function nueva() {
+      if (pasosEnOrden(p).some(function (x) { return x.tipo; })) return nuevoExpediente(p);
       if (enRemoto() || !puente) return sinPuente();
       var nom = '', tipo = 'cliente';
       dialogo(function (cerrar) {
@@ -2122,7 +2183,7 @@ a.cb-fila:hover { background: var(--gris); }
     var filas = es.map(function (e) {
       e.pasos = e.pasos || {};
       var hechos = pasos.filter(function (q) { return e.pasos[q.x.id] === 'hecho'; }).length;
-      return h('tr', {}, [h('td', { class: 'quien-n' }, [e.nombre, h('small', {}, e.sub || (e.tipo === 'equipo' ? 'Reunión de equipo' : 'Cliente'))])].concat(pasos.map(function (q) {
+      return h('tr', {}, [h('td', { class: 'quien-n' }, [e.nombre, h('small', {}, (pasosEnOrden(p).some(function (x) { return x.tipo; }) ? pasoActualTexto(p, e) : e.sub || (e.tipo === 'equipo' ? 'Reunión de equipo' : 'Cliente')))])].concat(pasos.map(function (q) {
         var v = e.pasos[q.x.id] || 'pendiente';
         return h('td', { class: q.inicio ? 'sep' : '' }, h('button', { class: 'estado ' + v, title: q.x.texto + ': ' + NOM_ESTADO[v] + (e.detalle && e.detalle[q.x.id] ? ' · ' + e.detalle[q.x.id] : ''), 'aria-label': e.nombre + ' · ' + q.x.texto + ': ' + NOM_ESTADO[v], onclick: function () {
           if (enRemoto() || !puente) return sinPuente();
