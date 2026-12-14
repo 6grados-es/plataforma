@@ -856,6 +856,9 @@ a.cb-fila:hover { background: var(--gris); }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   }
   if (!llave) { try { var guardada = localStorage.getItem('plataforma-llave'); if (guardada && LLAVE_RE.test(guardada)) llave = guardada; } catch (e) {} }
+  // Puente web desactivado (14-dic-2026): la web publicada solo se mira, aunque quede una llave guardada de antes.
+  var PUENTE_WEB_ACTIVO = false;
+  if (!PUENTE_WEB_ACTIVO) { llave = null; try { localStorage.removeItem('plataforma-llave'); } catch (e) {} }
   var actual = params.get('pestana') || (location.hash || '').replace('#', '').split('/')[0];
   var pedidaCerebro = actual === 'cerebro';
   if (actual === 'skills' && params.get('vista') === 'condiciones') actual = 'rutinas';   // enlaces viejos de «Por condición»

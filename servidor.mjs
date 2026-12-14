@@ -1,15 +1,11 @@
 // servidor.mjs — el puente de la plataforma. Dos cosas en un solo proceso:
 //  1. Puente local: sirve la carpeta en http://localhost:4700 y deja que la web cambie cosas
 //     (encender o apagar una skill de verdad, guardar datos.js, apuntar en cambios.json lo que solo puede hacer Claude).
-//  2. Puente web: APAGADO mientras no haya llave (~/.config/plataforma/llave), y la llave solo se crea si la persona lo pide
-//     («Abrir en el móvil» → «Encender», o la orden `emparejar`). Sin llave no se conecta a nada. Con llave, pregunta cada 30 s al puente
-//     de 6 Grados (cada 3 s mientras la web está abierta) si la web publicada, por ejemplo desde el móvil, ha pedido algo,
-//     y lo hace aquí. Solo órdenes cerradas: encender o apagar una skill, pausar o activar una rutina, quitar o devolver una app.
-//     Nunca rutas ni el datos.js entero: la orden trae un nombre o un id y la ruta sale de datos.js de este ordenador.
+//  2. Puente web (usarla desde el móvil): DESACTIVADO el 14-dic-2026 (`PUENTE_WEB_ACTIVO`, abajo). No se conecta a nada, ni
+//     aunque quede una llave de antes, y no hay forma de encenderlo desde la web ni desde la terminal.
 //
 //   node servidor.mjs                  arranca (o doble clic en «Abrir plataforma»)
-//   node servidor.mjs emparejar        ENCIENDE el puente web: crea la llave de este ordenador (pide antes `web` en datos.js)
-//   node servidor.mjs desemparejar     lo APAGA: borra la llave y vacía lo último que se envió
+//   node servidor.mjs desemparejar     borra la llave del puente web, si quedó una de antes
 //   node servidor.mjs arranque         que arranque solo al encender el ordenador y siga siempre en marcha (Mac y Windows)
 //   node servidor.mjs quitar-arranque  lo contrario
 // Sin dependencias. Solo escucha en este ordenador.
@@ -27,6 +23,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
 const DATOS = path.join(DIR, 'datos.js');
 const CAMBIOS = path.join(DIR, 'cambios.json');
+const PUENTE_WEB_ACTIVO = false;
 const PUENTE_WEB = (process.env.PLATAFORMA_PUENTE || 'https://plataforma-puente.vercel.app').replace(/\/$/, '');
 // La llave y el registro van fuera de la carpeta (la carpeta se publica en Vercel).
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
@@ -170,7 +167,7 @@ function cuerpo(req) {
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 function estadoRemoto() {
   const r = { emparejado: !!leerLlave(), conectado: remoto.ok && Date.now() - remoto.ok < 120000, error: remoto.error || null };
-  try { r.web = leerDatos().web || null; } catch {}
+  try { r.web = (PUENTE_WEB_ACTIVO && leerDatos().web) || null; } catch {}   // sin `web`, la página no enseña «Abrir en el móvil»
   return r;
 }
 
@@ -200,6 +197,7 @@ function webPublicada() {
   const web = String(leerDatos().web || '').replace(/[#?].*$/, '').replace(/\/$/, '');
   return /^https:\/\/[^/]/.test(web) ? web : null;
 }
+const DESACTIVADO = 'El puente web está desactivado: la plataforma se usa en este ordenador.';
 const FALTA_WEB = 'Falta la dirección de tu plataforma publicada (`web` en datos.js).';
 
 const servidor = http.createServer(async (req, res) => {
@@ -256,6 +254,7 @@ const servidor = http.createServer(async (req, res) => {
     // apagado, que la persona ha dicho que sí a encenderlo (`encender: true`, el botón del aviso).
     if (req.method === 'POST' && url.pathname === '/api/emparejar') {
       if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+      if (!PUENTE_WEB_ACTIVO) return json(res, 410, { error: DESACTIVADO });
       const { encender } = await cuerpo(req);
       const web = webPublicada();
       if (!web) return json(res, 400, { error: FALTA_WEB });
@@ -299,8 +298,10 @@ const servidor = http.createServer(async (req, res) => {
 });
 
 // ---------- puente web: este ordenador pregunta al puente de 6 Grados ----------
-function leerLlave() { try { const l = fs.readFileSync(LLAVE, 'utf8').trim(); return /^plat\.[a-z0-9]{12}\.[A-Za-z0-9_-]{32}$/.test(l) ? l : null; } catch { return null; } }
+function leerLlave() { return PUENTE_WEB_ACTIVO ? llaveGuardada() : null; }
+function llaveGuardada() { try { const l = fs.readFileSync(LLAVE, 'utf8').trim(); return /^plat\.[a-z0-9]{12}\.[A-Za-z0-9_-]{32}$/.test(l) ? l : null; } catch { return null; } }
 async function asegurarLlave() {
+  if (!PUENTE_WEB_ACTIVO) throw new Error(DESACTIVADO);
   const ya = leerLlave(); if (ya) return ya;
   const r = await fetch(PUENTE_WEB + '/api/alta', { method: 'POST' });
   const j = await r.json();
@@ -312,13 +313,13 @@ async function asegurarLlave() {
 // Apagar: sin llave no hay puente. Primero se borra la llave (apaga aunque no haya internet) y después se vacía en el puente
 // lo último que se envió. Devuelve false si no se ha podido vaciar (sin internet).
 async function apagarRemoto() {
-  const llave = leerLlave();
+  const llave = llaveGuardada();
   fs.rmSync(LLAVE, { force: true });
   clearTimeout(remoto.temporizador);
   const enCurso = remoto.curso; remoto.enMarcha = false;
   if (enCurso) await enCurso;                                  // que una vuelta a medias no vuelva a enviar nada después
   Object.assign(remoto, { ok: 0, error: null });
-  return llave ? vaciarPuente(llave) : true;
+  return llave && PUENTE_WEB_ACTIVO ? vaciarPuente(llave) : true;
 }
 async function vaciarPuente(llave) {
   try {
@@ -448,6 +449,7 @@ function quitarArranque() {
 // ---------- arranque ----------
 const orden = process.argv[2];
 if (orden === 'emparejar') {
+  if (!PUENTE_WEB_ACTIVO) { console.error('  ✘ ' + DESACTIVADO); process.exit(1); }
   if (!leerLlave() && !webPublicada()) { console.error('  ✘ ' + FALTA_WEB + ' No he encendido nada.'); process.exit(1); }
   asegurarLlave().then(() => { console.log('  ✔ Este ordenador ya tiene su llave (' + corta(LLAVE) + '). Abre http://localhost:' + PUERTO + ' y pulsa «Abrir en el móvil».');
     console.log('    Puente web encendido: qué envía y qué acepta, en README.md. Para apagarlo: node servidor.mjs desemparejar'); })
@@ -459,7 +461,7 @@ else if (orden === 'quitar-arranque') { quitarArranque(); }
 else {
   servidor.listen(PUERTO, '127.0.0.1', () => {
     console.log(`Tu plataforma: http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`);
-    console.log(leerLlave() ? 'Puente web encendido: lo que pidas desde la web publicada (o el móvil) se hace en este ordenador.'
+    if (PUENTE_WEB_ACTIVO) console.log(leerLlave() ? 'Puente web encendido: lo que pidas desde la web publicada (o el móvil) se hace en este ordenador.'
       : 'Puente web apagado: no se conecta con el móvil ni con la web publicada.');
     arrancarRemoto();
     arrancarProcesos();

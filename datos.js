@@ -6,7 +6,7 @@ window.PLATAFORMA = {
   // `tema`: con qué tema se abre, "claro" u "oscuro"; vacío, el del ordenador. Si la persona pulsa el botón, manda lo que elija.
   marca: { nombre: "Tu plataforma", siglas: "T", subtitulo: "", logo: "", acento: "", acentoTexto: "", tema: "" },
   cliente: "",
-  // La dirección de tu plataforma publicada (https://…vercel.app), si la tienes. Sirve para «Abrir en el móvil».
+  // La dirección de tu plataforma publicada (https://…vercel.app), si la tienes. Publicada, solo se mira.
   web: "",
   actualizado: "",
   // Cada pestaña se desbloquea cuando su prompt la rellena. Claude cambia aquí `false` por `true`.
