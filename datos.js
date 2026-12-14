@@ -3,7 +3,8 @@
 window.PLATAFORMA = {
   // Marca. Por ahora blanco y negro con el sistema de diseño de 6 Grados. Para adaptarla a tu marca, pídeselo a Claude:
   // cambia el nombre, las siglas (o un logo en `logo`, una dirección https) y los colores (`acento` y `acentoTexto`).
-  marca: { nombre: "Tu plataforma", siglas: "T", subtitulo: "", logo: "", acento: "", acentoTexto: "" },
+  // `tema`: con qué tema se abre, "claro" u "oscuro"; vacío, el del ordenador. Si la persona pulsa el botón, manda lo que elija.
+  marca: { nombre: "Tu plataforma", siglas: "T", subtitulo: "", logo: "", acento: "", acentoTexto: "", tema: "" },
   cliente: "",
   // La dirección de tu plataforma publicada (https://…vercel.app), si la tienes. Sirve para «Abrir en el móvil».
   web: "",

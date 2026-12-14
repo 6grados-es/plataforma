@@ -24,7 +24,7 @@ Pestañas: **Conectores** (nivel 1), **Skills** y **Rutinas** (nivel 2, las dos 
    - «Ejecutar ahora» no deja cambio: la web copia un texto para que lances la rutina en ese chat.
 9. Encender o apagar una skill lo hace ya el puente (mueve su carpeta entre `.claude/skills` y `.claude/skills-desactivadas`); para eso cada skill necesita su `ruta`.
    - **PASO 0 de cada rutina «en tu ordenador»** (obligatorio al crear o cambiar una tarea programada local): el prompt de la tarea empieza así: «PASO 0 (siempre, antes de nada): lee `<carpeta de la plataforma>/datos.js`, busca en `rutinas` la que tiene `id: "<id>"` y mira `activa`. Si es false, la rutina está en pausa: termina ahora mismo sin hacer nada más». Así, pausar o activar desde la web (o desde el móvil) vale al momento, sin esperar a que Claude toque la tarea. El cambio `pausar-tarea`/`activar-tarea` se sigue apuntando; al aplicarlo, basta con comprobar que la tarea tiene su PASO 0. Las rutinas «en la nube» no ven `datos.js`: esas solo se pausan cuando Claude aplica el cambio.
-10. Marca: blanco y negro con el sistema de diseño de 6 Grados. Para adaptarla, solo `marca` (nombre, siglas, logo https, `acento` #rrggbb).
+10. Marca: blanco y negro con el sistema de diseño de 6 Grados. Para adaptarla, solo `marca` (nombre, siglas, logo https, `acento` #rrggbb, `tema` "claro" u "oscuro").
 11. **Publicada en internet y desde el móvil (puente web)**. El puente web **viene apagado**: `node servidor.mjs` sin llave no se conecta a él. No lo enciendas por tu cuenta (ni `emparejar`, ni el botón «Encender»): solo si la persona pide usarla desde el móvil o publicada, y contándole antes, en dos líneas, esto:
    - **Qué envía** a un servidor de 6 Grados (plataforma-puente.vercel.app) mientras está encendido: nombres de las skills y si están encendidas; identificador de las rutinas, si están activas y si tienen un cambio pendiente; apps quitadas (nombre y enlace); los cambios por aplicar de `cambios.json`, con el texto que haya escrito; la ruta de la carpeta, y cómo ha salido cada orden. Nunca el contenido de las skills, los conectores, las claves ni el cerebro.
    - **Qué órdenes acepta**: encender o apagar una skill, pausar o activar una rutina, quitar una app del panel o devolverla. Ninguna otra. El detalle, en `README.md`, «Puente web».
@@ -41,7 +41,7 @@ Pestañas: **Conectores** (nivel 1), **Skills** y **Rutinas** (nivel 2, las dos 
 ## Forma de `datos.js`
 ```js
 window.PLATAFORMA = {
-  marca: { nombre, siglas, subtitulo, logo, acento },
+  marca: { nombre, siglas, subtitulo, logo, acento, tema },   // tema: "claro" u "oscuro", con el que se abre; vacío, el del ordenador
   cliente: "Nombre", actualizado: "22-11-2026", web: "https://…vercel.app" /* si está publicada */,
   desbloqueado: { conectores: false, skills: false, apps: false },
   prompts: { conectores: "…", skills: "…", apps: "…" },

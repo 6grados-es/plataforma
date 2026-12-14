@@ -871,10 +871,17 @@ a.cb-fila:hover { background: var(--gris); }
   var versionDatos = null, infoRemota = null;      // en local: versión de datos.js y si este ordenador está emparejado
   var remoto = null;                               // { conectado, visto, estado, ordenes, cargado }
   var PUENTE_WEB = (D.puente || 'https://plataforma-puente.vercel.app').replace(/\/$/, '');
-  var tema = 'claro';
-  try { tema = localStorage.getItem('plataforma-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'); } catch (e) {}
-  if (params.get('tema')) tema = params.get('tema');
-  function aplicarTema() { document.documentElement.setAttribute('data-tema', tema); try { localStorage.setItem('plataforma-tema', tema); } catch (e) {} }
+  // Tema: lo que la persona eligió con el botón; si no ha elegido, el de su marca (`marca.tema` en datos.js); si no lo
+  // hay, el de su ordenador. Solo el botón guarda. La clave vieja («plataforma-tema») se guardaba sola al abrir, así que
+  // no prueba que nadie lo eligiera: solo vale cuando la marca no trae tema.
+  function leerTema(clave) { try { var t = localStorage.getItem(clave); return t === 'claro' || t === 'oscuro' ? t : ''; } catch (e) { return ''; } }
+  function temaDeInicio() {
+    var deMarca = D.marca.tema === 'claro' || D.marca.tema === 'oscuro' ? D.marca.tema : '';
+    return leerTema('plataforma-tema-elegido') || deMarca || leerTema('plataforma-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+  }
+  var tema = params.get('tema') === 'claro' || params.get('tema') === 'oscuro' ? params.get('tema') : temaDeInicio();
+  function aplicarTema() { document.documentElement.setAttribute('data-tema', tema); }
+  function elegirTema(t) { tema = t; aplicarTema(); try { localStorage.setItem('plataforma-tema-elegido', t); } catch (e) {} }
   function aplicarMarca() {
     var r = document.documentElement.style, M = D.marca;
     if (M.acento) r.setProperty('--marca', M.acento);
@@ -2695,7 +2702,7 @@ a.cb-fila:hover { background: var(--gris); }
       h('div', { class: 'pie-menu' }, [
         h('div', { class: 'puente' + (con.clase ? ' ' + con.clase : '') }, [h('i'), con.largo]),
         puente && infoRemota && infoRemota.web ? h('button', { class: 'tema', onclick: abrirEnMovil }, [svg('movil'), h('span', {}, 'Abrir en el móvil')]) : null,
-        h('button', { class: 'tema', 'aria-label': 'Cambiar tema', onclick: function () { tema = tema === 'oscuro' ? 'claro' : 'oscuro'; aplicarTema(); pintar(); } }, [svg(tema === 'oscuro' ? 'sol' : 'luna'), h('span', {}, tema === 'oscuro' ? 'Tema claro' : 'Tema oscuro')]),
+        h('button', { class: 'tema', 'aria-label': 'Cambiar tema', onclick: function () { elegirTema(tema === 'oscuro' ? 'claro' : 'oscuro'); pintar(); } }, [svg(tema === 'oscuro' ? 'sol' : 'luna'), h('span', {}, tema === 'oscuro' ? 'Tema claro' : 'Tema oscuro')]),
         h('button', { class: 'tema', onclick: configuracion }, [svg('engranaje'), h('span', {}, 'Configuración')]),
         D.actualizado ? h('span', { class: 'fecha' }, 'Actualizado el ' + D.actualizado) : null
       ])
