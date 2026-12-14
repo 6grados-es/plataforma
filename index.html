@@ -225,6 +225,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .dialogo { background: var(--tarjeta); border: 1px solid var(--linea-fuerte); border-radius: 22px; width: min(480px, 100%); padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .fila-conf { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .fila-conf b { flex: 1; font-weight: 500; }
+.dialogo .conf-puente { margin-top: 12px; }
 .fila-conf .ico { width: 20px; height: 20px; flex: none; }
 .horario { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--linea); border-radius: 14px; }
 .quitar-h { position: absolute; top: 8px; right: 8px; border: 0; background: none; padding: 4px; color: var(--tinta-2); }
@@ -1000,10 +1001,33 @@ a.cb-fila:hover { background: var(--gris); }
       s.onload = ok; s.onerror = mal; document.head.appendChild(s);
     });
   }
+  // El puente web viene apagado: se enciende aquí, diciendo antes qué sale del ordenador, y se apaga en el mismo sitio.
+  function puenteEncendido() { return !!(infoRemota && infoRemota.emparejado); }
+  function encenderPuente() {
+    dialogo(function (cerrar) {
+      return [h('h3', {}, 'Encender el puente web'),
+        h('p', {}, 'Ahora está apagado. Al encenderlo, tu plataforma publicada y tu móvil podrán dar órdenes a este ordenador a través de un servidor de 6 Grados.'),
+        h('p', {}, [h('b', {}, 'Qué envía: '), 'los nombres de tus skills y si están encendidas; tus rutinas, si están activas o por cambiar; las apps que has quitado, con su enlace; los cambios por aplicar, con su texto; dónde está la carpeta de tu plataforma; y cómo ha salido cada orden.']),
+        h('p', {}, [h('b', {}, 'Qué acepta: '), 'encender y apagar skills, pausar y activar rutinas, y quitar y devolver apps. Nada más.']),
+        h('div', { class: 'acciones' }, [
+          h('button', { class: 'btn suave', onclick: cerrar }, 'Ahora no'),
+          h('button', { class: 'btn principal', onclick: function () { cerrar(); emparejar(true); } }, 'Encender')])];
+    });
+  }
+  function apagarPuente() {
+    api('/api/desemparejar', {}).then(function (j) {
+      infoRemota = j.remoto; pintar();
+      avisar(j.vaciado ? 'Puente web apagado y llave borrada' : 'Puente web apagado. Sin conexión no se ha podido vaciar lo último enviado.');
+    }).catch(function (e) { avisar('No se ha podido apagar: ' + e.message); });
+  }
   function abrirEnMovil() {
     if (!puente) return;
-    api('/api/emparejar', {}).then(function (j) {
+    if (puenteEncendido()) emparejar(false); else encenderPuente();
+  }
+  function emparejar(encender) {
+    api('/api/emparejar', { encender: encender }).then(function (j) {
       var enlace = j.enlace;
+      infoRemota = j.remoto || infoRemota; pintar();
       dialogo(function (cerrar) {
         var caja = h('div', { class: 'qr' }, h('span', {}, 'Cargando el código…'));
         cargarQR().then(function () {
@@ -1015,6 +1039,7 @@ a.cb-fila:hover { background: var(--gris); }
           caja,
           h('p', { class: 'aviso-llave' }, 'El enlace lleva la llave de este ordenador: no lo compartas con nadie.'),
           h('div', { class: 'acciones' }, [
+            h('button', { class: 'btn suave', onclick: function () { cerrar(); apagarPuente(); } }, 'Apagar'),
             h('button', { class: 'btn suave', onclick: function () { copiarAClaude(enlace, 'Enlace copiado'); } }, [svg('copiar'), 'Copiar el enlace']),
             h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])];
       });
@@ -1448,8 +1473,17 @@ a.cb-fila:hover { background: var(--gris); }
         } });
         return h('div', { class: 'fila-conf' }, [svg(x.icono, 'ico'), h('b', {}, x.titulo), b]);
       });
-      return [h('h3', {}, 'Qué partes se ven'), h('p', {}, 'Apaga las que no quieras enseñar ahora (por ejemplo, mientras grabas una clase). Lo que apagues sigue existiendo: solo se esconde.')].concat(filas, [h('div', { class: 'acciones' }, [h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])]);
+      return [h('h3', {}, 'Qué partes se ven'), h('p', {}, 'Apaga las que no quieras enseñar ahora (por ejemplo, mientras grabas una clase). Lo que apagues sigue existiendo: solo se esconde.')].concat(filas, filaPuente(cerrar), [h('div', { class: 'acciones' }, [h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])]);
     });
+  }
+  // En «Configuración», el interruptor del puente web: solo si está encendido o si hay una web publicada con la que usarlo.
+  function filaPuente(cerrar) {
+    if (!puente || !infoRemota || !(infoRemota.emparejado || infoRemota.web)) return [];
+    var on = puenteEncendido();
+    return [h('h3', { class: 'conf-puente' }, 'Puente web'),
+      h('p', {}, on ? 'Encendido: tu móvil y tu web publicada pueden dar órdenes a este ordenador. Al apagarlo se borra la llave y hay que volver a leer el código.' : 'Apagado: este ordenador no envía nada ni recibe órdenes de fuera.'),
+      h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Usarla desde el móvil'),
+        h('button', { class: 'interruptor' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': (on ? 'Apagar' : 'Encender') + ' el puente web', onclick: function () { cerrar(); if (on) apagarPuente(); else encenderPuente(); } })])];
   }
   function nuevaRutina() {
     if (!puente) return sinPuente();

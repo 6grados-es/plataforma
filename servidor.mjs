@@ -1,13 +1,15 @@
 // servidor.mjs — el puente de la plataforma. Dos cosas en un solo proceso:
 //  1. Puente local: sirve la carpeta en http://localhost:4700 y deja que la web cambie cosas
 //     (encender o apagar una skill de verdad, guardar datos.js, apuntar en cambios.json lo que solo puede hacer Claude).
-//  2. Puente web: si este ordenador está emparejado (llave en ~/.config/plataforma/llave), pregunta cada 30 s al puente
+//  2. Puente web: APAGADO mientras no haya llave (~/.config/plataforma/llave), y la llave solo se crea si la persona lo pide
+//     («Abrir en el móvil» → «Encender», o la orden `emparejar`). Sin llave no se conecta a nada. Con llave, pregunta cada 30 s al puente
 //     de 6 Grados (cada 3 s mientras la web está abierta) si la web publicada, por ejemplo desde el móvil, ha pedido algo,
 //     y lo hace aquí. Solo órdenes cerradas: encender o apagar una skill, pausar o activar una rutina, quitar o devolver una app.
 //     Nunca rutas ni el datos.js entero: la orden trae un nombre o un id y la ruta sale de datos.js de este ordenador.
 //
 //   node servidor.mjs                  arranca (o doble clic en «Abrir plataforma»)
-//   node servidor.mjs emparejar        crea la llave de este ordenador si no la hay (luego: «Abrir en el móvil» en la web)
+//   node servidor.mjs emparejar        ENCIENDE el puente web: crea la llave de este ordenador (pide antes `web` en datos.js)
+//   node servidor.mjs desemparejar     lo APAGA: borra la llave y vacía lo último que se envió
 //   node servidor.mjs arranque         que arranque solo al encender el ordenador y siga siempre en marcha (Mac y Windows)
 //   node servidor.mjs quitar-arranque  lo contrario
 // Sin dependencias. Solo escucha en este ordenador.
@@ -189,6 +191,16 @@ function arrancarProcesos() {
   console.log('«Mis procesos»: el estado de cada caso se trae de tu Supabase cada minuto.');
 }
 
+// Encender o apagar el puente web solo se puede desde esta misma web: el navegador manda siempre `Origin` en un POST, y tiene
+// que ser el de este servidor, con su puerto. Sin `Origin` (otro programa) o desde otra web local, no.
+function esEstaWeb(req) { return ['http://localhost:' + PUERTO, 'http://127.0.0.1:' + PUERTO].includes(req.headers.origin || ''); }
+// La dirección de la plataforma publicada (`web` en datos.js), o null. Sin ella el puente web no sirve de nada y no se enciende.
+function webPublicada() {
+  const web = String(leerDatos().web || '').replace(/[#?].*$/, '').replace(/\/$/, '');
+  return /^https:\/\/[^/]/.test(web) ? web : null;
+}
+const FALTA_WEB = 'Falta la dirección de tu plataforma publicada (`web` en datos.js).';
+
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   // Solo esta misma web: el Host tiene que ser localhost (frena el «DNS rebinding») y, si no es GET, el origen también.
@@ -239,12 +251,22 @@ const servidor = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, pendientes: pend.length, lista: pend });
     }
     // El enlace para abrir la plataforma publicada en el móvil, ya emparejada (la llave va en el «#», que no sale del navegador).
+    // Nada se crea ni se enciende hasta comprobar, por este orden: que lo pide esta web, que hay `web` y, si el puente está
+    // apagado, que la persona ha dicho que sí a encenderlo (`encender: true`, el botón del aviso).
     if (req.method === 'POST' && url.pathname === '/api/emparejar') {
+      if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+      const { encender } = await cuerpo(req);
+      const web = webPublicada();
+      if (!web) return json(res, 400, { error: FALTA_WEB });
+      if (!leerLlave() && encender !== true) return json(res, 409, { error: 'El puente web está apagado: recarga la página y enciéndelo desde «Abrir en el móvil».' });
       const llave = await asegurarLlave();
       arrancarRemoto();
-      const web = String(leerDatos().web || '').replace(/[#?].*$/, '').replace(/\/$/, '');
-      if (!/^https:\/\//.test(web)) return json(res, 400, { error: 'Falta la dirección de tu plataforma publicada (`web` en datos.js).' });
-      return json(res, 200, { enlace: web + '/#llave=' + llave });
+      return json(res, 200, { enlace: web + '/#llave=' + llave, remoto: estadoRemoto() });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/desemparejar') {
+      if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+      const vaciado = await apagarRemoto();
+      return json(res, 200, { ok: true, vaciado, remoto: estadoRemoto() });
     }
     // Abrir una app de escritorio o una carpeta de la lista (solo las que están en datos.js, solo carpetas o apps, solo en tu ordenador).
     if (req.method === 'POST' && url.pathname === '/api/abrir') {
@@ -286,7 +308,28 @@ async function asegurarLlave() {
   fs.writeFileSync(LLAVE, j.llave + '\n', { mode: 0o600 });
   return j.llave;
 }
-// Lo vivo que ve la web publicada: solo nombres y verdadero/falso (y la lista de cambios por aplicar, para «Copiar a IA»).
+// Apagar: sin llave no hay puente. Primero se borra la llave (apaga aunque no haya internet) y después se vacía en el puente
+// lo último que se envió. Devuelve false si no se ha podido vaciar (sin internet).
+async function apagarRemoto() {
+  const llave = leerLlave();
+  fs.rmSync(LLAVE, { force: true });
+  clearTimeout(remoto.temporizador);
+  const enCurso = remoto.curso; remoto.enMarcha = false;
+  if (enCurso) await enCurso;                                  // que una vuelta a medias no vuelva a enviar nada después
+  Object.assign(remoto, { ok: 0, error: null });
+  return llave ? vaciarPuente(llave) : true;
+}
+async function vaciarPuente(llave) {
+  try {
+    const r = await fetch(PUENTE_WEB + '/api/agente', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Plataforma-Llave': llave },
+      body: JSON.stringify({ estado: {}, resultados: [] }), signal: AbortSignal.timeout(10000)
+    });
+    return r.ok;
+  } catch { return false; }
+}
+// Todo lo que sale de este ordenador por el puente web está aquí (y el resultado de cada orden, en `vuelta`). Si añades algo,
+// dilo también en README.md («Puente web») y en el aviso de encender de index.html.
 function estadoVivo() {
   const d = leerDatos();
   const cambios = leerCambios().filter(c => !c.hecho).slice(-30);
@@ -297,7 +340,7 @@ function estadoVivo() {
     cambios, carpeta: corta(DIR), version: version()
   };
 }
-const remoto = { ok: 0, error: null, enMarcha: false, resultados: [], hash: '', enviadoEn: 0, temporizador: null };
+const remoto = { ok: 0, error: null, enMarcha: false, resultados: [], hash: '', enviadoEn: 0, temporizador: null, curso: null, llave: null };
 function ejecutarOrden(o) {
   const d = o.datos || {};
   if (o.tipo === 'skill') return hacerSkill(String(d.nombre), d.activada === true);
@@ -308,8 +351,9 @@ function ejecutarOrden(o) {
 }
 async function vuelta() {
   const llave = leerLlave();
-  if (!llave) { remoto.enMarcha = false; return; }
-  let espera = 30000;
+  if (!llave) return 0;
+  if (llave !== remoto.llave) Object.assign(remoto, { llave, hash: '', enviadoEn: 0, resultados: [] });   // llave nueva: se empieza de cero
+  let espera = 30000, enviado = false;
   try {
     let estado = null;
     try {
@@ -317,6 +361,7 @@ async function vuelta() {
       if (h !== remoto.hash || Date.now() - remoto.enviadoEn > 600000) { estado = e; remoto.hashNuevo = h; }
     } catch (e) { remoto.error = 'datos.js: ' + e.message; }
     const resultados = remoto.resultados; remoto.resultados = [];
+    enviado = !!estado;
     const r = await fetch(PUENTE_WEB + '/api/agente', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Plataforma-Llave': llave },
       body: JSON.stringify({ estado, resultados, version: 'plataforma-1' }), signal: AbortSignal.timeout(15000)
@@ -326,18 +371,31 @@ async function vuelta() {
     if (estado) { remoto.hash = remoto.hashNuevo; remoto.enviadoEn = Date.now(); }
     remoto.ok = Date.now(); remoto.error = null;
     for (const o of j.ordenes || []) {
+      if (leerLlave() !== llave) break;                        // lo han apagado mientras tanto: no se hace nada más
       try { ejecutarOrden(o); remoto.resultados.push({ id: o.id, ok: true }); log('hecho: ' + o.tipo + ' ' + JSON.stringify(o.datos)); }
-      catch (e) { remoto.resultados.push({ id: o.id, ok: false, nota: e.message }); log('falló: ' + o.tipo + ' · ' + e.message); }
+      catch (e) { remoto.resultados.push({ id: o.id, ok: false, nota: corta(e.message) }); log('falló: ' + o.tipo + ' · ' + e.message); }
     }
     espera = (j.ordenes || []).length ? 300 : j.rapido ? 3000 : 30000;   // tras una orden, contesta enseguida
   } catch (e) {
     remoto.error = e.message; espera = 30000;
   }
-  remoto.temporizador = setTimeout(vuelta, espera);
+  if (leerLlave() !== llave) {                                 // apagado (o con otra llave) a mitad de esta vuelta
+    if (enviado) await vaciarPuente(llave);
+    return 0;
+  }
+  return espera;
+}
+// Una vuelta detrás de otra, nunca dos a la vez. `vuelta` devuelve cuánto esperar hasta la siguiente, o 0 si se ha apagado.
+function darVuelta() {
+  remoto.curso = vuelta().then(espera => {
+    remoto.curso = null;
+    if (espera && remoto.enMarcha) { remoto.temporizador = setTimeout(darVuelta, espera); return; }
+    remoto.enMarcha = false; arrancarRemoto();                 // solo sigue si entretanto se ha vuelto a encender
+  });
 }
 function arrancarRemoto() {
-  if (remoto.enMarcha || !leerLlave()) return;
-  remoto.enMarcha = true; vuelta();
+  if (remoto.enMarcha || remoto.curso || !leerLlave()) return;
+  remoto.enMarcha = true; darVuelta();
 }
 function log(t) { console.log(new Date().toISOString().slice(0, 19).replace('T', ' ') + ' · ' + t); }
 
@@ -389,14 +447,19 @@ function quitarArranque() {
 // ---------- arranque ----------
 const orden = process.argv[2];
 if (orden === 'emparejar') {
-  asegurarLlave().then(() => { console.log('  ✔ Este ordenador ya tiene su llave (' + corta(LLAVE) + '). Abre http://localhost:' + PUERTO + ' y pulsa «Abrir en el móvil».'); })
+  if (!leerLlave() && !webPublicada()) { console.error('  ✘ ' + FALTA_WEB + ' No he encendido nada.'); process.exit(1); }
+  asegurarLlave().then(() => { console.log('  ✔ Este ordenador ya tiene su llave (' + corta(LLAVE) + '). Abre http://localhost:' + PUERTO + ' y pulsa «Abrir en el móvil».');
+    console.log('    Puente web encendido: qué envía y qué acepta, en README.md. Para apagarlo: node servidor.mjs desemparejar'); })
     .catch(e => { console.error('  ✘ ' + e.message); process.exit(1); });
+} else if (orden === 'desemparejar') {
+  apagarRemoto().then(v => { console.log('  ✔ Puente web apagado y llave borrada: este ordenador ya no envía ni recibe nada por él.' + (v ? '' : '\n    Sin conexión no he podido vaciar lo último que se envió al puente.')); });
 } else if (orden === 'arranque') { arranque(); }
 else if (orden === 'quitar-arranque') { quitarArranque(); }
 else {
   servidor.listen(PUERTO, '127.0.0.1', () => {
     console.log(`Tu plataforma: http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`);
-    if (leerLlave()) console.log('Conectada al puente web: lo que pidas desde la web publicada (o el móvil) se hace en este ordenador.');
+    console.log(leerLlave() ? 'Puente web encendido: lo que pidas desde la web publicada (o el móvil) se hace en este ordenador.'
+      : 'Puente web apagado: no se conecta con el móvil ni con la web publicada.');
     arrancarRemoto();
     arrancarProcesos();
   });
