@@ -192,7 +192,8 @@ function arrancarProcesos() {
 }
 
 // Encender o apagar el puente web solo se puede desde esta misma web: el navegador manda siempre `Origin` en un POST, y tiene
-// que ser el de este servidor, con su puerto. Sin `Origin` (otro programa) o desde otra web local, no.
+// que ser el de este servidor, con su puerto. Protege de otras webs abiertas en el navegador y de llamadas sueltas por descuido;
+// no de un programa que ya corra aquí con tus permisos: ese puede poner la cabecera que quiera o lanzar `emparejar`.
 function esEstaWeb(req) { return ['http://localhost:' + PUERTO, 'http://127.0.0.1:' + PUERTO].includes(req.headers.origin || ''); }
 // La dirección de la plataforma publicada (`web` en datos.js), o null. Sin ella el puente web no sirve de nada y no se enciende.
 function webPublicada() {
