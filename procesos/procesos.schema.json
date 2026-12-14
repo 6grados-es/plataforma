@@ -50,6 +50,7 @@
         "tipo": { "enum": ["skill", "persona"] },
         "quien": { "enum": ["claude", "yo"], "description": "claude en una skill; yo en un paso de la persona (si es otra persona del equipo, se dice en el texto)." },
         "activador": { "type": "string", "minLength": 1, "description": "Qué lo pone en marcha: el evento de fuera, «Paso N: <título>» o «Termina el paso N, con el juez pasado»." },
+        "lo_activa": { "enum": ["yo", "solo"], "description": "Quién pone en marcha un paso de Claude. yo: la persona lo lanza a mano (pulsa Ejecutar, se lo pide a Claude, acepta algo) y sale persona → robot; solo: arranca sin ella (una hora, un correo que entra, acaba una reunión). No es quién lo hace: eso es quien. Sin poner, cuenta como solo. Un paso de la persona no lo lleva." },
         "skill": { "$ref": "#/$defs/id", "description": "Nombre de la skill (solo en tipo skill)." },
         "por_crear": { "type": "boolean", "description": "true si esa skill aún no existe." },
         "subpasos": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Lo que hace la skill, en orden; el que llama a otra skill acaba en «→ /otra-skill»." },
@@ -57,7 +58,7 @@
       },
       "allOf": [
         { "if": { "properties": { "tipo": { "const": "skill" } } }, "then": { "required": ["skill", "subpasos"], "properties": { "quien": { "const": "claude" }, "subpasos": { "minItems": 1 } } } },
-        { "if": { "properties": { "tipo": { "const": "persona" } } }, "then": { "properties": { "quien": { "const": "yo" } }, "not": { "required": ["skill"] } } }
+        { "if": { "properties": { "tipo": { "const": "persona" } } }, "then": { "properties": { "quien": { "const": "yo" } }, "not": { "anyOf": [ { "required": ["skill"] }, { "required": ["lo_activa"] } ] } } }
       ]
     }
   }

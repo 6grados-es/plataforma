@@ -48,7 +48,7 @@ function leerProcesos(ruta) {
 
 // ---------- validar (las reglas de procesos.schema.json, sin dependencias) ----------
 const CAMPOS_PROC = ['id', 'nombre', 'para', 'figura', 'secuencial', 'unidad', 'prefijo_unidad', 'ejemplo_unidad', 'entran_solos', 'fases', 'ejecuciones'];
-const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'skill', 'por_crear', 'subpasos', 'vuelta'];
+const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'skill', 'por_crear', 'subpasos', 'vuelta'];
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 function validar(doc) {
   const f = [];
@@ -76,6 +76,7 @@ function validar(doc) {
         if (String(x.n) !== String(ini + j)) f.push(`${d}: n tendría que ser "${ini + j}"`);
         if (!x.texto) f.push(`${d}: falta texto`);
         if (!x.activador) f.push(`${d}: falta activador (qué lo pone en marcha)`);
+        if (x.lo_activa !== undefined && !['yo', 'solo'].includes(x.lo_activa)) f.push(`${d}: lo_activa tiene que ser "yo" (lo lanza la persona) o "solo" (arranca sin ella)`);
         if (x.tipo === 'skill') {
           if (x.quien !== 'claude') f.push(`${d}: una skill va con quien "claude"`);
           if (!ID.test(x.skill || '')) f.push(`${d}: falta el nombre de la skill (minúsculas y guiones)`);
@@ -83,6 +84,7 @@ function validar(doc) {
         } else if (x.tipo === 'persona') {
           if (x.quien !== 'yo') f.push(`${d}: un paso de la persona va con quien "yo"`);
           if (x.skill) f.push(`${d}: un paso de la persona no lleva skill`);
+          if (x.lo_activa) f.push(`${d}: un paso de la persona no lleva lo_activa (es solo para los de Claude)`);
         } else f.push(`${d}: tipo tiene que ser "skill" o "persona"`);
       });
       if (!(fa.pasos || []).length) f.push(`${dp}: la fase «${fa.titulo}» no tiene pasos`);
