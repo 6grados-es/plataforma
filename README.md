@@ -10,6 +10,7 @@ Web de una sola página, en blanco y negro con el sistema de diseño de 6 Grados
 - Publicada en internet: solo para mirar. Los botones actúan solo en el ordenador donde está instalada.
 - Poner al día una instalada sin tocar sus datos: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash`.
 - Apuntar en el panel las skills que ya están en el ordenador (y abrir Apps) sin gastar créditos: `node poner-al-dia.mjs`; las opciones, al principio del archivo. Solo añade. Probado en Mac; en Windows, sin probar.
+- Un CRM de clientes ya hecho, para publicarlo aparte: `plantillas/crm/LEEME.md`.
 - Qué rellena Claude y cómo: `INSTRUCCIONES.md`. Los datos: `datos.js`. El diseño: `index.html` (no se toca).
 - Vista previa: `?desbloqueado=conectores,skills`, `?tema=oscuro`, `?pestana=apps&artefactos=1`.
 - Este repositorio es público: en `datos.js` solo va la plantilla vacía, y nunca se suben claves, datos ni nombres de clientes. Hasta el 12-dic-2026 vivía en `6g-skills/plataforma`; allí queda un desvío para los prompts ya enviados.
