@@ -124,12 +124,12 @@ begin
   return public.crm_ficha(p_id);
 end $$;
 
--- Mete clientes: [{"nombre","telefono","correo","datos":{…}}]. El que ya está (mismo teléfono; si no tiene,
--- mismo correo; si tampoco, mismo nombre) no se repite ni se cambia.
+-- Mete clientes: [{"nombre","telefono","correo","datos":{…}}]. El que ya está (mismo nombre y teléfono; si no tiene,
+-- mismo nombre y correo; si tampoco, mismo nombre) no se repite ni se cambia.
 create or replace function public.crm_meter(p_filas jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  f jsonb; n text; t text; m text;
+  f jsonb; n text; t text; m text; ya boolean;
   nuevos int := 0; repetidos int := 0; vacios int := 0;
 begin
   for f in select * from jsonb_array_elements(p_filas) loop
@@ -137,11 +137,17 @@ begin
     t := btrim(coalesce(f ->> 'telefono', ''));
     m := lower(btrim(coalesce(f ->> 'correo', '')));
     if n = '' and public.crm_tel(t) = '' and m = '' then vacios := vacios + 1; continue; end if;
-    if exists (select 1 from public.crm_clientes c where case
-        when public.crm_tel(t) <> '' then public.crm_tel(c.telefono) = public.crm_tel(t)
-        when m <> '' then c.correo = m
-        else lower(c.nombre) = lower(n) end)
-    then repetidos := repetidos + 1; continue; end if;
+    -- Dos personas pueden compartir teléfono o correo: solo es repetido si el nombre también coincide o falta.
+    if public.crm_tel(t) <> '' then
+      ya := exists (select 1 from public.crm_clientes c where public.crm_tel(c.telefono) = public.crm_tel(t)
+                    and (n = '' or c.nombre = '' or lower(c.nombre) = lower(n)));
+    elsif m <> '' then
+      ya := exists (select 1 from public.crm_clientes c where c.correo = m
+                    and (n = '' or c.nombre = '' or lower(c.nombre) = lower(n)));
+    else
+      ya := exists (select 1 from public.crm_clientes c where lower(c.nombre) = lower(n));
+    end if;
+    if ya then repetidos := repetidos + 1; continue; end if;
     insert into public.crm_clientes (nombre, telefono, correo, datos)
       values (n, t, m, coalesce(f -> 'datos', '{}'::jsonb));
     nuevos := nuevos + 1;
@@ -149,6 +155,8 @@ begin
   return jsonb_build_object('nuevos', nuevos, 'repetidos', repetidos, 'vacios', vacios);
 end $$;
 create index if not exists crm_clientes_tel on public.crm_clientes (public.crm_tel(telefono));
+create index if not exists crm_clientes_correo on public.crm_clientes (correo);
+create index if not exists crm_clientes_nombre on public.crm_clientes (lower(nombre));
 
 create or replace function public.crm_importar(p_filas jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$

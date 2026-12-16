@@ -27,7 +27,7 @@ insert into public.crm_permitidos values ('correo@gmail.com') on conflict do not
 Para añadir o quitar a alguien, esa misma tabla.
 
 ### 3. La web
-Copia `web/` y `vercel.json` a la raíz del repositorio de la app y quita lo viejo (queda en el historial). Rellena `web/config.js` con la dirección del proyecto de Supabase, su clave **pública** (`sb_publishable_…`), el nombre del negocio y, si lo hay, el logo. Publica en el mismo proyecto de Vercel, para que la dirección no cambie.
+Copia `web/` y `vercel.json` a la raíz del repositorio de la app y quita lo viejo (queda en el historial). Rellena `web/config.js` con la dirección del proyecto de Supabase, su clave **pública** (`sb_publishable_…`), el nombre del negocio y, si lo hay, el logo. Si la app ya estaba en Vercel, publica en ese mismo proyecto para que la dirección no cambie; si no, crea un repositorio privado y un proyecto nuevo.
 
 ### 4. Entrar con Google
 Los secretos los copia y los pega la persona, de Google a Supabase, nunca en el chat. Todo lo demás, tú.
@@ -42,10 +42,10 @@ Los secretos los copia y los pega la persona, de Google a Supabase, nunca en el 
 Si Google no deja iniciar sesión en el navegador de Claude («este navegador puede no ser seguro»), la persona lo hace en su Chrome y tú le dices cada paso.
 
 ### 5. Meter los clientes
-- **Si ya están en una tabla de Supabase**: con esta orden, cambiando los nombres. No repite a nadie (mira el teléfono).
+- **Si ya están en una tabla de Supabase**: mira cómo se llaman sus columnas y cambia en esta orden los nombres que van entre comillas. Si una columna no existe, se queda vacía y no falla. Repetido es el mismo teléfono con el mismo nombre; dos personas con el mismo teléfono entran las dos.
 ```sql
 select public.crm_meter((select jsonb_agg(jsonb_build_object(
-  'nombre', t.nombre, 'telefono', t.telefono, 'correo', t.correo,
+  'nombre', to_jsonb(t) ->> 'nombre', 'telefono', to_jsonb(t) ->> 'telefono', 'correo', to_jsonb(t) ->> 'correo',
   'datos', to_jsonb(t) - 'id' - 'nombre' - 'telefono' - 'correo')) from public.tabla_vieja t));
 ```
 - **Si están en un Excel o en un archivo**: conviértelo a CSV con un guion, sin leer las filas, y que la persona lo meta en la app: Importar › elegir el archivo › comprobar las columnas › Importar.
