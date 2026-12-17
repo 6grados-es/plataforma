@@ -1605,7 +1605,6 @@ a.cb-fila:hover { background: var(--gris); }
     var nodo = h('div', {}, [
       h('div', { class: 'cifras' }, [
         h('div', { class: 'cifra' }, [h('b', {}, ss.length), h('span', {}, 'skills')]),
-        h('div', { class: 'cifra' }, [h('b', {}, ss.filter(function (s) { return s.activada; }).length), h('span', {}, 'encendidas')]),
         h('div', { class: 'cifra' }, [h('b', {}, programadas), h('span', {}, 'se lanzan solas')])
       ]),
       bandaPendientes()
