@@ -46,17 +46,37 @@ async function elCerebro() {
   return cerebro;
 }
 // El rayo de «Qué toca ahora»: un paso con skill o guion se manda a Claude para que lo haga ya. Viene APAGADO: solo se
-// enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en el Mac de Pedro, el cerebro lo pasa al
-// chat Tareas varias). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué ejecutar.
+// enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en los clientes, `rayo-capturador.mjs` de esta
+// carpeta: se lo deja a su chat Capturador). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué
+// ejecutar. La pestaña Skills usa el mismo rayo con `{ skill: "<nombre>" }`: la skill tiene que estar en datos.js.
 const RAYOS = path.join(CONFIG, 'rayos.json');
 function rayoGuion() {
   try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }
 }
 function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
 function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60) } : { encendido: false, lista: [] }; }
-function lanzarRayo({ proceso, instancia, paso }) {
+function guardarRayo(r) {
+  const nueva = leerRayos().concat([r]).slice(-200);
+  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1)); fs.renameSync(RAYOS + '.tmp', RAYOS);
+}
+function lanzarRayoSkill(nombre, guion) {
+  if (typeof nombre !== 'string' || !/^[\w:.-]{1,80}$/.test(nombre)) throw Object.assign(new Error('nombre de skill no válido'), { status: 400 });
+  const s = (leerDatos().skills || []).find(x => x.nombre === nombre);
+  if (!s) throw Object.assign(new Error('no encuentro esa skill'), { status: 404 });
+  if (s.estado === 'retirada' || s.estado === 'por-hacer') throw Object.assign(new Error('esa skill no se puede lanzar'), { status: 400 });
+  const ahora = Date.now();
+  const vivo = leerRayos().find(r => r.tipo === 'skill' && r.skill === nombre && ['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000);
+  if (vivo) return vivo;
+  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'skill', proceso: null, skill: nombre, script: null,
+    nombre: s.titulo || nombre, sub: 'Skills', paso: 'Lanza la skill /' + nombre + ' ahora', estado: 'pendiente', creado: new Date(ahora).toISOString() };
+  guardarRayo(r);
+  spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
+  return r;
+}
+function lanzarRayo({ proceso, instancia, paso, skill }) {
   const guion = rayoGuion();
   if (!guion) throw Object.assign(new Error('el rayo está apagado en este ordenador'), { status: 404 });
+  if (skill !== undefined) return lanzarRayoSkill(skill, guion);
   const p = (leerDatos().procesos || []).find(x => x.id === proceso);
   const e = p && (p.ejecuciones || []).find(x => (x.id || x.nombre) === instancia);
   const z = p && (p.fases || []).flatMap(f => f.pasos || []).find(x => x.id === paso);
@@ -69,8 +89,7 @@ function lanzarRayo({ proceso, instancia, paso }) {
     sub: p.nombre + (e.sub ? ' · ' + e.sub : ''), paso: z.texto, skill: z.skill || null, script: z.script || null,
     vence: (e.vence || {})[paso] || null, falta: (e.falta || {})[paso] || null, enlace: e.url || null,
     estado: 'pendiente', creado: new Date(ahora).toISOString() };
-  const nueva = lista.concat([r]).slice(-200);
-  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1)); fs.renameSync(RAYOS + '.tmp', RAYOS);
+  guardarRayo(r);
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
 }
