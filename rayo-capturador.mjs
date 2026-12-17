@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+// El rayo de la plataforma: el botón ⚡ de cada skill (pestaña Skills) y de cada paso con skill o guion («Mis procesos ›
+// Qué toca ahora») le pasa el encargo a tu chat Capturador para que Claude lo haga ya.
+//
+// La web llama a POST /api/rayo de servidor.mjs, que apunta el encargo en ~/.config/plataforma/rayos.json y ejecuta
+// `node rayo-capturador.mjs lanzar <id>`. Se enciende con {"rayo": "<ruta de este archivo>"} en
+// ~/.config/plataforma/ajustes.json (INSTRUCCIONES.md, «El rayo»). Órdenes:
+//   recoger            lo ejecuta el Capturador con cada mensaje: imprime los encargos pendientes (y los marca
+//                      «entregado»); si nadie está escuchando, lo dice para que lo arme.
+//   escuchar [seg]     el Capturador lo arma en segundo plano: espera el siguiente encargo, lo imprime y sale
+//                      (el Capturador lo hace y lo vuelve a armar). Por defecto, 8 horas.
+//   hecho <id> "texto" / fallo <id> "texto"   lo que ve la persona en la fila al acabar.
+//   lanzar <id>        lo llama el servidor; si nadie escucha, la fila dice que escriba algo en el Capturador.
+//   ver                los últimos encargos.
+// Estados: pendiente → entregado → hecho | fallo. Funciona en Mac y en Windows; no necesita nada instalado más que Node.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
+const COLA = path.join(CONFIG, 'rayos.json');
+const PID = path.join(CONFIG, 'rayo-escucha.pid');
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const YO = `node "${path.join(AQUI, 'rayo-capturador.mjs')}"`;
+const TECHO = 'Límite: no envíes nada a nadie de fuera (ni correo, ni WhatsApp, ni invitación): lo que vaya a un cliente déjalo en borrador y lo envía la persona. No borres nada.';
+
+const leer = () => { try { return JSON.parse(fs.readFileSync(COLA, 'utf8')); } catch { return []; } };
+const escribir = (l) => { fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(COLA + '.tmp', JSON.stringify(l, null, 1)); fs.renameSync(COLA + '.tmp', COLA); };
+const poner = (id, cambio) => { const l = leer(); const x = l.find((y) => y.id === id); if (!x) return null; Object.assign(x, cambio); escribir(l); return x; };
+const vivo = () => { try { const p = Number(fs.readFileSync(PID, 'utf8')); process.kill(p, 0); return p; } catch { return 0; } };
+const nombreOk = (n) => typeof n === 'string' && /^[\w:.-]{1,80}$/.test(n);
+
+function encargo(x) {
+  const que = x.tipo === 'skill'
+    ? `Lanza la skill /${x.skill} ahora, con la herramienta Skill. Si te falta un dato para hacerla (qué cliente, qué día, qué archivo), pregúntalo aquí en una línea.`
+    : `Haz ya, sin preguntar, el paso «${x.paso}» de ${x.nombre} (${x.sub}) con ${x.skill ? `la skill /${x.skill}` : `el guion «${x.script}»`}. Sigue el INSTRUCCIONES.md de ${AQUI}.` +
+      (x.falta ? ` Lo que faltaba: ${x.falta}.` : '') + (x.enlace ? ` Enlace: ${x.enlace}` : '');
+  return [
+    `RAYO ${x.id} · ${x.tipo === 'skill' ? 'Skills · «' + x.nombre + '»' : x.nombre + ' · ' + x.paso}`,
+    'La persona ha pulsado el rayo en su plataforma para que lo hagas ya, como lo primero de la cola.',
+    `Qué hacer: ${que}`,
+    TECHO,
+    `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>")` + (x.tipo === 'skill' ? '.' : ', y marca el paso hecho en «Mis procesos» si de verdad quedó hecho.'),
+  ].join('\n');
+}
+const sabeHacerlo = (x) => (x.tipo === 'skill' ? nombreOk(x.skill) : nombreOk(x.skill || x.script || ''));
+function entregar(x) {
+  if (!sabeHacerlo(x)) { poner(x.id, { estado: 'fallo', nota: 'el rayo no sabe hacer este encargo', hora: new Date().toISOString() }); return null; }
+  poner(x.id, { estado: 'entregado', nota: 'lo tiene el Capturador', hora: new Date().toISOString() });
+  return encargo(x);
+}
+
+const [orden, a1, a2] = process.argv.slice(2);
+if (orden === 'lanzar') {
+  const x = leer().find((y) => y.id === a1);
+  if (!x) { console.error('no existe ese encargo'); process.exit(1); }
+  if (!vivo()) poner(a1, { nota: 'Tu Capturador no está escuchando: escríbele cualquier cosa y lo recoge' });
+} else if (orden === 'recoger') {
+  const textos = leer().filter((y) => y.estado === 'pendiente').map(entregar).filter(Boolean);
+  if (textos.length) console.log(textos.join('\n\n'));
+  if (!vivo()) console.log(`${textos.length ? '\n' : ''}El rayo no está armado: ármalo ya en segundo plano (Bash con run_in_background): ${YO} escuchar`);
+} else if (orden === 'escuchar') {
+  const fin = Date.now() + (Number(a1) || 8 * 3600) * 1000;
+  fs.mkdirSync(CONFIG, { recursive: true });
+  fs.writeFileSync(PID, String(process.pid));
+  const salir = () => { try { if (Number(fs.readFileSync(PID, 'utf8')) === process.pid) fs.unlinkSync(PID); } catch {} };
+  process.on('exit', salir); process.on('SIGTERM', () => process.exit(0)); process.on('SIGINT', () => process.exit(0));
+  for (;;) {
+    const x = leer().find((y) => y.estado === 'pendiente');
+    if (x) {
+      const t = entregar(x);
+      if (t) { console.log(t + `\nAntes de hacerlo, vuelve a armar el rayo en segundo plano: ${YO} escuchar`); process.exit(0); }
+    }
+    if (Date.now() > fin) { console.log(`Sin encargos en este rato. Vuelve a armarlo en segundo plano: ${YO} escuchar`); process.exit(0); }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+} else if (orden === 'hecho' || orden === 'fallo') {
+  const x = poner(a1, { estado: orden, nota: String(a2 || '').slice(0, 300), hora: new Date().toISOString() });
+  console.log(x ? 'apuntado' : 'no existe ese encargo');
+} else if (orden === 'ver') {
+  for (const x of leer().slice(-20)) console.log(`${x.id} · ${x.estado} · ${x.nombre} · ${x.paso} · ${x.nota || ''}`);
+  console.log(vivo() ? 'El Capturador está escuchando.' : 'Nadie escuchando.');
+} else {
+  console.error('uso: rayo-capturador.mjs recoger | escuchar [seg] | hecho <id> "texto" | fallo <id> "texto" | lanzar <id> | ver'); process.exit(2);
+}
