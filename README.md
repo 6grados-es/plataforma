@@ -6,7 +6,7 @@ Web de una sola página, en blanco y negro con el sistema de diseño de 6 Grados
 
 - Instalar: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | bash`
 - Instalar en Windows: descarga https://github.com/6grados-es/plataforma/archive/refs/heads/main.zip, descomprímelo y copia la carpeta «plataforma-main» entera a Documentos con el nombre «Plataforma» (si ya existe una, no la pises).
-- Abrir: doble clic en «Abrir plataforma» (arranca `servidor.mjs`, el puente local, en http://localhost:4700). Con el puente se encienden y apagan skills de verdad, se pausan y reprograman rutinas y se quitan apps y artefactos; lo que solo puede hacer Claude queda en `cambios.json` hasta que lo aplica.
+- Abrir: doble clic en «Abrir plataforma» (arranca `servidor.mjs`, el puente local, en http://localhost:4700). Con el puente se lanzan skills con el rayo (si está encendido), se pausan y reprograman rutinas y se quitan apps y artefactos; lo que solo puede hacer Claude queda en `cambios.json` hasta que lo aplica.
 - Publicada en internet: solo para mirar. Los botones actúan solo en el ordenador donde está instalada.
 - Poner al día una instalada sin tocar sus datos: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash`.
 - Apuntar en el panel las skills que ya están en el ordenador (y abrir Apps) sin gastar créditos: `node poner-al-dia.mjs`; las opciones, al principio del archivo. Solo añade. Probado en Mac; en Windows, sin probar.
