@@ -9,7 +9,8 @@
 //   node procesos/procesos.mjs caso <proceso> <referencia> [opciones] crea o cambia un caso en Supabase y sincroniza
 //       --nombre "Exp. 395"   --desde 2026-12-12   --notas "…"   --cerrar
 //       --hecho <paso>        lo marca hecho (en un proceso secuencial, también los de antes) y pone en marcha el siguiente
-//       --paso <paso> --estado hecho|en-marcha|pendiente
+//       --listo <paso>        lo que llama la skill al acabar: si el paso lo revisa la persona (lo_revisa), queda «por revisar»; si no, es --hecho
+//       --paso <paso> --estado hecho|por-revisar|en-marcha|pendiente
 //       --vence <paso>=<fecha ISO>
 //   node procesos/procesos.mjs ver [proceso]                       lista los casos de Supabase y su paso actual
 //
@@ -26,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const DATOS = process.env.PLATAFORMA_DATOS || path.join(AQUI, '..', 'datos.js');
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
-const ESTADOS = ['hecho', 'en-marcha', 'pendiente'];
+const ESTADOS = ['hecho', 'por-revisar', 'en-marcha', 'pendiente'];
 
 // ---------- datos.js (JavaScript con comentarios, no JSON; se escribe igual que servidor.mjs) ----------
 function leerJs(ruta) {
@@ -48,7 +49,7 @@ function leerProcesos(ruta) {
 
 // ---------- validar (las reglas de procesos.schema.json, sin dependencias) ----------
 const CAMPOS_PROC = ['id', 'nombre', 'para', 'figura', 'secuencial', 'unidad', 'prefijo_unidad', 'ejemplo_unidad', 'entran_solos', 'fases', 'ejecuciones'];
-const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'skill', 'por_crear', 'subpasos', 'vuelta'];
+const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'lo_revisa', 'revision', 'skill', 'por_crear', 'subpasos', 'vuelta'];
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 function validar(doc) {
   const f = [];
@@ -77,6 +78,9 @@ function validar(doc) {
         if (!x.texto) f.push(`${d}: falta texto`);
         if (!x.activador) f.push(`${d}: falta activador (qué lo pone en marcha)`);
         if (x.lo_activa !== undefined && !['yo', 'solo'].includes(x.lo_activa)) f.push(`${d}: lo_activa tiene que ser "yo" (lo lanza la persona) o "solo" (arranca sin ella)`);
+        if (x.lo_revisa !== undefined && x.lo_revisa !== 'yo') f.push(`${d}: lo_revisa solo puede ser "yo" (lo revisa la persona al acabar); si nadie lo revisa, no se pone`);
+        if (x.revision !== undefined && x.lo_revisa !== 'yo') f.push(`${d}: revision necesita lo_revisa "yo"`);
+        if (x.lo_revisa === 'yo' && !x.revision) f.push(`${d}: falta revision (qué hace la persona al revisarlo)`);
         if (x.tipo === 'skill') {
           if (x.quien !== 'claude') f.push(`${d}: una skill va con quien "claude"`);
           if (!ID.test(x.skill || '')) f.push(`${d}: falta el nombre de la skill (minúsculas y guiones)`);
@@ -84,6 +88,7 @@ function validar(doc) {
         } else if (x.tipo === 'persona') {
           if (x.quien !== 'yo') f.push(`${d}: un paso de la persona va con quien "yo"`);
           if (x.skill) f.push(`${d}: un paso de la persona no lleva skill`);
+          if (x.lo_revisa) f.push(`${d}: un paso de la persona no lleva lo_revisa (es solo para los de Claude)`);
           if (x.lo_activa) f.push(`${d}: un paso de la persona no lleva lo_activa (es solo para los de Claude)`);
         } else f.push(`${d}: tipo tiene que ser "skill" o "persona"`);
       });
@@ -185,6 +190,9 @@ async function caso(proc, ref, op) {
   if (op.notas) fila.notas = op.notas;
   if (op.cerrar) fila.cerrado = true;
   const comprobarPaso = (k) => { if (!ids.includes(k)) throw new Error(`El paso «${k}» no existe en «${proc}» (hay: ${ids.join(', ')})`); };
+  // Claude ha acabado un paso que revisa la persona: queda a la espera de ella y no pone en marcha el siguiente.
+  const porRevisar = op.listo && orden.some(x => x.id === op.listo && x.lo_revisa === 'yo');
+  if (op.listo) { comprobarPaso(op.listo); op.hecho = op.listo; }
   if (op.hecho) {
     comprobarPaso(op.hecho);
     // Solo dentro de su fase: una rama no marca el camino principal.
@@ -193,13 +201,13 @@ async function caso(proc, ref, op) {
     if (p.secuencial !== false) enFase.slice(0, i).forEach(k => { fila.pasos[k] = 'hecho'; });
     // Un paso de una rama da por hecho el camino principal entero.
     if (p.secuencial !== false && fase !== p.fases[0]) (p.fases[0].pasos || []).forEach(x => { fila.pasos[x.id] = 'hecho'; });
-    fila.pasos[op.hecho] = 'hecho';
-    delete fila.vence[op.hecho];
-    if (enFase[i + 1] && fila.pasos[enFase[i + 1]] !== 'hecho') fila.pasos[enFase[i + 1]] = 'en-marcha';
+    fila.pasos[op.hecho] = porRevisar ? 'por-revisar' : 'hecho';
+    if (!porRevisar) delete fila.vence[op.hecho];
+    if (!porRevisar && enFase[i + 1] && fila.pasos[enFase[i + 1]] !== 'hecho') fila.pasos[enFase[i + 1]] = 'en-marcha';
   }
   if (op.paso) {
     comprobarPaso(op.paso);
-    if (!ESTADOS.includes(op.estado)) throw new Error('--estado tiene que ser hecho, en-marcha o pendiente');
+    if (!ESTADOS.includes(op.estado)) throw new Error('--estado tiene que ser hecho, por-revisar, en-marcha o pendiente');
     if (op.estado === 'pendiente') delete fila.pasos[op.paso]; else fila.pasos[op.paso] = op.estado;
   }
   for (const v of op.vence) {
@@ -211,7 +219,7 @@ async function caso(proc, ref, op) {
   delete fila.id; delete fila.actualizado;
   await sb('POST', 'procesos_casos?on_conflict=proceso,referencia', fila, { Prefer: 'resolution=merge-duplicates,return=minimal' });
   const actual = pasoActual(p, fila);
-  console.log(`✓ ${(p.prefijo_unidad || '') + ref}: ${fila.cerrado ? 'cerrado' : actual ? (actual.n ? 'Paso ' + actual.n + ' · ' : '') + actual.texto : 'terminado'}`);
+  console.log(`✓ ${(p.prefijo_unidad || '') + ref}: ${fila.cerrado ? 'cerrado' : actual ? (actual.n ? 'Paso ' + actual.n + ' · ' : '') + actual.texto + (fila.pasos[actual.id] === 'por-revisar' ? ' (por revisar)' : '') : 'terminado'}`);
   await sincronizar();
 }
 
@@ -220,7 +228,7 @@ async function ver(proc) {
   for (const c of await casosDe(proc)) {
     const p = (d.procesos || []).find(x => x.id === c.proceso);
     const a = p ? pasoActual(p, c) : null;
-    console.log(`${c.proceso} · ${c.nombre || ((p && p.prefijo_unidad) || '') + c.referencia} · ${a ? (a.n ? 'Paso ' + a.n + ' · ' : '') + a.texto : 'terminado'}`);
+    console.log(`${c.proceso} · ${c.nombre || ((p && p.prefijo_unidad) || '') + c.referencia} · ${a ? (a.n ? 'Paso ' + a.n + ' · ' : '') + a.texto + ((c.pasos || {})[a.id] === 'por-revisar' ? ' (por revisar)' : '') : 'terminado'}`);
   }
 }
 
@@ -259,5 +267,5 @@ try {
     if (args.length < 2) throw new Error('Uso: node procesos/procesos.mjs caso <proceso> <referencia> [--hecho p3] …');
     await caso(args[0], args[1], opciones(args.slice(2)));
   } else if (orden === 'ver') await ver(args[0]);
-  else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(orden ? 2 : 0); }
+  else { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 19).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(orden ? 2 : 0); }
 } catch (e) { console.error('✗ ' + e.message); process.exit(1); }
