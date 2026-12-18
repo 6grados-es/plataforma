@@ -49,7 +49,7 @@ function leerProcesos(ruta) {
 
 // ---------- validar (las reglas de procesos.schema.json, sin dependencias) ----------
 const CAMPOS_PROC = ['id', 'nombre', 'para', 'figura', 'secuencial', 'unidad', 'prefijo_unidad', 'ejemplo_unidad', 'entran_solos', 'fases', 'ejecuciones'];
-const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'lo_revisa', 'revision', 'skill', 'por_crear', 'subpasos', 'vuelta'];
+const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'lo_revisa', 'revision', 'skill', 'por_crear', 'se_sabe', 'subpasos', 'vuelta'];
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 function validar(doc) {
   const f = [];
@@ -98,6 +98,37 @@ function validar(doc) {
   return f;
 }
 
+// ---------- «por crear»: lo dice el disco, no la memoria de quien escribe el proceso ----------
+// Una skill existe si está su SKILL.md en las carpetas de skills de la persona, en un plugin o en la `ruta` de la pestaña Skills.
+// PLATAFORMA_SKILLS: más carpetas de skills, separadas como en el PATH (p. ej. las de un proyecto).
+const casa = r => String(r || '').replace(/^~(?=[\\/]|$)/, os.homedir()).replace(/%USERPROFILE%/i, os.homedir());
+const hijas = c => { try { return fs.readdirSync(c, { withFileTypes: true }).filter(x => !x.isFile() && !x.name.startsWith('.')).map(x => path.join(c, x.name)); } catch { return []; } };
+function buscadorDeSkills(d) {
+  const claude = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  const propias = [path.join(claude, 'skills'), ...(process.env.PLATAFORMA_SKILLS || '').split(path.delimiter).filter(Boolean).map(casa)];
+  for (const s of d.skills || []) if (s.ruta) propias.push(path.dirname(casa(s.ruta).replace(/[\\/]SKILL\.md$/i, '')));
+  let deplugins = null;
+  const plugins = () => {
+    if (deplugins) return deplugins;
+    let nivel = [path.join(claude, 'plugins')]; deplugins = [];
+    for (let i = 0; i < 6; i++) { nivel = nivel.flatMap(hijas).filter(x => !/node_modules$/.test(x)); deplugins.push(...nivel.filter(x => path.basename(x) === 'skills')); nivel = nivel.filter(x => path.basename(x) !== 'skills'); }
+    return deplugins;
+  };
+  const esta = (c, n) => fs.existsSync(path.join(c, n, 'SKILL.md'));
+  return n => propias.some(c => esta(c, n)) || plugins().some(c => esta(c, n));
+}
+// Pone `por_crear` en las que faltan y lo quita de las que ya están. Devuelve las que faltan y si ha cambiado algo.
+function ponerPorCrear(procesos, d) {
+  const existe = buscadorDeSkills(d), faltan = new Set(); let cambia = false;
+  for (const p of procesos) for (const x of pasosEnOrden(p)) {
+    if (x.tipo !== 'skill' || !x.skill) continue;
+    const falta = !existe(x.skill); if (falta) faltan.add(x.skill);
+    if (falta && !x.por_crear) { x.por_crear = true; cambia = true; }
+    if (!falta && x.por_crear) { delete x.por_crear; cambia = true; }
+  }
+  return { faltan: [...faltan], cambia };
+}
+
 // ---------- Supabase (REST con la clave secreta, solo desde este ordenador) ----------
 function claves() {
   const r = path.join(CONFIG, 'supabase.env');
@@ -144,6 +175,8 @@ const comoEjecucion = (p, c) => {
 // Solo con `procesos_estado: "supabase"` en datos.js (lo pone «importar», cuando la tabla ya existe): sin eso no toca nada,
 // para no borrar los casos escritos a mano ni dar error cada minuto a quien tiene supabase.env solo para Tareas.
 async function sincronizar({ callado } = {}) {
+  const d0 = leerJs(DATOS);
+  if (ponerPorCrear((d0.procesos || []).filter(conPasos), d0).cambia) escribirDatos(d0);
   if (leerJs(DATOS).procesos_estado !== 'supabase') { if (!callado) console.log('«Mis procesos» aún no va con Supabase: lanza «importar» primero.'); return; }
   const casos = await casosDe();          // primero Supabase; después datos.js, para no pisar lo que se guarde mientras
   const d = leerJs(DATOS);
@@ -259,8 +292,12 @@ try {
       const q = { ...nuevo, ejecuciones };
       if (i >= 0) d.procesos[i] = q; else d.procesos.push(q);
     }
+    const { faltan } = ponerPorCrear(d.procesos.filter(conPasos), d);
     escribirDatos(d);
     console.log(`✓ Instalados en datos.js: ${doc.procesos.map(p => p.nombre).join(' · ')}`);
+    if (faltan.length) console.log(`  Con la etiqueta «por crear», porque su skill no existe: ${faltan.join(' · ')}`);
+    const sinDato = doc.procesos.flatMap(p => pasosEnOrden(p).filter(x => x.tipo && !x.se_sabe).map(x => `${p.nombre} ${x.n}`));
+    if (sinDato.length) console.log(`  ⚠ Sin se_sabe (de dónde se sabe que el paso está hecho): ${sinDato.join(' · ')}`);
   } else if (orden === 'sincronizar') await sincronizar({ callado: args[0] === '--callado' });
   else if (orden === 'importar') await importar();
   else if (orden === 'caso') {
