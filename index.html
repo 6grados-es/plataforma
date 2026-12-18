@@ -134,6 +134,16 @@ h1::after { content: ''; display: inline-block; width: 9px; height: 9px; border-
 .pendiente-aviso { font-size: 12px; color: var(--aviso); display: inline-flex; gap: 5px; align-items: center; }
 
 /* ---------- conectores ---------- */
+/* Dónde vive cada conexión: si sigue funcionando con el ordenador apagado */
+.sitios { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 0 0 22px; }
+.sitio { display: flex; gap: 12px; align-items: center; text-align: left; border: 1px solid var(--linea); background: var(--tarjeta); color: var(--tinta); border-radius: var(--radio); padding: 14px 16px; font: inherit; cursor: pointer; }
+.sitio.on { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+.sitio > svg { width: 22px; height: 22px; flex: none; }
+.sitio b { display: block; font-weight: 500; font-size: 15px; line-height: 1.3; }
+.sitio small { display: block; color: var(--tinta-2); font-size: 12.5px; line-height: 1.35; margin-top: 2px; }
+.cuenta small .vive { display: inline-flex; align-items: center; gap: 4px; }
+.cuenta small .vive svg { width: 13px; height: 13px; }
+.cuenta small { flex-wrap: wrap; column-gap: 10px; }
 .servicio { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .servicio .cab { display: flex; gap: 14px; align-items: center; }
 .servicio h3 { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
@@ -679,6 +689,7 @@ a.cb-fila:hover { background: var(--gris); }
     sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
     luna: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
     cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
+    chispa: '<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>',
     nube: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>',
     ordenador: '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9M20 16H4M20 16l1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
     reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -1404,6 +1415,27 @@ a.cb-fila:hover { background: var(--gris); }
     inp.addEventListener('blur', function () { fin(true); });
   }
 
+  // Dónde vive cada conexión (`donde` de la cuenta). Sin apuntar, un conector oficial vive en la cuenta de Claude y lo demás, en el ordenador.
+  var SITIOS = [
+    { id: 'ordenador', ico: 'ordenador', t: 'En tu ordenador', corto: 'En tu ordenador', sub: 'Solo con el ordenador encendido' },
+    { id: 'claude', ico: 'chispa', t: 'En tu cuenta de Claude', corto: 'En tu cuenta de Claude', sub: 'Con el ordenador apagado, desde Claude en el móvil o la web' },
+    { id: 'nube', ico: 'nube', t: 'En la nube', corto: 'En la nube', sub: 'Siempre: los usa tu web sin ordenador ni Claude' }
+  ];
+  function sitiosDe(c) {
+    var d = [].concat(c.donde || []).filter(function (x) { return SITIOS.some(function (s) { return s.id === x; }); });
+    return d.length ? d : [/^conector$/i.test(c.tipo || '') ? 'claude' : 'ordenador'];
+  }
+  function tarjetasSitio(cuentas) {
+    return h('div', { class: 'sitios' }, SITIOS.map(function (s) {
+      var n = cuentas.filter(function (c) { return sitiosDe(c).indexOf(s.id) >= 0; }).length, on = filtroCon === s.id;
+      return h('button', { class: 'sitio' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { filtroCon = on ? 'todos' : s.id; pintar(); } },
+        [svg(s.ico), h('span', {}, [h('b', {}, s.t + ' · ' + n), h('small', {}, s.sub)])]);
+    }));
+  }
+  function viveEn(c) {
+    return sitiosDe(c).map(function (id) { var s = SITIOS.filter(function (x) { return x.id === id; })[0]; return h('span', { class: 'vive', title: s.sub }, [svg(s.ico), s.corto]); });
+  }
+
   function vistaConectores() {
     var ss = D.conectores;
     if (!ss.length) return h('div', { class: 'vacio' }, 'Todavía no hay conectores. Pídele a Claude que revise los que tienes y los añada.');
@@ -1412,6 +1444,7 @@ a.cb-fila:hover { background: var(--gris); }
     var etq = { ok: 'Funciona', falla: 'Falla', pendiente: 'Sin comprobar' };
     var vis = ss.filter(function (s) {
       if (filtroCon === 'todos') return true;
+      if (SITIOS.some(function (x) { return x.id === filtroCon; })) return s.cuentas.some(function (c) { return sitiosDe(c).indexOf(filtroCon) >= 0; });
       return filtroCon === 'problemas' ? s.cuentas.some(function (c) { return c.estado !== 'ok'; }) : s.cuentas.length > 1;
     });
     return h('div', {}, [
@@ -1420,6 +1453,7 @@ a.cb-fila:hover { background: var(--gris); }
         h('div', { class: 'cifra' }, [h('b', {}, cuentas.length), h('span', {}, 'cuentas conectadas')]),
         h('div', { class: 'cifra' + (mal ? ' mal' : '') }, [h('b', {}, mal), h('span', {}, 'por revisar')])
       ]),
+      tarjetasSitio(cuentas),
       h('div', { class: 'barra' }, h('div', { class: 'segmento' }, [['todos', 'Todos'], ['varias', 'Con varias cuentas'], ['problemas', 'Por revisar']].map(function (o) {
         return h('button', { class: filtroCon === o[0] ? 'on' : '', onclick: function () { filtroCon = o[0]; pintar(); } }, o[1]);
       }))),
@@ -1431,13 +1465,13 @@ a.cb-fila:hover { background: var(--gris); }
             var b = h('b', { title: c.alias ? 'Cuenta: ' + c.cuenta : nombre }, nombre);
             return h('div', { class: 'cuenta' }, [
               h('div', { class: 'avatar', title: c.cuenta }, inicial(nombre)),
-              h('div', { style: 'min-width:0' }, [b, h('small', {}, [h('i', { class: 'punto ' + est }), etq[est] || est])]),
+              h('div', { style: 'min-width:0' }, [b, h('small', {}, [h('i', { class: 'punto ' + est }), etq[est] || est].concat(viveEn(c)))]),
               c.tipo ? h('span', { class: 'etq' }, c.tipo) : h('span'),
               h('button', { class: 'mas', 'aria-label': 'Cambiar el nombre de ' + nombre, title: 'Cambiar el nombre', onclick: function () { renombrarCuenta(c, b); } }, svg('lapiz'))
             ]);
           })))
         ]);
-      })) : h('div', { class: 'vacio' }, filtroCon === 'problemas' ? 'Todo funciona. Nada por revisar.' : 'Ningún servicio con varias cuentas.')
+      })) : h('div', { class: 'vacio' }, filtroCon === 'problemas' ? 'Todo funciona. Nada por revisar.' : filtroCon === 'varias' ? 'Ningún servicio con varias cuentas.' : 'Ninguna conexión aquí todavía.')
     ]);
   }
 
