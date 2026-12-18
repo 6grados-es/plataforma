@@ -10,7 +10,7 @@ create table if not exists public.procesos_casos (
   referencia  text not null,                         -- 395, P-2026-014…
   nombre      text,                                  -- cómo se enseña; si falta, prefijo + referencia
   desde       date not null default current_date,
-  pasos       jsonb not null default '{}'::jsonb,    -- { "p1": "hecho", "p2": "en-marcha" }; lo que no está, pendiente
+  pasos       jsonb not null default '{}'::jsonb,    -- { "p1": "hecho", "p2": "en-marcha" }; lo que no está, pendiente; "por-revisar", Claude acabó y falta la persona
   vence       jsonb not null default '{}'::jsonb,    -- { "p2": "2026-12-15T13:00:00+01:00" }
   notas       text,
   cerrado     boolean not null default false,        -- terminado o descartado: deja de salir

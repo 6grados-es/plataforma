@@ -369,6 +369,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .estado { width: 24px; height: 24px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--pagina); display: inline-grid; place-items: center; color: var(--tinta); padding: 0; }
 .estado svg { width: 14px; height: 14px; }
 .estado.en-marcha { border-style: dashed; border-color: var(--tinta); }
+.estado.por-revisar { border: 2px solid var(--tinta); }
 .estado.hecho { background: var(--tinta); color: var(--pagina); border-color: var(--tinta); }
 .tabla-ejec td.cuenta { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-2); padding-left: 12px; }
 .leyenda-estado { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0 0; font-size: 13px; color: var(--tinta-2); }
@@ -401,9 +402,10 @@ button.chip-cuando.pausada { opacity: .55; }
 .ps:last-child { border-bottom: 0; }
 .ps.con-activa { grid-template-columns: 26px 72px minmax(0, 1fr); }
 .ps.con-activa > .quien { justify-self: end; }
+.ps.con-activa.con-revisa { grid-template-columns: 26px 120px minmax(0, 1fr); }
 .quien .da { width: 12px; align-self: center; text-align: center; font-size: 13px; line-height: 1; color: var(--tinta-3); }
 .ps-act b { font-weight: 600; color: var(--tinta); }
-@media (max-width: 600px) { .ps.con-activa { grid-template-columns: 16px 64px minmax(0, 1fr); gap: 8px; } .quien .da { width: 8px; } }
+@media (max-width: 600px) { .ps.con-activa { grid-template-columns: 16px 64px minmax(0, 1fr); gap: 8px; } .quien .da { width: 8px; } .ps.con-activa.con-revisa { grid-template-columns: 16px 94px minmax(0, 1fr); } .ps.con-revisa > .quien { gap: 2px; } .ps.con-revisa > .quien i { width: 22px; height: 22px; } }
 .ps-n { font-family: var(--f-mono); font-size: 13px; color: var(--tinta-3); text-align: right; padding-top: 5px; }
 .ps-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 16px; font-weight: 500; line-height: 1.4; padding-top: 2px; }
 .ps-skill { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); font-weight: 400; }
@@ -1957,42 +1959,48 @@ a.cb-fila:hover { background: var(--gris); }
   // Quién pone en marcha un paso de Claude (`lo_activa`): "yo", la persona lo lanza y Claude lo hace (persona → robot);
   // "solo" o sin poner, arranca sin ella. Pedro (14-dic): «lo de agendar sesión aparece como si fuese Claude, pero en verdad lo activo yo manualmente».
   function loActivaYo(x) { return !!x && x.lo_activa === 'yo' && x.quien === 'claude'; }
+  // Quién lo mira al final (`lo_revisa: "yo"`): Claude lo hace y la persona lo revisa dentro del mismo paso (persona → robot → persona).
+  // Pedro (18-dic): «lo activa la persona, lo hace la IA y lo tiene que revisar la persona… lo simplificaría en un único paso».
+  function loRevisaYo(x) { return !!x && x.lo_revisa === 'yo' && x.quien === 'claude'; }
+  function fraseQuien(x) { return loActivaYo(x) ? (loRevisaYo(x) ? 'Lo activas tú, lo hace Claude y lo revisas tú' : 'Lo activas tú y lo hace Claude') : 'Lo hace Claude solo y lo revisas tú'; }
   function iconoPaso(x) {
-    if (!loActivaYo(x)) return iconoQuien(x.quien);
-    var t = 'Lo activas tú y lo hace Claude';
-    return h('span', { class: 'quien', title: t, 'aria-label': t }, [h('i', { class: 'yo' }, svg('humano')), h('span', { class: 'da', 'aria-hidden': 'true' }, '→'), h('i', {}, svg('robot'))]);
+    if (!loActivaYo(x) && !loRevisaYo(x)) return iconoQuien(x.quien);
+    var t = fraseQuien(x), yo = function () { return h('i', { class: 'yo' }, svg('humano')); }, da = function () { return h('span', { class: 'da', 'aria-hidden': 'true' }, '→'); };
+    return h('span', { class: 'quien', title: t, 'aria-label': t }, [loActivaYo(x) ? yo() : null, loActivaYo(x) ? da() : null, h('i', {}, svg('robot')), loRevisaYo(x) ? da() : null, loRevisaYo(x) ? yo() : null]);
   }
   // Pasos documentados con la teoría de la pausa: cada paso es una skill (Claude) o la persona, con su activador (puerta)
   // y, si es skill, sus subpasos plegados tras un número rojo. Pedro (12-dic): «que eso sea como un 4 rojo… y cuando yo pinche, pues se despliegue».
   var subAbiertos = {};
-  function pasoSimple(x, conActiva) {
+  function pasoSimple(x, ancho) {
     var abierto = !!subAbiertos[x.id], subs = x.subpasos || [];
     var cab = h('div', { class: 'ps-tit' }, [h('span', {}, x.texto),
       x.skill ? h('code', { class: 'ps-skill' }, '/' + x.skill) : null,
       x.por_crear ? h('span', { class: 'ps-nueva' }, 'por crear') : null,
       subs.length ? h('button', { class: 'ps-cuenta' + (abierto ? ' on' : ''), 'aria-expanded': abierto ? 'true' : 'false', title: abierto ? 'Plegar' : 'Ver sus ' + subs.length + ' pasos', onclick: function () { subAbiertos[x.id] = !abierto; pintar(); } }, String(subs.length)) : null]);
     var act = x.activador ? h('div', { class: 'ps-act' }, [svg('puerta'), h('span', {}, [loActivaYo(x) ? h('b', {}, 'Lo activas tú: ') : null, loActivaYo(x) ? x.activador.charAt(0).toLowerCase() + x.activador.slice(1) : x.activador])]) : null;
+    var rev = loRevisaYo(x) ? h('div', { class: 'ps-act' }, [svg('bien'), h('span', {}, [h('b', {}, 'Lo revisas tú'), x.revision ? ': ' + x.revision.charAt(0).toLowerCase() + x.revision.slice(1) : null])]) : null;
     var vuelta = x.vuelta ? h('div', { class: 'ps-act' }, [h('span', { class: 'ps-vuelta' }, '↺'), h('span', {}, x.vuelta)]) : null;
     var lista = subs.length && abierto ? h('ol', { class: 'ps-subs' }, subs.map(function (t, i) {
       var m = t.match(/^(.*?)\s*→\s*(\/?[\w-]+)$/);
       return h('li', {}, [h('span', { class: 'ps-sn' }, x.n + '.' + (i + 1)), m ? h('span', {}, [m[1] + ' ', h('code', { class: 'ps-skill' }, '→ ' + m[2])]) : h('span', {}, t)]);
     })) : null;
-    return h('div', { class: 'ps' + (conActiva ? ' con-activa' : '') }, [h('span', { class: 'ps-n' }, x.n), iconoPaso(x), h('div', { class: 'ps-cuerpo' }, [cab, act, vuelta, lista])]);
+    return h('div', { class: 'ps' + ancho }, [h('span', { class: 'ps-n' }, x.n), iconoPaso(x), h('div', { class: 'ps-cuerpo' }, [cab, act, rev, vuelta, lista])]);
   }
   function paginaProceso(p) {
-    var n = 0, conActiva = pasosEnOrden(p).some(loActivaYo);
+    var n = 0, conActiva = pasosEnOrden(p).some(loActivaYo), losTres = pasosEnOrden(p).some(function (x) { return loActivaYo(x) && loRevisaYo(x); }), revisaSolo = pasosEnOrden(p).some(function (x) { return !loActivaYo(x) && loRevisaYo(x); });
+    var ancho = losTres ? ' con-activa con-revisa' : conActiva || revisaSolo ? ' con-activa' : '';
     var hay = {}; p.fases.forEach(function (f) { (f.pasos || []).forEach(function (x) { if (x.quien) hay[x.quien] = 1; }); });
     return h('div', { class: 'pagina-proceso' }, [
       h('button', { class: 'volver', onclick: function () { abrirProceso(null); } }, [svg('atras'), 'Mis procesos']),
       h('div', { class: 'icono-grande' }, svg(p.figura && ICONOS[p.figura] ? p.figura : 'pasos')),
       h('h1', {}, p.nombre),
       p.para ? h('p', { class: 'sub' }, p.para) : null,
-      pasosEnOrden(p).some(function (x) { return x.tipo; }) ? h('div', { class: 'leyenda-quien' }, [conActiva ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo' }), 'Lo activas tú y lo hace Claude']) : null, h('span', {}, [iconoQuien('claude'), conActiva ? 'Claude, sin que hagas nada' : 'Lo hace Claude (skill)']), h('span', {}, [iconoQuien('yo'), 'Lo hace la persona']), h('span', {}, [h('span', { class: 'ps-act' }, svg('puerta')), 'Lo que hace que empiece']), h('span', {}, [h('span', { class: 'ps-cuenta' }, '4'), 'Pulsa para ver sus pasos'])])
+      pasosEnOrden(p).some(function (x) { return x.tipo; }) ? h('div', { class: 'leyenda-quien' }, [pasosEnOrden(p).some(function (x) { return loActivaYo(x) && !loRevisaYo(x); }) ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo' }), 'Lo activas tú y lo hace Claude']) : null, losTres ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo', lo_revisa: 'yo' }), 'Lo activas tú, lo hace Claude y lo revisas tú']) : null, revisaSolo ? h('span', {}, [iconoPaso({ quien: 'claude', lo_revisa: 'yo' }), 'Lo hace Claude solo y lo revisas tú']) : null, h('span', {}, [iconoQuien('claude'), conActiva || revisaSolo ? 'Claude, sin que hagas nada' : 'Lo hace Claude (skill)']), h('span', {}, [iconoQuien('yo'), 'Lo hace la persona']), h('span', {}, [h('span', { class: 'ps-act' }, svg('puerta')), 'Lo que hace que empiece']), h('span', {}, [h('span', { class: 'ps-cuenta' }, '4'), 'Pulsa para ver sus pasos'])])
       : Object.keys(hay).length ? h('div', { class: 'leyenda-quien' }, Object.keys(QUIEN).filter(function (q) { return hay[q]; }).map(function (q) { return h('span', {}, [iconoQuien(q), QUIEN[q].t]); })) : null
     ].concat(p.fases.map(function (f) {
       return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
         n++;
-        if (x.tipo) return pasoSimple(x, conActiva);
+        if (x.tipo) return pasoSimple(x, ancho);
         var s = x.skill ? skillPorNombre(x.skill) : null;
         // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
         // En palabras de la persona, no de programador (Pedro, 1-dic: «No entiendo… estas etiquetas»).
@@ -2056,7 +2064,9 @@ a.cb-fila:hover { background: var(--gris); }
         if (k < 0 && eleccionPendiente(p, e)) { l.push(Object.assign({}, base, { quien: 'yo', texto: eleccionPendiente(p, e), estado: estadoToca('yo', null) })); return; }
         if (k >= 0) {
           var z = orden[k], v = e.vence && e.vence[z.id];
-          l.push(Object.assign({}, base, { k: k, quien: z.quien, lo_activa: z.lo_activa, texto: (z.n ? 'Paso ' + z.n + ' · ' : '') + z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
+          // Claude ya ha hecho su parte y falta que la persona lo mire: la fila es suya, sin rayo.
+          if (ps[z.id] === 'por-revisar') { l.push(Object.assign({}, base, { k: k, revisar: true, quien: 'yo', texto: (z.n ? 'Paso ' + z.n + ' · ' : '') + z.texto, nota: 'Claude ya lo ha hecho. Te toca: ' + (z.revision ? z.revision.charAt(0).toLowerCase() + z.revision.slice(1) : 'revisarlo'), vence: v, estado: estadoToca('yo', v) })); return; }
+          l.push(Object.assign({}, base, { k: k, quien: z.quien, lo_activa: z.lo_activa, lo_revisa: z.lo_revisa, texto: (z.n ? 'Paso ' + z.n + ' · ' : '') + z.texto, vence: v, falta: e.falta && e.falta[z.id], estado: estadoToca(z.quien, v) }));
         } else if (sig) {
           l.push(Object.assign({}, base, { sig: sig, quien: sig.quien, lo_activa: sig.lo_activa, texto: sig.texto, vence: sig.vence, nota: sig.nota, estado: estadoToca(sig.quien, sig.vence) }));
         } else if (e.siguiente && e.siguiente.hecho) {
@@ -2105,7 +2115,7 @@ a.cb-fila:hover { background: var(--gris); }
   // Los pasos que solo puede hacer la persona no lo llevan: esos se marcan «Hecho». Pedro (2-dic): «la cosa que tiene
   // un script o una skill, pues ya está».
   function pasoDe(x) { return typeof x.k === 'number' ? pasosEnOrden(x.p)[x.k] : null; }
-  function conRayo(x) { var z = pasoDe(x); return !!(z && (z.skill || z.script) && z.quien !== 'yo'); }
+  function conRayo(x) { var z = pasoDe(x); return !!(z && !x.revisar && (z.skill || z.script) && z.quien !== 'yo'); }
   function rayoDe(x) {
     var z = pasoDe(x), ins = x.e.id || x.e.nombre;
     return rayo.lista.filter(function (r) { return r.proceso === x.p.id && r.instancia === ins && r.paso_id === z.id; }).pop() || null;
@@ -2185,7 +2195,7 @@ a.cb-fila:hover { background: var(--gris); }
           return [h('div', { class: 'fila-toca', role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn, .btn-coment')) return; vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
             h('i', { class: 'punto-toca ' + x.estado }),
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
-            h('span', { class: 'que-toca' }, [x.quien ? iconoPaso(x) : null, h('span', {}, [x.texto, x.nota ? h('small', {}, x.nota) : x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, loActivaYo(x) ? 'Lo activas tú y lo hace Claude' : QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) && rayoDe(x) ? h('small', { class: 'rayo-estado' }, textoRayo(rayoDe(x))) : null])]),
+            h('span', { class: 'que-toca' }, [x.quien ? iconoPaso(x) : null, h('span', {}, [x.texto, x.nota ? h('small', {}, x.nota) : x.falta && (x.estado === 'bloqueado' || x.estado === 'retrasado') ? h('small', {}, x.falta) : x.quien ? h('small', {}, loActivaYo(x) || loRevisaYo(x) ? fraseQuien(x) : QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) && rayoDe(x) ? h('small', { class: 'rayo-estado' }, textoRayo(rayoDe(x))) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' || x.estado === 'bloqueado' ? ' tarde' : '') }, cuando),
             h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
             h('span', { class: 'acc-toca' }, [conRayo(x) ? botonRayo(x) : null, typeof x.k === 'number' && !x.p.sincronizado ? h('button', { class: 'btn suave', onclick: function () {
@@ -2203,8 +2213,11 @@ a.cb-fila:hover { background: var(--gris); }
     return nodo;
   }
 
-  var ESTADOS = ['pendiente', 'en-marcha', 'hecho'], NOM_ESTADO = { pendiente: 'Pendiente', 'en-marcha': 'En marcha', hecho: 'Hecho' };
-  function casillaEstado(v) { return h('span', { class: 'estado ' + v }, v === 'hecho' ? svg('bien') : v === 'en-marcha' ? svg('mitad') : null); }
+  var ESTADOS = ['pendiente', 'en-marcha', 'hecho'], NOM_ESTADO = { pendiente: 'Pendiente', 'en-marcha': 'En marcha', 'por-revisar': 'Hecho por Claude, lo revisas tú', hecho: 'Hecho' };
+  // «Por revisar» solo existe en los pasos que revisa la persona.
+  function estadosDe(x) { return loRevisaYo(x) ? ['pendiente', 'en-marcha', 'por-revisar', 'hecho'] : ESTADOS; }
+  function dibujoEstado(v) { return v === 'hecho' ? svg('bien') : v === 'en-marcha' ? svg('mitad') : v === 'por-revisar' ? svg('humano') : null; }
+  function casillaEstado(v) { return h('span', { class: 'estado ' + v }, dibujoEstado(v)); }
   // Alta de un caso a mano en un proceso de pasos numerados (expediente, cliente, pedido…): solo pide su nombre o referencia. La palabra sale de `unidad` del proceso.
   function nuevoExpediente(p) {
     var es = p.ejecuciones || [], uni = p.unidad || 'caso';
@@ -2264,7 +2277,7 @@ a.cb-fila:hover { background: var(--gris); }
     }
     var nodo = h('section', { class: 'seguimiento' }, [
       h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), p.sincronizado ? null : h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
-      h('div', { class: 'leyenda-estado' }, ESTADOS.map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat(p.sincronizado ? [h('span', {}, 'Lo marcan tu app y tus skills; se pone al día solo cada minuto.')] : [h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]).concat(!p.sincronizado && p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : []))
+      h('div', { class: 'leyenda-estado' }, (pasosEnOrden(p).some(loRevisaYo) ? estadosDe({ lo_revisa: 'yo', quien: 'claude' }) : ESTADOS).map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat(p.sincronizado ? [h('span', {}, 'Lo marcan tu app y tus skills; se pone al día solo cada minuto.')] : [h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]).concat(!p.sincronizado && p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : []))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
     var cab1 = h('tr', {}, [h('th', {}, '')].concat(cabFases.map(function (f) { return h('th', { class: 'fase-cab', colspan: f.n }, f.t); }), [h('th', {}, '')]));
@@ -2285,10 +2298,10 @@ a.cb-fila:hover { background: var(--gris); }
             marcarHasta(e, p, v === 'hecho' && k === ult ? k - 1 : k);
             guardar(); pintar(); return;
           }
-          var antes = e.pasos[q.x.id], sig = ESTADOS[(ESTADOS.indexOf(v) + 1) % 3];
+          var antes = e.pasos[q.x.id], ests = estadosDe(q.x), sig = ests[(ests.indexOf(v) + 1) % ests.length];
           if (sig === 'pendiente') delete e.pasos[q.x.id]; else e.pasos[q.x.id] = sig;
           guardar(); pintar();
-        } }, v === 'hecho' ? svg('bien') : v === 'en-marcha' ? svg('mitad') : null));
+        } }, dibujoEstado(v)));
       }), [h('td', { class: 'cuenta' }, hechos + '/' + (pasosEnOrden(p).some(function (x) { return x.tipo; }) ? deRama : pasos.length))]));
     });
     nodo.appendChild(h('div', { class: 'tabla-ejec' }, h('table', {}, [h('thead', {}, [cab1, cab2]), h('tbody', {}, filas)])));
