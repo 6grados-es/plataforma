@@ -54,7 +54,8 @@
         "lo_revisa": { "const": "yo", "description": "yo si, cuando Claude acaba, la persona lo mira, lo corrige o lo envía: es el mismo paso (persona → robot → persona), no uno aparte. Sin poner, nadie lo revisa. Solo en pasos de Claude." },
         "revision": { "type": "string", "minLength": 1, "description": "Qué hace la persona al revisarlo, para leerse detrás de «Lo revisas tú:» («Lo lees, lo corriges y lo envías»). Va con lo_revisa." },
         "skill": { "$ref": "#/$defs/id", "description": "Nombre de la skill (solo en tipo skill)." },
-        "por_crear": { "type": "boolean", "description": "true si esa skill aún no existe." },
+        "por_crear": { "type": "boolean", "description": "true si esa skill aún no existe. No hace falta escribirlo: instalar y sincronizar miran el disco y lo ponen o lo quitan." },
+        "se_sabe": { "type": "string", "description": "De dónde se sabe que el paso está hecho, en concreto: el sitio y la señal («Google Calendar: la cita existe con fecha futura», «Gmail, Enviados: correo a esa persona con el PDF», «lo dice ella»)." },
         "subpasos": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Lo que hace la skill, en orden; el que llama a otra skill acaba en «→ /otra-skill»." },
         "vuelta": { "type": "string", "description": "Si desde aquí se puede volver atrás: «Con observaciones, vuelve al paso anterior»." }
       },
