@@ -1,0 +1,17 @@
+# Prueba en un Windows de verdad lo que lee el Programador de tareas. No publica nada.
+name: Rutinas en Windows
+on:
+  push:
+    branches: [devel]
+    paths: ['rutinas-reales.mjs', 'servidor.mjs', '.github/**']
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test .github/pruebas/rutinas-windows.test.mjs

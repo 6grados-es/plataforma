@@ -17,7 +17,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
-import { inventario as rutinasReales } from './rutinas-reales.mjs';
+import { inventario as rutinasReales, mirarWindows } from './rutinas-reales.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -248,7 +248,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     // Lo que se ejecuta solo de verdad frente a la pestaña Rutinas (rutinas-reales.mjs). La web avisa si no cuadra.
     if (url.pathname === '/api/rutinas-reales') {
-      if (!cacheReales || Date.now() - cacheReales.en > 60000) cacheReales = { en: Date.now(), r: rutinasReales(leerDatos()) };
+      if (!cacheReales || Date.now() - cacheReales.en > 60000) { await mirarWindows(); cacheReales = { en: Date.now(), r: rutinasReales(leerDatos()) }; }
       return json(res, 200, cacheReales.r);
     }
     if (url.pathname === '/api/datos') return json(res, 200, { datos: leerDatos(), version: version() });
