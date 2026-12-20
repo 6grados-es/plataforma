@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const CASA = os.homedir();
 const AJUSTES = path.join(CASA, '.config', 'plataforma', 'ajustes.json');
@@ -96,7 +97,7 @@ export function inventario(datos) {
 
 // Uso en la terminal: node rutinas-reales.mjs [carpeta de datos.js] → lo mismo en JSON (solo nombres e ids).
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) {
-  const carpeta = process.argv[2] || path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+  const carpeta = process.argv[2] || path.dirname(fileURLToPath(import.meta.url));
   const caja = { window: {} };
   (await import('node:vm')).runInNewContext(fs.readFileSync(path.join(carpeta, 'datos.js'), 'utf8'), caja, { timeout: 1000 });
   const datos = caja.window.PLATAFORMA;
