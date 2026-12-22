@@ -419,7 +419,9 @@ button.chip-cuando.pausada { opacity: .55; }
 .ps-n { font-family: var(--f-mono); font-size: 13px; color: var(--tinta-3); text-align: right; padding-top: 5px; }
 .ps-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 16px; font-weight: 500; line-height: 1.4; padding-top: 2px; }
 .ps-skill { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); font-weight: 400; }
-.ps-nueva { font-size: 11.5px; color: var(--tinta-2); border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 0 7px; font-weight: 400; }
+/* «por crear» es un chip como los demás: borde gris, fondo blanco, texto de tinta e icono en el color de la marca. Pedro (22-dic): «aparece con una estética distinta» */
+.ps-nueva { font-size: 13px; font-weight: 400; color: var(--tinta); background: var(--tarjeta); border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px 10px 3px 8px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ps-nueva svg { width: 14px; height: 14px; flex: none; color: var(--marca); }
 .ps-cuenta { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; border: 0; background: var(--marca); color: #fff; font: 600 12.5px var(--f-mono, inherit); cursor: pointer; display: inline-grid; place-items: center; }
 .ps-cuenta.on { background: var(--tinta); color: var(--pagina); }
 .ps-cuenta:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
@@ -431,6 +433,70 @@ button.chip-cuando.pausada { opacity: .55; }
 .ps-subs { list-style: none; margin: 8px 0 2px; padding: 0 0 0 2px; }
 .ps-subs li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px; padding: 4px 0; font-size: 14.5px; color: var(--tinta); }
 .ps-sn { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); padding-top: 1px; }
+/* Vista «Extendida» de un proceso de pasos numerados (Pedro, 22-dic): quién, título, subpasos y, debajo, Automatización, Activador, Conectores y Flecos. La «Compacta» es la lista de siempre. */
+.pagina-proceso.ancha { max-width: 980px; }
+.vista-proc { margin: 18px 0 0; }
+.ps.ext { grid-template-columns: 22px 136px minmax(0, 1fr); gap: 8px; }
+.quien-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.quien-fila .resp { white-space: nowrap; }
+.quien-fila .quien { align-self: center; margin-top: 0; flex: none; }
+.quien .resp, .quien-fila .resp { font-size: 14px; font-weight: 500; line-height: 1.25; }
+.quien i.fuera { background: var(--pagina); color: var(--tinta); border-color: var(--linea-fuerte); }
+.ps-subs.ext li { grid-template-columns: 30px minmax(0, 1fr); }
+/* Cada fila del paso, etiqueta y chip, en una sola línea. Pedro (22-dic): «debería estar en una sola línea» */
+.ps-tres { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 7px 8px; margin: 10px 0 2px; font-size: 13.5px; align-items: center; }
+.ps-tres dt { display: flex; align-items: center; gap: 5px; font: 600 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+.ps-tres dt svg, .ley-tit svg { width: 14px; height: 14px; flex: none; color: var(--marca); }
+.ps-tres dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--tinta-2); min-width: 0; }
+/* Un chip nunca parte su texto en dos líneas: cada fila va en una sola línea y, si el texto no cabe, acaba en «…» (se lee entero con el ratón, por su title). Por eso los textos son cortos. */
+.act-chip, .con-chip, .fl-cuando, .fl-va { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px 10px 3px 8px; font-size: 13px; background: var(--tarjeta); color: var(--tinta); white-space: nowrap; max-width: 100%; }
+.act-chip svg, .con-chip svg, .fl-cuando svg, .fl-va svg { width: 14px; height: 14px; flex: none; color: var(--marca); }
+.act-chip b { font-weight: 600; white-space: nowrap; }
+.act-chip .act-dato { color: var(--tinta); padding-left: 8px; border-left: 1px solid var(--linea); white-space: nowrap; }
+.act-chip .act-texto { color: var(--tinta-2); white-space: nowrap; }
+.act-chip .ps-skill { margin-left: 2px; color: var(--tinta-2); }
+.act-chip > span, .act-chip > b, .act-chip > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+button.act-chip, button.fl-ir { font: inherit; font-size: 13px; color: var(--tinta); cursor: pointer; text-align: left; }
+button.fl-ir { font-weight: 500; }
+button.act-chip:hover, button.fl-ir:hover { border-color: var(--marca); }
+.act-libre > span { color: var(--tinta-2); }
+.act-libre > span b { color: var(--tinta); font-weight: 600; }
+.flecos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fleco { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; font-size: 13.5px; min-width: 0; }
+.fleco .fl-cuando, .fleco .fl-va { flex: 0 1 auto; min-width: 0; }
+.fleco .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fleco .fn, .fleco .fl-flecha { flex: none; }
+.fleco .fn { font: 500 12.5px var(--f-mono); color: var(--tinta-3); min-width: 22px; }
+.fleco .fl-flecha { color: var(--tinta-3); font-family: var(--f-mono); letter-spacing: -1px; }
+.fl-va { font-weight: 500; }
+.ps.ext.brilla { animation: brilla 1.6s ease-out; }
+@keyframes brilla { 0% { background: color-mix(in srgb, var(--marca) 14%, transparent); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .ps.ext.brilla { animation: none; outline: 2px solid var(--marca); } }
+.leyenda-proc { display: grid; gap: 8px; margin: 18px 0 8px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; font-size: 13px; }
+/* Leyenda: cada fila en una sola línea (si no cabe, se desliza). Pedro (22-dic): «ponlo todo dentro de la misma línea… en quién, pues meterlo todo dentro de la misma línea» */
+.leyenda-proc > div { display: flex; flex-wrap: nowrap; gap: 6px 7px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.leyenda-proc > div::-webkit-scrollbar { display: none; }
+.leyenda-proc > div > span { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.ley-tit { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); min-width: 118px; flex: none; }
+.leyenda-proc .act-chip, .leyenda-proc .con-chip, .leyenda-proc .fl-cuando, .leyenda-proc .fl-va { font-size: 12.5px; padding: 2px 8px 2px 6px; }
+.leyenda-proc .quien i { width: 22px; height: 22px; } .leyenda-proc .quien i svg { width: 13px; height: 13px; }
+.leyenda-proc > div { gap: 5px; } .ley-tit { min-width: 108px; }
+.leyenda-proc .act-chip, .leyenda-proc .con-chip, .leyenda-proc .fl-cuando, .leyenda-proc .fl-va { padding: 2px 7px 2px 5px; gap: 5px; }
+/* Con una sola persona la columna de quién lleva solo iconos (ver variasPersonas). */
+.ps.ext.sin-nombre { grid-template-columns: 22px 76px minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .ps.ext { grid-template-columns: 26px minmax(0, 1fr); row-gap: 6px; }
+  .ps.ext > .quien-fila { grid-column: 2; }
+  .ps.ext > .ps-cuerpo { grid-column: 2; }
+}
+.act-chip > b, .act-chip > svg { flex: none; }
+/* En el móvil (menos de 640 px) no cabe la etiqueta al lado del chip sin dejarlo en «P…»: ahí, y solo ahí, la etiqueta va encima de su fila. */
+@media (max-width: 640px) {
+  .ley-tit { min-width: 0; }
+  .ps-tres { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .ps-tres dd { margin-bottom: 8px; }
+  .fleco { flex-wrap: wrap; row-gap: 4px; }   /* el destino del fleco baja entero, como en ARS, en vez de cortarse */
+}
 .exps { margin-top: 12px; }
 .exp { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
 .exp-paso { display: flex; align-items: center; gap: 8px; }
@@ -734,7 +800,19 @@ a.cb-fila:hover { background: var(--gris); }
     diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     app: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/>',
     carpeta: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-12z"/>',
-    camara: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+    camara: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    // «Mis procesos», vista Extendida: automatización (libro = skill, </> = script), flecos (escoba, bifurcación, reloj de arena, vuelta, fin, otro proceso) y subpasos
+    libro: '<path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2zM12 6.5v14"/>',
+    script: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+    si: '<path d="M3 12h5"/><path d="M8 12c3.5 0 4.5-5 8.5-5H21"/><path d="M8 12c3.5 0 4.5 5 8.5 5H21"/><path d="m18 4 3 3-3 3"/><path d="m18 14 3 3-3 3"/>',
+    escoba: '<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M5 14h14l2 6.8a1 1 0 0 1-1 1.2H4a1 1 0 0 1-1-1.2z"/><path d="m8 22 1-4"/>',
+    espera: '<path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+    vuelve: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>',
+    fin: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+    otro: '<path d="M5 12h12M13 7l5 5-5 5"/><path d="M3 5v14"/>',
+    capas: '<path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/>',
+    hace: '<path d="M14 3h7v7"/><path d="M21 3 12 12"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
+    martillo: '<path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/>'
   };
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var EVENTOS = ['Al terminar una reunión', 'Al terminar una reunión con un cliente', 'Al llegar un correo nuevo', 'Al entrar un contacto nuevo en el CRM', 'Al subir un archivo a una carpeta'];
@@ -1994,9 +2072,13 @@ a.cb-fila:hover { background: var(--gris); }
   // ---------- Mis procesos ----------
   // Cada proceso es un modelo (sus fases y pasos) y tiene ejecuciones: una por cliente, o una por tipo de reunión de equipo.
   // Los pasos solo se miran; el estado de cada ejecución se marca en la tabla de abajo («En qué punto está cada uno»).
+  // Un proceso de pasos numerados se ve en dos vistas: Compacta (la lista de pasos de siempre, con el círculo de sus subpasos) y
+  // Extendida (todo a la vista: quién, subpasos, automatización, activador, conectores y flecos). Pedro (22-dic).
+  var procExt = params.get('modo') === 'extendida';
+  function urlProceso(id) { return location.pathname + (id ? '?proceso=' + encodeURIComponent(id) + (procExt ? '&modo=extendida' : '') : '') + '#procesos'; }
   function abrirProceso(id) {
     procesoAbierto = id;
-    try { history.replaceState(null, '', location.pathname + (id ? '?proceso=' + encodeURIComponent(id) : '') + '#procesos'); } catch (e) {}
+    try { history.replaceState(null, '', urlProceso(id)); } catch (e) {}
     pintar(); window.scrollTo(0, 0);
   }
   function contarPasos(p) { return p.fases.reduce(function (n, f) { return n + (f.pasos || []).length; }, 0); }
@@ -2020,20 +2102,168 @@ a.cb-fila:hover { background: var(--gris); }
     var t = fraseQuien(x), yo = function () { return h('i', { class: 'yo' }, svg('humano')); }, da = function () { return h('span', { class: 'da', 'aria-hidden': 'true' }, '→'); };
     return h('span', { class: 'quien', title: t, 'aria-label': t }, [loActivaYo(x) ? yo() : null, loActivaYo(x) ? da() : null, h('i', {}, svg('robot')), loRevisaYo(x) ? da() : null, loRevisaYo(x) ? yo() : null]);
   }
+  // ---- Nomenclatura de procesos (Pedro, 22-dic) ----
+  // Qué automatiza un paso: una skill («/nombre»), un script («<nombre>») o una app («(nombre)»); nunca un agente.
+  function nombreAuto(x) { return x.skill ? '/' + x.skill : x.script ? '<' + x.script + '>' : x.app ? '(' + x.app + ')' : ''; }
+  function tipoAuto(x) { return x.skill ? 'skill' : x.script ? 'script' : 'app'; }
+  function textoSub(s) { return typeof s === 'string' ? s : (s && s.t) || ''; }   // un subpaso es un texto o { t, q } (q: quién lo hace)
+  var AUTO = { skill: ['libro', 'Skill'], script: ['script', 'Script'], app: ['rejilla', 'App'] };
+  var ACTIV = { hora: ['reloj', 'Por hora'], condicion: ['rama', 'Por condición'], secuencial: ['cadena', 'Secuencial'], mano: ['humano', 'A mano'] };
+  var FLECO = { si: ['si', 'Si…'], espera: ['espera', 'Pasa tiempo'] };
+  var LETRAS = 'abcdefghijklmnopqrstuvwxyz';
+  var minuscula = function (t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; };
+  // Con una persona con nombre (act.quien o persona), «Lo activa María» / «Lo revisa María»; sin nombre, «Lo activas tú» / «Lo revisas tú», como siempre.
+  function nombreAjeno(n) { return n && n !== 'Tú' ? n : null; }
+  function fraseActiva(x) {   // [prefijo en negrita, resto] de la línea del activador cuando lo lanza una persona
+    var q = nombreAjeno(x.act && x.act.k === 'mano' && x.act.quien) || nombreAjeno(x.persona), t = x.activador || '';
+    if (!q) return ['Lo activas tú: ', minuscula(t)];
+    var ini = t.slice(0, q.length).toLowerCase() === q.toLowerCase() && /\s/.test(t.charAt(q.length)) ? t.slice(q.length).trim() : t;   // «María se lo pide…» tras «Lo activa María: » no repite el nombre
+    return ['Lo activa ' + q + ': ', ini === t ? t : ini];
+  }
+  function fraseRevisa(x) { var q = nombreAjeno(x.persona); return q ? 'Lo revisa ' + q : 'Lo revisas tú'; }
+  // «por crear»: la skill o el script de ese paso aún no existe (lo pone y lo quita el disco, nunca a mano). Va con un martillo.
+  function porCrear() { return h('span', { class: 'ps-nueva', title: 'Su skill o script está por crear' }, [svg('martillo'), 'por crear']); }
+  // Quién HACE el paso, como en la intranet de ARS: robot (automático), robot → persona (quien lo revisa) o la persona.
+  // Quién lo pone en marcha ya lo dice la fila «Activador»; aquí no se repite «Lo activa X».
+  function etiquetaQuien(x) {
+    if (x.quien === 'yo') return x.persona || 'Tú';
+    if (loRevisaYo(x)) return x.persona || 'Tú';
+    return 'Automático';
+  }
+  function iconoQuienExt(x) {
+    if (x.quien === 'yo') return h('span', { class: 'quien', title: x.fuera ? 'Alguien de fuera' + (x.persona ? ': ' + x.persona : '') : x.persona ? 'Lo hace ' + x.persona : 'Lo haces tú' }, h('i', { class: x.fuera ? 'fuera' : 'yo' }, svg('humano')));
+    var rev = loRevisaYo(x), t = rev ? 'Automático; lo revisa ' + (x.persona || 'quien usa la plataforma') : 'Automático';
+    return h('span', { class: 'quien', title: t, 'aria-label': t }, [h('i', {}, svg('robot')), rev ? h('span', { class: 'da', 'aria-hidden': 'true' }, '→') : null, rev ? h('i', { class: 'yo' }, svg('humano')) : null]);
+  }
+  // Con una sola persona (una plataforma de una persona, o de un cliente sin equipo) la columna de quién lleva solo los iconos;
+  // el nombre sale cuando en el proceso hay más de una persona con nombre o alguien de fuera, como en ARS.
+  // Pedro (22-dic): «En mi caso, no hace falta que pongas automático, lo activa Pedro… En Felipe sí era importante porque tenía un responsable».
+  var conNombres = true;
+  function variasPersonas(p) {
+    var gente = {}, fuera = false;
+    pasosEnOrden(p).forEach(function (x) { if (x.fuera) fuera = true; if (x.persona && (x.quien === 'yo' || loRevisaYo(x))) gente[x.persona] = 1; });
+    return fuera || Object.keys(gente).length > 1;
+  }
+  function quienFila(x) {
+    return h('div', { class: 'quien-fila' }, [iconoQuienExt(x), conNombres ? h('b', { class: 'resp' }, etiquetaQuien(x)) : null]);
+  }
+  // Los subpasos van sin icono: «2.1 Mira los márgenes» (nomenclatura de procesos, 22-dic-2026).
+  function subsExt(x) {
+    return h('ol', { class: 'ps-subs ext' }, (x.subpasos || []).map(function (s, i) {
+      var t = textoSub(s), m = t.match(/^(.*?)\s*→\s*(\/?[\w-]+)$/);
+      return h('li', {}, [h('span', { class: 'ps-sn' }, x.n + '.' + (i + 1)), h('span', {}, m ? [m[1] + ' ', h('code', { class: 'ps-skill' }, '→ ' + m[2])] : t)]);
+    }));
+  }
+  function chipAuto(x) {
+    var k = tipoAuto(x);
+    return h('span', { class: 'act-chip auto-' + k }, [svg(AUTO[k][0]), h('b', {}, AUTO[k][1]), h('code', { class: 'ps-skill' }, nombreAuto(x))]);
+  }
+  function irACondiciones() { actual = 'rutinas'; procesoAbierto = null; irA('condicion'); }
+  function chipActivador(x) {
+    var a = x.act;
+    if (a && ACTIV[a.k]) {
+      if (a.k === 'hora') return h('span', { class: 'act-chip act-hora' }, [svg('reloj'), h('b', {}, 'Por hora'), a.dias ? h('span', { class: 'act-dato' }, a.dias) : null, a.hora ? h('span', { class: 'act-dato' }, a.hora) : null]);
+      if (a.k === 'condicion') {
+        var va = !!desb.rutinas && pestanasVisibles().some(function (q) { return q.id === 'rutinas'; });
+        return h(va ? 'button' : 'span', { class: 'act-chip act-condicion', type: va ? 'button' : null, title: va ? 'Ver la tabla de condiciones' : null, onclick: va ? irACondiciones : null }, [svg('rama'), h('b', {}, 'Por condición'), a.c ? h('span', { class: 'act-dato' }, a.c) : null]);
+      }
+      if (a.k === 'secuencial') return h('span', { class: 'act-chip act-secuencial' }, [svg('cadena'), h('b', {}, 'Secuencial'), a.paso || a.tras ? h('span', { class: 'act-dato' }, a.paso ? 'Tras el paso ' + a.paso : a.tras) : null]);
+      return h('span', { class: 'act-chip act-mano' }, [svg('humano'), h('b', {}, a.quien || x.persona || 'Tú')]);
+    }
+    // Sin activador estructurado se enseña el texto de siempre, tal cual (nada se adivina), pero con el mismo chip de una sola línea: lo largo acaba en «…» y se lee entero al pasar el ratón.
+    var f = loActivaYo(x) ? fraseActiva(x) : ['', x.activador || ''];
+    return h('span', { class: 'act-chip act-libre', title: f[0] + f[1] }, [svg('puerta'), h('span', {}, [f[0] ? h('b', {}, f[0]) : null, f[1]])]);
+  }
+  // «Vuelve al paso N» apunta al paso N de la misma fase o, si no está, del camino principal (la primera fase).
+  function resolverPaso(p, fase, n) {
+    var en = function (f) { return ((f && f.pasos) || []).filter(function (z) { return String(z.n) === String(n); })[0]; };
+    return en(fase) || en(p.fases[0]) || null;
+  }
+  function irPaso(id) {
+    var el = id ? document.getElementById('paso-' + id) : null; if (!el) return;
+    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    el.classList.remove('brilla'); void el.offsetWidth; el.classList.add('brilla');
+  }
+  function destinoFleco(v, p, fase) {
+    if (v[0] === 'paso') {
+      var t = resolverPaso(p, fase, v[1]);
+      var txt = 'Vuelve al paso ' + v[1] + (v[2] ? ' · ' + v[2] : '');
+      return h('button', { type: 'button', class: 'fl-va fl-ir', title: t ? 'Ir al paso ' + v[1] + ': ' + t.texto : txt, onclick: function () { irPaso(t && t.id); } }, [svg('vuelve'), h('span', { class: 'tx' }, txt)]);
+    }
+    // Todos los destinos son el mismo chip (blanco, borde gris, icono de la marca); el texto largo se acorta con «…» y se lee entero al pasar el ratón.
+    var chip = function (ico, texto) { return h('span', { class: 'fl-va ' + v[0], title: texto }, [svg(ico), h('span', { class: 'tx' }, texto)]); };
+    if (v[0] === 'fin') return chip('fin', v[1] || 'Acaba');
+    if (v[0] === 'proc') return chip('otro', 'Empieza «' + v[1] + '»');
+    return chip('hace', v[1] || '');
+  }
+  function flecoExt(f, x, i, p, fase) {
+    var d = FLECO[f.k] || FLECO.si;
+    return h('li', { class: 'fleco' }, [h('span', { class: 'fn' }, x.n + LETRAS.charAt(i)), h('span', { class: 'fl-cuando', title: f.c || '' }, [svg(d[0]), h('span', { class: 'tx' }, f.c || '')]), h('span', { class: 'fl-flecha', 'aria-hidden': 'true' }, '──▶'), destinoFleco(f.va || [], p, fase)]);
+  }
+  function pasoExt(x, p, fase) {
+    var auto = x.quien === 'claude', con = x.con || [], fl = x.fl || [];
+    var tit = h('div', { class: 'ps-tit' }, [h('span', {}, x.texto), x.por_crear ? porCrear() : null]);
+    var vuelta = x.vuelta ? h('div', { class: 'ps-act' }, [h('span', { class: 'ps-vuelta' }, '↺'), h('span', {}, x.vuelta)]) : null;
+    var filas = h('dl', { class: 'ps-tres' }, [].concat(
+      auto ? [h('dt', {}, [svg('robot'), 'Automatización']), h('dd', {}, chipAuto(x))] : [],
+      [h('dt', {}, [svg('rayo'), 'Activador']), h('dd', {}, chipActivador(x))],
+      con.length ? [h('dt', {}, [svg('enchufe'), 'Conectores']), h('dd', {}, con.map(function (c) { return h('span', { class: 'con-chip' }, [svg('enchufe'), c]); }))] : [],
+      fl.length ? [h('dt', {}, [svg('escoba'), 'Flecos']), h('dd', {}, h('ul', { class: 'flecos' }, fl.map(function (f, i) { return flecoExt(f, x, i, p, fase); })))] : []));
+    return h('div', { class: 'ps ext' + (conNombres ? '' : ' sin-nombre'), id: 'paso-' + x.id }, [h('span', { class: 'ps-n' }, x.n),
+      quienFila(x),
+      h('div', { class: 'ps-cuerpo' }, [tit, (x.subpasos || []).length ? subsExt(x) : null, vuelta, filas])]);
+  }
+  function faseExt(p, f) {
+    return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) { return pasoExt(x, p, f); })));
+  }
+  // La leyenda de la vista Extendida: siempre visible, cada fila en una sola línea.
+  function leyendaProc() {
+    function fila(tit, ico, cosas) { return h('div', {}, [h('span', { class: 'ley-tit' }, [svg(ico), tit])].concat(cosas)); }
+    var yo = function (c) { return h('i', { class: c || '' }, svg('humano')); }, robot = function () { return h('i', {}, svg('robot')); }, da = function () { return h('span', { class: 'da', 'aria-hidden': 'true' }, '→'); };
+    return h('div', { class: 'leyenda-proc', role: 'group', 'aria-label': 'Leyenda' }, [
+      fila('Quién', 'humano', [h('span', {}, [h('span', { class: 'quien' }, robot()), 'Automático']), h('span', {}, [h('span', { class: 'quien' }, [robot(), da(), yo('yo')]), 'Lo revisa alguien']),
+        h('span', {}, [h('span', { class: 'quien' }, yo('yo')), 'Del equipo']), h('span', {}, [h('span', { class: 'quien' }, yo('fuera')), 'De fuera'])]),
+      fila('Automatización', 'robot', Object.keys(AUTO).map(function (k) { return h('span', { class: 'act-chip' }, [svg(AUTO[k][0]), h('b', {}, AUTO[k][1])]); })),
+      fila('Activador', 'rayo', Object.keys(ACTIV).map(function (k) { return h('span', { class: 'act-chip act-' + k }, [svg(ACTIV[k][0]), h('b', {}, ACTIV[k][1])]); })),
+      fila('Conectores', 'enchufe', [h('span', { class: 'con-chip' }, [svg('enchufe'), 'Gmail']), h('span', { class: 'con-chip' }, [svg('enchufe'), 'Drive'])]),
+      fila('Flecos', 'escoba', [h('span', { class: 'fl-cuando' }, [svg('si'), 'Si…']), h('span', { class: 'fl-cuando' }, [svg('espera'), 'Pasa tiempo']), h('span', { class: 'fl-va' }, [svg('vuelve'), 'Vuelve al N']),
+        h('span', { class: 'fl-va' }, [svg('hace'), 'Acción']), h('span', { class: 'fl-va' }, [svg('fin'), 'Acaba']), h('span', { class: 'fl-va' }, [svg('otro'), 'Otro proceso'])]),
+      fila('Subpasos', 'capas', [h('span', {}, [h('span', { class: 'ps-sn' }, '2.1 · 2.2'), 'partes del paso, en orden']), h('span', {}, [h('span', { class: 'ps-cuenta', 'aria-hidden': 'true' }, '3'), 'pulsa el número para verlos'])])]);
+  }
+  function vistaProc() {
+    return h('div', { class: 'segmento vista-proc', role: 'group', 'aria-label': 'Vista' }, [[false, 'Compacta'], [true, 'Extendida']].map(function (o) {
+      return h('button', { type: 'button', class: procExt === o[0] ? 'on' : '', 'aria-pressed': procExt === o[0] ? 'true' : 'false', onclick: function () {
+        if (procExt === o[0]) return; procExt = o[0];
+        try { history.replaceState(null, '', urlProceso(procesoAbierto)); } catch (e) {}
+        pintar();
+      } }, o[1]);
+    }));
+  }
   // Pasos documentados con la teoría de la pausa: cada paso es una skill (Claude) o la persona, con su activador (puerta)
   // y, si es skill, sus subpasos plegados tras un número rojo. Pedro (12-dic): «que eso sea como un 4 rojo… y cuando yo pinche, pues se despliegue».
   var subAbiertos = {};
+  // Compacta (22-dic), como la intranet de ARS: la lista simple — número, quién y título — y el círculo con el número
+  // de subpasos, que al pulsarlo despliega solo los subpasos, sin más detalles.
+  function pasoCompacto(x) {
+    var abierto = !!subAbiertos[x.id], subs = x.subpasos || [];
+    var tit = h('div', { class: 'ps-tit' }, [h('span', {}, x.texto), x.por_crear ? porCrear() : null,
+      subs.length ? h('button', { class: 'ps-cuenta' + (abierto ? ' on' : ''), 'aria-expanded': abierto ? 'true' : 'false', title: abierto ? 'Plegar' : subs.length + (subs.length > 1 ? ' subpasos' : ' subpaso'), onclick: function () { subAbiertos[x.id] = !abierto; pintar(); } }, String(subs.length)) : null]);
+    return h('div', { class: 'ps ext' + (conNombres ? '' : ' sin-nombre') }, [h('span', { class: 'ps-n' }, x.n),
+      quienFila(x),
+      h('div', { class: 'ps-cuerpo' }, [tit, abierto && subs.length ? subsExt(x) : null])]);
+  }
   function pasoSimple(x, ancho) {
     var abierto = !!subAbiertos[x.id], subs = x.subpasos || [];
     var cab = h('div', { class: 'ps-tit' }, [h('span', {}, x.texto),
-      x.skill ? h('code', { class: 'ps-skill' }, '/' + x.skill) : null,
-      x.por_crear ? h('span', { class: 'ps-nueva' }, 'por crear') : null,
+      nombreAuto(x) ? h('code', { class: 'ps-skill' }, nombreAuto(x)) : null,
+      x.por_crear ? porCrear() : null,
       subs.length ? h('button', { class: 'ps-cuenta' + (abierto ? ' on' : ''), 'aria-expanded': abierto ? 'true' : 'false', title: abierto ? 'Plegar' : 'Ver sus ' + subs.length + ' pasos', onclick: function () { subAbiertos[x.id] = !abierto; pintar(); } }, String(subs.length)) : null]);
-    var act = x.activador ? h('div', { class: 'ps-act' }, [svg('puerta'), h('span', {}, [loActivaYo(x) ? h('b', {}, 'Lo activas tú: ') : null, loActivaYo(x) ? x.activador.charAt(0).toLowerCase() + x.activador.slice(1) : x.activador])]) : null;
-    var rev = loRevisaYo(x) ? h('div', { class: 'ps-act' }, [svg('bien'), h('span', {}, [h('b', {}, 'Lo revisas tú'), x.revision ? ': ' + x.revision.charAt(0).toLowerCase() + x.revision.slice(1) : null])]) : null;
+    var fa = loActivaYo(x) && x.activador ? fraseActiva(x) : null;
+    var act = x.activador ? h('div', { class: 'ps-act' }, [svg('puerta'), h('span', {}, fa ? [h('b', {}, fa[0]), fa[1]] : x.activador)]) : null;
+    var rev = loRevisaYo(x) ? h('div', { class: 'ps-act' }, [svg('bien'), h('span', {}, [h('b', {}, fraseRevisa(x)), x.revision ? ': ' + x.revision.charAt(0).toLowerCase() + x.revision.slice(1) : null])]) : null;
     var vuelta = x.vuelta ? h('div', { class: 'ps-act' }, [h('span', { class: 'ps-vuelta' }, '↺'), h('span', {}, x.vuelta)]) : null;
-    var lista = subs.length && abierto ? h('ol', { class: 'ps-subs' }, subs.map(function (t, i) {
-      var m = t.match(/^(.*?)\s*→\s*(\/?[\w-]+)$/);
+    var lista = subs.length && abierto ? h('ol', { class: 'ps-subs' }, subs.map(function (s0, i) {
+      var t = textoSub(s0), m = t.match(/^(.*?)\s*→\s*(\/?[\w-]+)$/);
       return h('li', {}, [h('span', { class: 'ps-sn' }, x.n + '.' + (i + 1)), m ? h('span', {}, [m[1] + ' ', h('code', { class: 'ps-skill' }, '→ ' + m[2])]) : h('span', {}, t)]);
     })) : null;
     return h('div', { class: 'ps' + ancho }, [h('span', { class: 'ps-n' }, x.n), iconoPaso(x), h('div', { class: 'ps-cuerpo' }, [cab, act, rev, vuelta, lista])]);
@@ -2042,17 +2272,20 @@ a.cb-fila:hover { background: var(--gris); }
     var n = 0, conActiva = pasosEnOrden(p).some(loActivaYo), losTres = pasosEnOrden(p).some(function (x) { return loActivaYo(x) && loRevisaYo(x); }), revisaSolo = pasosEnOrden(p).some(function (x) { return !loActivaYo(x) && loRevisaYo(x); });
     var ancho = losTres ? ' con-activa con-revisa' : conActiva || revisaSolo ? ' con-activa' : '';
     var hay = {}; p.fases.forEach(function (f) { (f.pasos || []).forEach(function (x) { if (x.quien) hay[x.quien] = 1; }); });
-    return h('div', { class: 'pagina-proceso' }, [
+    var conPasos = pasosEnOrden(p).some(function (x) { return x.tipo; }), ext = procExt && conPasos;
+    conNombres = variasPersonas(p);
+    return h('div', { class: 'pagina-proceso' + (conPasos ? ' ancha' : '') }, [
       h('button', { class: 'volver', onclick: function () { abrirProceso(null); } }, [svg('atras'), 'Mis procesos']),
       h('div', { class: 'icono-grande' }, svg(p.figura && ICONOS[p.figura] ? p.figura : 'pasos')),
       h('h1', {}, p.nombre),
       p.para ? h('p', { class: 'sub' }, p.para) : null,
-      pasosEnOrden(p).some(function (x) { return x.tipo; }) ? h('div', { class: 'leyenda-quien' }, [pasosEnOrden(p).some(function (x) { return loActivaYo(x) && !loRevisaYo(x); }) ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo' }), 'Lo activas tú y lo hace Claude']) : null, losTres ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo', lo_revisa: 'yo' }), 'Lo activas tú, lo hace Claude y lo revisas tú']) : null, revisaSolo ? h('span', {}, [iconoPaso({ quien: 'claude', lo_revisa: 'yo' }), 'Lo hace Claude solo y lo revisas tú']) : null, h('span', {}, [iconoQuien('claude'), conActiva || revisaSolo ? 'Claude, sin que hagas nada' : 'Lo hace Claude (skill)']), h('span', {}, [iconoQuien('yo'), 'Lo hace la persona']), h('span', {}, [h('span', { class: 'ps-act' }, svg('puerta')), 'Lo que hace que empiece']), h('span', {}, [h('span', { class: 'ps-cuenta' }, '4'), 'Pulsa para ver sus pasos'])])
+      conPasos ? vistaProc() : null,
+      conPasos ? leyendaProc() : pasosEnOrden(p).some(function (x) { return x.tipo; }) ? h('div', { class: 'leyenda-quien' }, [pasosEnOrden(p).some(function (x) { return loActivaYo(x) && !loRevisaYo(x); }) ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo' }), 'Lo activas tú y lo hace Claude']) : null, losTres ? h('span', {}, [iconoPaso({ quien: 'claude', lo_activa: 'yo', lo_revisa: 'yo' }), 'Lo activas tú, lo hace Claude y lo revisas tú']) : null, revisaSolo ? h('span', {}, [iconoPaso({ quien: 'claude', lo_revisa: 'yo' }), 'Lo hace Claude solo y lo revisas tú']) : null, h('span', {}, [iconoQuien('claude'), conActiva || revisaSolo ? 'Claude, sin que hagas nada' : 'Lo hace Claude (skill)']), h('span', {}, [iconoQuien('yo'), 'Lo hace la persona']), h('span', {}, [h('span', { class: 'ps-act' }, svg('puerta')), 'Lo que hace que empiece']), h('span', {}, [h('span', { class: 'ps-cuenta' }, '4'), 'Pulsa para ver sus pasos'])])
       : Object.keys(hay).length ? h('div', { class: 'leyenda-quien' }, Object.keys(QUIEN).filter(function (q) { return hay[q]; }).map(function (q) { return h('span', {}, [iconoQuien(q), QUIEN[q].t]); })) : null
-    ].concat(p.fases.map(function (f) {
+    ].concat(ext ? p.fases.map(function (f) { return faseExt(p, f); }) : p.fases.map(function (f) {
       return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
         n++;
-        if (x.tipo) return pasoSimple(x, ancho);
+        if (x.tipo) return pasoCompacto(x);
         var s = x.skill ? skillPorNombre(x.skill) : null;
         // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
         // En palabras de la persona, no de programador (Pedro, 1-dic: «No entiendo… estas etiquetas»).
