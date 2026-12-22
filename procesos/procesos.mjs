@@ -49,8 +49,54 @@ function leerProcesos(ruta) {
 
 // ---------- validar (las reglas de procesos.schema.json, sin dependencias) ----------
 const CAMPOS_PROC = ['id', 'nombre', 'para', 'figura', 'secuencial', 'unidad', 'prefijo_unidad', 'ejemplo_unidad', 'entran_solos', 'fases', 'ejecuciones'];
-const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'lo_revisa', 'revision', 'skill', 'por_crear', 'se_sabe', 'subpasos', 'vuelta'];
+const CAMPOS_PASO = ['id', 'n', 'texto', 'tipo', 'quien', 'activador', 'lo_activa', 'lo_revisa', 'revision', 'skill', 'script', 'app', 'por_crear', 'se_sabe', 'subpasos', 'vuelta', 'persona', 'fuera', 'act', 'con', 'fl'];
 const ID = /^[a-z0-9][a-z0-9-]*$/;
+const ACTS = ['hora', 'condicion', 'secuencial', 'mano'];
+const FLECOS = ['si', 'espera'];
+const DESTINOS = ['paso', 'fin', 'proc', 'accion'];
+const lleno = t => typeof t === 'string' && t.trim().length > 0;
+// Nomenclatura de procesos (22-dic-2026): subpasos, activador estructurado, conectores y flecos de un paso. Devuelve los fallos.
+// «Vuelve al paso N» y «Tras el paso N» apuntan a un paso que existe en la misma fase o en la primera: la misma regla que usa la vista (index.html).
+function validarNomenclatura(p, fa, x, d) {
+  const f = [], existe = n => [fa, p.fases[0]].some(z => (z.pasos || []).some(q => String(q.n) === String(n)));
+  if (x.persona !== undefined && !lleno(x.persona)) f.push(`${d}: persona tiene que ser el nombre de una persona`);
+  if (x.fuera !== undefined && (x.fuera !== true || x.tipo !== 'persona')) f.push(`${d}: fuera solo vale como true y en un paso de la persona`);
+  if (x.con !== undefined && (!Array.isArray(x.con) || x.con.some(c => !lleno(c)))) f.push(`${d}: con (conectores) tiene que ser una lista de nombres`);
+  if (Array.isArray(x.subpasos)) x.subpasos.forEach((s, k) => {
+    if (typeof s === 'string') { if (!lleno(s)) f.push(`${d}: el subpaso ${x.n}.${k + 1} está vacío`); }
+    else if (!s || typeof s !== 'object' || !lleno(s.t) || (s.q !== undefined && !lleno(s.q)) || Object.keys(s).some(c => !['t', 'q'].includes(c))) f.push(`${d}: el subpaso ${x.n}.${k + 1} tiene que ser un texto o { t, q }`);
+  });
+  else if (x.subpasos !== undefined) f.push(`${d}: subpasos tiene que ser una lista`);
+  if (x.act !== undefined) {
+    const a = x.act;
+    if (!a || typeof a !== 'object' || !ACTS.includes(a.k)) f.push(`${d}: act.k tiene que ser hora, condicion, secuencial o mano`);
+    else {
+      if (a.k === 'hora' && !(lleno(a.dias) && lleno(a.hora))) f.push(`${d}: un activador por hora lleva dias y hora («Lunes a viernes», «9:00»)`);
+      if (a.k === 'condicion' && !lleno(a.c)) f.push(`${d}: un activador por condición lleva c (la condición: «Acaba una sesión»)`);
+      if (a.k === 'secuencial') {
+        if (a.paso !== undefined && !existe(a.paso)) f.push(`${d}: act.paso «${a.paso}» no es un paso de este proceso`);
+        if (a.paso === undefined && !lleno(a.tras)) f.push(`${d}: un activador secuencial lleva paso (su número) o tras (un texto, si viene de otro proceso)`);
+      }
+      if (a.quien !== undefined && !lleno(a.quien)) f.push(`${d}: act.quien tiene que ser un nombre`);
+      if (x.tipo === 'persona' && (a.k === 'hora' || a.k === 'condicion')) f.push(`${d}: un paso de la persona no arranca por hora ni por condición (eso lo hace una automatización): usa act.k "mano" o "secuencial"`);
+    }
+  }
+  if (x.fl !== undefined) {
+    if (!Array.isArray(x.fl)) f.push(`${d}: fl (flecos) tiene que ser una lista`);
+    else x.fl.forEach((e, k) => {
+      const dd = `${d}, fleco ${x.n}${'abcdefghijklmnopqrstuvwxyz'[k] || k + 1}`;
+      if (!e || typeof e !== 'object') return f.push(`${dd}: tiene que ser { k, c, va }`);
+      for (const c of Object.keys(e)) if (!['k', 'c', 'va'].includes(c)) f.push(`${dd}: campo desconocido «${c}»`);
+      if (!FLECOS.includes(e.k)) f.push(`${dd}: k tiene que ser "si" o "espera"`);
+      if (!lleno(e.c)) f.push(`${dd}: falta c (cuándo pasa: «Si falta un dato», «24 h sin respuesta»)`);
+      const v = e.va;
+      if (!Array.isArray(v) || !DESTINOS.includes(v[0])) return f.push(`${dd}: va tiene que ser ["paso", N], ["fin", texto], ["proc", nombre] o ["accion", texto]`);
+      if (v[0] === 'paso') { if (!existe(v[1])) f.push(`${dd}: vuelve al paso «${v[1]}», que no existe en este proceso`); if (v[2] !== undefined && !lleno(v[2])) f.push(`${dd}: el texto de «vuelve al paso» está vacío`); }
+      else if (!lleno(v[1])) f.push(`${dd}: va ${v[0]} necesita su texto`);
+    });
+  }
+  return f;
+}
 function validar(doc) {
   const f = [];
   if (!doc || typeof doc !== 'object') return ['no es un objeto'];
@@ -76,7 +122,7 @@ function validar(doc) {
         const ini = i === 0 ? 1 : Number((fa.pasos[0] || {}).n) || 1;
         if (String(x.n) !== String(ini + j)) f.push(`${d}: n tendría que ser "${ini + j}"`);
         if (!x.texto) f.push(`${d}: falta texto`);
-        if (!x.activador) f.push(`${d}: falta activador (qué lo pone en marcha)`);
+        if (!x.activador && !x.act) f.push(`${d}: falta activador (qué lo pone en marcha)`);
         if (x.lo_activa !== undefined && !['yo', 'solo'].includes(x.lo_activa)) f.push(`${d}: lo_activa tiene que ser "yo" (lo lanza la persona) o "solo" (arranca sin ella)`);
         if (x.lo_revisa !== undefined && x.lo_revisa !== 'yo') f.push(`${d}: lo_revisa solo puede ser "yo" (lo revisa la persona al acabar); si nadie lo revisa, no se pone`);
         if (x.revision !== undefined && x.lo_revisa !== 'yo') f.push(`${d}: revision necesita lo_revisa "yo"`);
@@ -85,12 +131,16 @@ function validar(doc) {
           if (x.quien !== 'claude') f.push(`${d}: una skill va con quien "claude"`);
           if (!ID.test(x.skill || '')) f.push(`${d}: falta el nombre de la skill (minúsculas y guiones)`);
           if (!Array.isArray(x.subpasos) || !x.subpasos.length) f.push(`${d}: una skill lleva sus subpasos`);
+        } else if (x.tipo === 'script' || x.tipo === 'app') {
+          if (x.quien !== 'claude') f.push(`${d}: un ${x.tipo} va con quien "claude" (es automático)`);
+          if (!lleno(x[x.tipo])) f.push(`${d}: falta el nombre del ${x.tipo} en «${x.tipo}»`);
         } else if (x.tipo === 'persona') {
           if (x.quien !== 'yo') f.push(`${d}: un paso de la persona va con quien "yo"`);
-          if (x.skill) f.push(`${d}: un paso de la persona no lleva skill`);
+          if (x.skill || x.script || x.app) f.push(`${d}: un paso de la persona no lleva skill, script ni app`);
           if (x.lo_revisa) f.push(`${d}: un paso de la persona no lleva lo_revisa (es solo para los de Claude)`);
           if (x.lo_activa) f.push(`${d}: un paso de la persona no lleva lo_activa (es solo para los de Claude)`);
-        } else f.push(`${d}: tipo tiene que ser "skill" o "persona"`);
+        } else f.push(`${d}: tipo tiene que ser "skill", "script", "app" o "persona"`);
+        f.push(...validarNomenclatura(p, fa, x, d));
       });
       if (!(fa.pasos || []).length) f.push(`${dp}: la fase «${fa.titulo}» no tiene pasos`);
     });

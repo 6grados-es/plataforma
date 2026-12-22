@@ -41,13 +41,14 @@
     },
     "paso": {
       "type": "object",
-      "required": ["id", "n", "texto", "tipo", "quien", "activador"],
+      "required": ["id", "n", "texto", "tipo", "quien"],
+      "anyOf": [ { "required": ["activador"] }, { "required": ["act"] } ],
       "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/id", "description": "Único en todo el proceso (p1, p2… y pa1, pa2… en una rama). Es la clave del estado en Supabase: no se cambia una vez hay casos." },
         "n": { "type": "string", "pattern": "^[0-9]+$", "description": "Su número: seguido desde 1 en la primera fase; una rama sigue desde donde se separa (si se separa tras el paso 2, empieza en 3), sin saltos." },
         "texto": { "type": "string", "minLength": 1, "description": "Título corto de lo que pasa." },
-        "tipo": { "enum": ["skill", "persona"] },
+        "tipo": { "enum": ["skill", "script", "app", "persona"], "description": "Quién hace el paso: una skill, un script o una app (automático, nunca un agente) o la persona." },
         "quien": { "enum": ["claude", "yo"], "description": "claude en una skill; yo en un paso de la persona (si es otra persona del equipo, se dice en el texto)." },
         "activador": { "type": "string", "minLength": 1, "description": "Qué lo pone en marcha: el evento de fuera, «Paso N: <título>» o «Termina el paso N, con el juez pasado»." },
         "lo_activa": { "enum": ["yo", "solo"], "description": "Quién pone en marcha un paso de Claude. yo: la persona lo lanza a mano (pulsa Ejecutar, se lo pide a Claude, acepta algo) y sale persona → robot; solo: arranca sin ella (una hora, un correo que entra, acaba una reunión). No es quién lo hace: eso es quien. Sin poner, cuenta como solo. Un paso de la persona no lo lleva." },
@@ -56,13 +57,53 @@
         "skill": { "$ref": "#/$defs/id", "description": "Nombre de la skill (solo en tipo skill)." },
         "por_crear": { "type": "boolean", "description": "true si esa skill aún no existe. No hace falta escribirlo: instalar y sincronizar miran el disco y lo ponen o lo quitan." },
         "se_sabe": { "type": "string", "description": "De dónde se sabe que el paso está hecho, en concreto: el sitio y la señal («Google Calendar: la cita existe con fecha futura», «Gmail, Enviados: correo a esa persona con el PDF», «lo dice ella»)." },
-        "subpasos": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Lo que hace la skill, en orden; el que llama a otra skill acaba en «→ /otra-skill»." },
-        "vuelta": { "type": "string", "description": "Si desde aquí se puede volver atrás: «Con observaciones, vuelve al paso anterior»." }
+        "subpasos": {
+          "type": "array",
+          "items": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "object", "required": ["t"], "additionalProperties": false, "properties": { "t": { "type": "string", "minLength": 1 }, "q": { "type": "string", "minLength": 1, "description": "Quién lo hace, si no es quien hace el paso (no se pinta)." } } } ] },
+          "description": "Las partes del paso, en orden y siempre (n.1, n.2…), también en un paso de la persona. Cada una es un texto corto o { t, q }; el que llama a otra skill acaba en «→ /otra-skill»."
+        },
+        "vuelta": { "type": "string", "description": "Si desde aquí se puede volver atrás: «Con observaciones, vuelve al paso anterior»." },
+        "script": { "type": "string", "minLength": 1, "description": "Nombre del script (tipo script), sin los signos «<>»: sale como «<nombre>»." },
+        "app": { "type": "string", "minLength": 1, "description": "Nombre de la app (tipo app): sale como «(nombre)»." },
+        "persona": { "type": "string", "minLength": 1, "description": "La persona con nombre del paso: quien lo hace (paso de la persona) o quien lo activa o revisa (paso automático). Sin ponerlo, es quien usa la plataforma («Tú»)." },
+        "fuera": { "const": true, "description": "Solo en un paso de la persona: es alguien de fuera del equipo." },
+        "act": {
+          "type": "object", "required": ["k"], "additionalProperties": false,
+          "description": "El activador, estructurado (la vista lo pinta como chip). Sin ponerlo se enseña el texto de «activador», tal cual.",
+          "properties": {
+            "k": { "enum": ["hora", "condicion", "secuencial", "mano"] },
+            "dias": { "type": "string", "description": "Con hora: «Lunes a viernes», «Todos los días»." },
+            "hora": { "type": "string", "description": "Con hora: «9:00», «Cada hora, 9:00–21:00»." },
+            "c": { "type": "string", "description": "Con condición: la condición, en pocas palabras («Acaba una sesión»)." },
+            "paso": { "type": "string", "pattern": "^[0-9]+$", "description": "Con secuencial: el número del paso tras el que arranca (en la misma fase o en la primera)." },
+            "tras": { "type": "string", "description": "Con secuencial, si viene de otro proceso: «Tras «Solicitud al presupuesto»»." },
+            "quien": { "type": "string", "description": "Con mano: la persona que lo pone en marcha." }
+          }
+        },
+        "con": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Conectores que usa el paso («Gmail», «Drive»). Sin ninguno, no se pone." },
+        "fl": {
+          "type": "array",
+          "description": "Flecos: escenarios alternativos que solo pasan a veces y cuelgan de este paso. Se numeran con el del paso y una letra (2a, 2b).",
+          "items": {
+            "type": "object", "required": ["k", "c", "va"], "additionalProperties": false,
+            "properties": {
+              "k": { "enum": ["si", "espera"], "description": "si: «Si…» (una rama); espera: «Si pasa tiempo»." },
+              "c": { "type": "string", "minLength": 1, "description": "Cuándo pasa («No tiene móvil», «24 h sin respuesta»)." },
+              "va": {
+                "type": "array", "minItems": 2, "maxItems": 3,
+                "description": "A dónde lleva: [\"paso\", N, texto?] vuelve al paso N (de la misma fase o del camino principal); [\"fin\", texto] acaba; [\"proc\", nombre] empieza otro proceso; [\"accion\", texto] una acción corta.",
+                "items": { "type": ["string", "number"] }
+              }
+            }
+          }
+        }
       },
       "dependentRequired": { "lo_revisa": ["revision"], "revision": ["lo_revisa"] },
       "allOf": [
         { "if": { "properties": { "tipo": { "const": "skill" } } }, "then": { "required": ["skill", "subpasos"], "properties": { "quien": { "const": "claude" }, "subpasos": { "minItems": 1 } } } },
-        { "if": { "properties": { "tipo": { "const": "persona" } } }, "then": { "properties": { "quien": { "const": "yo" } }, "not": { "anyOf": [ { "required": ["skill"] }, { "required": ["lo_activa"] }, { "required": ["lo_revisa"] } ] } } }
+        { "if": { "properties": { "tipo": { "const": "script" } } }, "then": { "required": ["script"], "properties": { "quien": { "const": "claude" } } } },
+        { "if": { "properties": { "tipo": { "const": "app" } } }, "then": { "required": ["app"], "properties": { "quien": { "const": "claude" } } } },
+        { "if": { "properties": { "tipo": { "const": "persona" } } }, "then": { "properties": { "quien": { "const": "yo" } }, "not": { "anyOf": [ { "required": ["skill"] }, { "required": ["script"] }, { "required": ["app"] }, { "required": ["lo_activa"] }, { "required": ["lo_revisa"] } ] } } }
       ]
     }
   }
