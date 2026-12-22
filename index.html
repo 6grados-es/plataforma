@@ -421,8 +421,8 @@ button.chip-cuando.pausada { opacity: .55; }
 .ps-skill { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); font-weight: 400; }
 /* «por crear» es un chip como los demás: borde gris, fondo blanco, texto de tinta e icono en el color de la marca. Pedro (22-dic): «aparece con una estética distinta» */
 .ps-nueva { font-size: 13px; font-weight: 400; color: var(--tinta); background: var(--tarjeta); border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px 10px 3px 8px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ps-nueva svg { width: 14px; height: 14px; flex: none; color: var(--marca); }
-.ps-cuenta { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; border: 0; background: var(--marca); color: #fff; font: 600 12.5px var(--f-mono, inherit); cursor: pointer; display: inline-grid; place-items: center; }
+.ps-nueva svg { width: 14px; height: 14px; flex: none; color: var(--tinta); }
+.ps-cuenta { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--tinta); background: transparent; color: var(--tinta); font: 600 12.5px var(--f-mono, inherit); cursor: pointer; display: inline-grid; place-items: center; }
 .ps-cuenta.on { background: var(--tinta); color: var(--pagina); }
 .ps-cuenta:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .ps-act { display: inline-flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 13.5px; color: var(--tinta-2); }
@@ -446,11 +446,11 @@ button.chip-cuando.pausada { opacity: .55; }
 /* Cada fila del paso, etiqueta y chip, en una sola línea. Pedro (22-dic): «debería estar en una sola línea» */
 .ps-tres { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 7px 8px; margin: 10px 0 2px; font-size: 13.5px; align-items: center; }
 .ps-tres dt { display: flex; align-items: center; gap: 5px; font: 600 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
-.ps-tres dt svg, .ley-tit svg { width: 14px; height: 14px; flex: none; color: var(--marca); }
+.ps-tres dt svg, .ley-tit svg { width: 14px; height: 14px; flex: none; color: var(--tinta); }
 .ps-tres dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--tinta-2); min-width: 0; }
 /* Un chip nunca parte su texto en dos líneas: cada fila va en una sola línea y, si el texto no cabe, acaba en «…» (se lee entero con el ratón, por su title). Por eso los textos son cortos. */
 .act-chip, .con-chip, .fl-cuando, .fl-va { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px 10px 3px 8px; font-size: 13px; background: var(--tarjeta); color: var(--tinta); white-space: nowrap; max-width: 100%; }
-.act-chip svg, .con-chip svg, .fl-cuando svg, .fl-va svg { width: 14px; height: 14px; flex: none; color: var(--marca); }
+.act-chip svg, .con-chip svg, .fl-cuando svg, .fl-va svg { width: 14px; height: 14px; flex: none; color: var(--tinta); }
 .act-chip b { font-weight: 600; white-space: nowrap; }
 .act-chip .act-dato { color: var(--tinta); padding-left: 8px; border-left: 1px solid var(--linea); white-space: nowrap; }
 .act-chip .act-texto { color: var(--tinta-2); white-space: nowrap; }
@@ -458,7 +458,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .act-chip > span, .act-chip > b, .act-chip > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 button.act-chip, button.fl-ir { font: inherit; font-size: 13px; color: var(--tinta); cursor: pointer; text-align: left; }
 button.fl-ir { font-weight: 500; }
-button.act-chip:hover, button.fl-ir:hover { border-color: var(--marca); }
+button.act-chip:hover, button.fl-ir:hover { border-color: var(--tinta); }
 .act-libre > span { color: var(--tinta-2); }
 .act-libre > span b { color: var(--tinta); font-weight: 600; }
 .flecos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -2285,7 +2285,7 @@ a.cb-fila:hover { background: var(--gris); }
     ].concat(ext ? p.fases.map(function (f) { return faseExt(p, f); }) : p.fases.map(function (f) {
       return h('section', { class: 'fase' }, [h('h2', {}, f.titulo)].concat((f.pasos || []).map(function (x) {
         n++;
-        if (x.tipo) return pasoCompacto(x);
+        if (x.tipo || x.quien) return pasoCompacto(x);
         var s = x.skill ? skillPorNombre(x.skill) : null;
         // Cada paso dice con qué se hace: una skill (cuando Claude tiene que entender algo) o un script del Mac.
         // En palabras de la persona, no de programador (Pedro, 1-dic: «No entiendo… estas etiquetas»).
