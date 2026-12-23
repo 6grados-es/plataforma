@@ -52,7 +52,7 @@ Enciende solo las que la persona pida. Inicio, Tareas, Calendario, Buzón y Deci
 ## Forma de `datos.js`
 ```js
 window.PLATAFORMA = {
-  marca: { nombre, siglas, subtitulo, logo, acento, tema },   // tema: "claro" u "oscuro", con el que se abre; vacío, el del ordenador
+  marca: { nombre, siglas, subtitulo, logo, acento, tema, iconos },   // iconos: { fondo, trazo, acento, borde } de los iconos de Apps; tema: "claro" u "oscuro", con el que se abre; vacío, el del ordenador
   cliente: "Nombre", actualizado: "22-11-2026", web: "https://…vercel.app" /* si está publicada */,
   desbloqueado: { conectores: false, skills: false, apps: false },
   prompts: { conectores: "…", skills: "…", apps: "…" },
@@ -63,6 +63,7 @@ window.PLATAFORMA = {
   rutinas:    [ { id, nombre, que, activa, disparador: { tipo: "hora", texto, horarios: [ { frecuencia, dias, hora, desde, hasta } ], crons, cron, comprueba }, donde: "en tu ordenador"|"en la nube", skill, tarea_id, pendiente } ],
   apps:       [ { nombre, logo, imagen, figura, para, tipo, url, abrir, estado, fecha } ],
   visibles:   { conectores: true, skills: true, apps: true },   // lo cambia la persona en «Configuración»; no lo toques
+  menu:       { hoy: [ids], sistema: [ids] },               // el orden de su menú; lo cambia la persona arrastrando o en «Configuración»; no lo toques
   quitadas:   [ { nombre, url, tipo, fecha } ]
 };
 ```
@@ -84,6 +85,7 @@ window.PLATAFORMA = {
 - `rutinas`: tareas programadas, solo en el calendario. `disparador`: `{ tipo: "hora", texto, horarios: [ { frecuencia: "hora"|"cada-hora", dias: [1..5] (1 lunes … 6 sábado, 0 domingo), hora: "09:00" (si es «hora»), cada: "30m" (si es «cada-hora»: "5m", "10m", "15m", "20m", "30m", "1h", "2h", "3h", "4h", "6h", "8h" o "12h"), desde y hasta: "09:00"/"22:00" (si es «cada-hora», opcionales: la franja del día, las dos horas incluidas) } ], crons: ["0 9 * * 1"], cron, comprueba }`. Un solo `horarios` basta para «cada lunes a las 9»; para «lunes a las 9 y viernes a las 18» son dos. `texto` es la frase en llano que ve la persona («Cada lunes a las 9:00 y cada viernes a las 18:00»). `donde`: `en tu ordenador` o `en la nube`. `activa`: si está en marcha. `tarea_id`: el id de la tarea en la app de Claude o en la nube.
 - **Rutinas siempre al día (obligatorio)**: en `rutinas` sale TODO lo que se ejecuta solo en el ordenador, lo haya creado quien lo haya creado: tareas programadas de Claude, trabajos del sistema (launchd en Mac, Programador de tareas en Windows) y lo que lanza otro trabajo por dentro. En el mismo turno en que creas, cambias, pausas o borras algo así, actualiza su rutina (`tarea_id` con el id de la tarea o la etiqueta de launchd, o el nombre de la tarea de Windows; `ids: [...]` si una rutina cubre varias; horario real) y ejecuta `node rutinas-reales.mjs` en esta carpeta: tiene que dar `sinApuntar: []` y `noCorren: []`. Lo que corre solo pero no es una rutina para la persona (el reloj de otro programador, una tarea vieja que ya no está en la app) va en `rutinas_ignoradas: [{ id, motivo }]`. Si no cuadra, la pestaña Rutinas lo avisa con «Copiar a IA».
 - Patrón común que conviene proponer: una rutina «cada hora» que mira el correo y, según lo que llega, lanza la skill que toca (factura → enviar factura).
+- **El martillo**: una rutina que ha fallado sale en rojo, con su causa y un martillo. Al pulsarlo te llega el encargo de arreglarla por el rayo (o, con el rayo apagado, se copia para pegártelo). La web solo manda el id de la rutina; el error lo lee el servidor en el ordenador. Los fallos salen si `ajustes.json` lleva `"rutinas_reales": { "r_automatizar": "<carpeta>" }` (la cabecera de `fallos` en `rutinas-reales.mjs` dice qué lee); sin eso no hay martillos.
 
 ### Por condición
 - `condiciones`: lo que no pasa a una hora fija sino cuando ocurre otra cosa (acaba una reunión, mañana hay una cita, llega una factura, un cliente lleva tres días sin contestar). La persona escribe `condicion` con sus palabras, sin formato: «un día antes de la reunión con un cliente», «cuando me llegue una factura». Cada fila: `{ id, condicion: "Acaba una reunión de equipo", mira: "tu calendario" (orientativo), skill: "<nombre>" (o vacío), accion: "Abrirte los to-dos de esa reunión", modo: "propone"|"automatico", activa, nota }`. Empieza siempre en `propone`; solo la persona la pasa a `automatico` (en la web). Claude nunca cambia `modo`.
@@ -99,6 +101,7 @@ window.PLATAFORMA = {
 - `por_crear` lo ponen y lo quitan solos `instalar` y `sincronizar` mirando si existe el `SKILL.md` (carpetas de skills de la persona, plugins, la `ruta` de la pestaña Skills y `PLATAFORMA_SKILLS`). `se_sabe`, en cada paso, dice de dónde se sabe que está hecho (sitio y señal): es lo que usa quien ponga al día los casos de la tabla; no se pinta.
 - **El paquete `procesos/` (estado en Supabase)**: `procesos.schema.json` es el formato de los procesos (lo de arriba, sin `ejecuciones`); `mis-procesos.json`, los procesos de la persona en ese formato (la copia que se guarda); `estado.sql`, la tabla `procesos_casos` de su Supabase (una fila por caso con `pasos` y `vence` por id de paso); `procesos.mjs`, la herramienta: `validar`, `instalar <json>` (pone los procesos en `datos.js`), `importar` (una vez, con la tabla creada: sube los casos que hubiera y pone `procesos_estado: "supabase"`), `caso <proceso> <referencia> --listo <paso>` (lo que llama cada skill al acabar: si el paso lleva `lo_revisa`, queda «por revisar»; si no, hecho), `… --hecho <paso>` (cuando la persona da el visto bueno o lo hace la app) y `ver`. Con `procesos_estado: "supabase"`, el estado vive en Supabase: la plataforma lo trae cada minuto (las claves, en `supabase.env` de la carpeta de configuración, como la pestaña Tareas), marca esos procesos con `sincronizado: true` y su tabla solo enseña (sin «Añadir» ni casillas que pulsar). Nunca se escriben a mano sus `ejecuciones` en `datos.js`: se pisan al minuto.
 - `comentarios_procesos`: lo que la persona apunta sobre un cliente o una reunión desde «Qué toca ahora» (el botón del bocadillo de cada fila): `[ { id, clave: "<id del proceso>|<nombre>", nombre, proceso, paso, texto, fecha } ]`. «Copiar a IA» los copia todos en un texto y «Limpiar» los borra todos (con Deshacer); cuando Claude los aplica, borra de aquí los resueltos. Lo que pone al día los procesos no los toca.
+- **Posponer** (el despertador de cada paso de «Qué toca ahora»): la persona elige hasta qué día, el paso baja a «Pospuestos» y ese día vuelve solo. Se guarda en `aplazados` de `datos.js`; no lo toques. Lo que lanzas tú solo sigue a su hora.
 
 ### Tareas
 - Enciéndela con `node servidor.mjs pantallas tareas on`. Enseña «Hoy» (con lo atrasado) y «Próximos 7 días»; la persona apunta, marca, cambia de día y quita desde la web.
@@ -127,6 +130,7 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 - **Gmail**: con el cliente de «Conectar Google», `node permiso-gmail.mjs personal` abre Google, la persona da permiso y queda apuntado en `entrante.json`. Es de **solo lectura**. Para otra cuenta, la misma orden con otro nombre (`trabajo`). Entra lo de la bandeja de entrada de los últimos `dias`; no entran Promociones, Social ni Foros.
 - **Contestar**: sin configurar nada más, se abre su WhatsApp o su Gmail con el texto puesto y envía ella. Para que el botón «Enviar» mande desde aquí hace falta su propio conector (ver la cabecera de `buzon.mjs`); no lo montes si no lo pide.
 - **Respuestas propuestas** (opcional): si quiere que tú le propongas la respuesta, una rutina suya escribe `~/.6grados/buzon/bandeja.json` (el formato, en la cabecera de `buzon.mjs`). Solo propone; nunca envía.
+- **Orden**: por hora de llegada, lo último arriba. La categoría (`grupo` en `bandeja.json`) es solo un filtro y sale cuando hay más de una.
 - Los mensajes se quedan en `~/.6grados/buzon/`. No los copies a `datos.js`, a la carpeta de la plataforma ni a ningún otro sitio.
 
 ### Decisiones
@@ -136,6 +140,7 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 ### Apps
 - `tipo`: web, app de escritorio, móvil… o `artefacto` (salen aparte, en el filtro «Artefactos», en lista).
 - **Logo de cada app, nunca emoji**: si la app es de una marca, `logo` (simple-icons, como en conectores); si tiene su propio icono de verdad, `imagen` (https; comprueba que no es el icono por defecto de Vercel); si no, `figura`, un icono plano de esta lista: panel, bandeja, calendario, llave, personas, casa, birrete, libro, taza, diapositivas, megafono, tarjeta, movil, robot, euro, mapa, documento, grafico, globo, chat, diana, carpeta, app.
+- **Iconos con su marca**: los de `figura` salen todos como una familia (tesela, trazo y un acento) con los colores de `marca.iconos`; sin ella, tesela negra, trazo blanco y el acento de la marca. Además de la lista de arriba valen: admin, ads, agenda, atlas, cafe, clases, clientes, contenido, crm, embudos, entradas, eos, informe, intranet, planeacion, plataforma, producto, reuniones, skills, slides, sops, tarjetas, walkie, web, rodaje, regalos, outliers, eventos, escaner, educacion, bancos, documento, chat, movil, robot.
 - **Toda app tiene su «Abrir»**: `url` (https, o http://localhost si es local) o, si no tiene web, `abrir` con su ruta en el ordenador (la `.app` de una app de escritorio, o la carpeta donde está, como la del APK de una app del móvil). El puente la abre. Sin ninguna de las dos, sale «En tu móvil» o nada.
 - `quitadas`: lo que la persona quitó del panel con «Quitar del panel». No se borra nada de su cuenta; solo no se enseña.
 

@@ -79,7 +79,7 @@ function rayoGuion() {
   try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }
 }
 function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
-function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60) } : { encendido: false, lista: [] }; }
+function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60).map(({ fallo, ...r }) => r) } : { encendido: false, lista: [] }; }
 // El rayo de la pestaña Skills: de la web solo llega el nombre de la skill; tiene que estar en datos.js y no estar retirada ni por hacer.
 function guardarRayo(r) {
   const nueva = leerRayos().concat([r]).slice(-200);
@@ -99,10 +99,26 @@ function lanzarRayoSkill(nombre, guion) {
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
 }
-function lanzarRayo({ proceso, instancia, paso, skill }) {
+// El martillo de una rutina que ha fallado: de la web solo llega el id de su ficha; el nombre, el error y la causa los pone
+// este ordenador, y solo vale si esa rutina está fallando ahora mismo.
+function lanzarRayoArreglo(ficha, guion) {
+  if (typeof ficha !== 'string' || !/^[\w:.-]{1,80}$/.test(ficha)) throw Object.assign(new Error('rutina no válida'), { status: 400 });
+  const f = rutinasFallos(leerDatos()).lista.find(x => x.ficha === ficha);
+  if (!f) throw Object.assign(new Error('esa rutina ya no está fallando'), { status: 404 });
+  const ahora = Date.now(), fallo = f.hora ? Date.parse(f.hora) : 0;
+  const vivo = leerRayos().find(r => r.tipo === 'arreglo' && r.ficha === ficha && Date.parse(r.creado) >= fallo && ((['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000) || (r.estado === 'en marcha' && ahora - Date.parse(r.hora || r.creado) < 3 * 3600000)));
+  if (vivo) return vivo;
+  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'arreglo', proceso: null, skill: null, script: null, ficha, nombre: f.nombre, sub: 'Rutinas',
+    paso: 'Mira por qué ha fallado y arréglala', fallo: { hora: f.hora, error: f.error, causa: f.causa, arreglo: f.arreglo, log: f.log }, estado: 'pendiente', creado: new Date(ahora).toISOString() };
+  guardarRayo(r);
+  spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
+  return r;
+}
+function lanzarRayo({ proceso, instancia, paso, skill, arreglo }) {
   const guion = rayoGuion();
   if (!guion) throw Object.assign(new Error('el rayo está apagado en este ordenador'), { status: 404 });
   if (skill !== undefined) return lanzarRayoSkill(skill, guion);
+  if (arreglo !== undefined) return lanzarRayoArreglo(arreglo, guion);
   const p = (leerDatos().procesos || []).find(x => x.id === proceso);
   const e = p && (p.ejecuciones || []).find(x => (x.id || x.nombre) === instancia);
   const z = p && (p.fases || []).flatMap(f => f.pasos || []).find(x => x.id === paso);
