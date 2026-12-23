@@ -39,10 +39,15 @@ ORIGEN="$(ls -d "$TMP"/*/ | head -n1)"; ORIGEN="${ORIGEN%/}"
 [ -f "$ORIGEN/index.html" ] || { echo "  ✘ No encuentro la plataforma en la descarga." >&2; exit 1; }
 
 if [ -f "$DEST/index.html" ]; then
-  # Poner al día: solo los ficheros de la plantilla. datos.js, cambios.json y lo que hayas añadido no se tocan.
-  for f in index.html servidor.mjs cerebro.mjs rutinas-reales.mjs rayo-capturador.mjs INSTRUCCIONES.md README.md "Abrir plataforma.command" "Abrir plataforma.bat"; do
-    cp "$ORIGEN/$f" "$DEST/$f"
+  # Poner al día: todo lo de la plantilla, menos tus datos. datos.js, cambios.json, procesos/mis-procesos.json y lo que hayas añadido
+  # no se tocan. La lista sale de la descarga: así un archivo nuevo nunca se queda sin copiar.
+  for f in "$ORIGEN"/*; do
+    n="$(basename "$f")"
+    case "$n" in datos.js|cambios.json|instalar.sh|plantillas|procesos|marcas) continue ;; esac
+    [ -f "$f" ] && cp "$f" "$DEST/$n"
   done
+  mkdir -p "$DEST/procesos"
+  for f in "$ORIGEN/procesos"/*; do [ "$(basename "$f")" = mis-procesos.json ] || cp "$f" "$DEST/procesos/"; done
   mkdir -p "$DEST/marcas" && cp -R "$ORIGEN/marcas"/. "$DEST/marcas"/ 2>/dev/null || true
   chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
   echo "  ✔ Plataforma puesta al día (tus datos siguen igual): $DEST"
@@ -50,7 +55,7 @@ if [ -f "$DEST/index.html" ]; then
 fi
 mkdir -p "$DEST"
 cp -R "$ORIGEN"/. "$DEST"/
-rm -f "$DEST/instalar.sh" "$DEST/.gitignore"
+rm -rf "$DEST/instalar.sh" "$DEST/.gitignore" "$DEST/.github"
 chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
 echo "  ✔ Plataforma instalada en: $DEST"
 echo "PLATAFORMA=$DEST"

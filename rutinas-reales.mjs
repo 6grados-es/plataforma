@@ -1,8 +1,6 @@
 // rutinas-reales.mjs — qué se ejecuta solo de verdad en este ordenador, comparado con lo que enseña la pestaña Rutinas.
 //
-// Por qué: la lista de `rutinas` de datos.js se escribía a mano y se quedaba atrás. El 2-dic la pasada del buzón llevaba
-// horas lanzándose cada 2 horas y no salía en Rutinas. Pedro: «siempre mi plataforma tiene que estar actualizada… si a mí me
-// pasa, puede que le pase además a los clientes». Esto no confía en acordarse: mira dónde se programan las cosas y avisa en la
+// Por qué: una lista escrita a mano se queda atrás. Esto no confía en acordarse: mira dónde se programan las cosas y avisa en la
 // propia pestaña de lo que corre sin estar apuntado y de lo apuntado que no corre.
 //
 // Fuentes (solo lectura):
@@ -21,7 +19,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const CASA = os.homedir();
-const AJUSTES = path.join(CASA, '.config', 'plataforma', 'ajustes.json');
+const AJUSTES = path.join(process.env.PLATAFORMA_CONFIG || path.join(CASA, '.config', 'plataforma'), 'ajustes.json');
 
 function ajustes() { try { return JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rutinas_reales || {}; } catch { return {}; } }
 
@@ -160,6 +158,37 @@ export function inventario(datos) {
     .filter(r => ![r.tarea_id, ...(r.ids || [])].filter(Boolean).some(x => idsReales.has(x) || [...idsReales].some(y => sinPrefijo(y) === x)))
     .map(r => ({ id: r.id, nombre: r.nombre, tarea_id: r.tarea_id || (r.ids || [])[0] }));
   return { mirado: new Date().toISOString(), total: reales.length, sinApuntar, noCorren, ...(windows.fallo ? { fallo: windows.fallo } : {}) };
+}
+
+// Fallos de las rutinas, con su causa, para enseñarlos en Rutinas. Solo si este ordenador usa el motor `r-automatizar`
+// ({"rutinas_reales": {"r_automatizar": "<carpeta>"}} en ajustes.json); sin él, la lista sale vacía.
+// Lee el estado de cada ficha de r-automatizar (`estado/<ficha>.json`): las que están en «fallo», con su hora, su error y el
+// análisis que deja el motor (analizar_fallo.py). Se quita solo cuando la rutina vuelve a ir bien. Solo lectura y solo local:
+// nunca va a datos.js (se publica) porque el error puede llevar datos de tus clientes.
+const DIAS_FALLO = 14;   // un fallo más viejo de una ficha que ya no corre no se enseña
+export function fallos(datos) {
+  const a = ajustes(), dir = a.r_automatizar;
+  const sinCupo = (() => { try { const j = JSON.parse(fs.readFileSync(path.join(CASA, '.6grados', 'rutinas', 'sin-cupo.json'), 'utf8')); return new Date(j.hasta) > new Date() ? j.hasta : null; } catch { return null; } })();
+  if (!dir) return { mirado: new Date().toISOString(), lista: [], sinCupo };
+  const lista = [], rutinas = (datos && datos.rutinas) || [];
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  let hijos = []; try { hijos = fs.readdirSync(path.join(dir, 'estado')).filter(x => x.endsWith('.json') && !x.startsWith('_')); } catch {}
+  for (const h of hijos) {
+    let e; try { e = JSON.parse(fs.readFileSync(path.join(dir, 'estado', h), 'utf8')); } catch { continue; }
+    if (e.estado !== 'fallo') continue;
+    const ficha = h.slice(0, -5);
+    let t = ''; try { t = fs.readFileSync(path.join(dir, 'fichas', ficha + '.md'), 'utf8'); } catch {}
+    const nombre = (/^nombre:\s*"?(.+?)"?\s*$/m.exec(t) || [])[1] || ficha;
+    const activa = /^activa:\s*true/m.test(t) || /^en_bloque:\s*true/m.test(t);
+    if (!activa && e.hora && Date.now() - new Date(e.hora).getTime() > DIAS_FALLO * 864e5) continue;
+    const suyas = rutinas.filter(r => [r.id, r.tarea_id, ...(r.ids || [])].includes(ficha) || norm(r.nombre) === norm(nombre)).map(r => r.id);
+    const an = e.analisis || {};
+    lista.push({ ficha, nombre, hora: e.hora || null, error: String(e.error || '').slice(0, 400), log: e.log_fallo || null, rutinas: suyas,
+      causa: an.causa || ('Error: ' + String(e.error || '').slice(0, 240)), arreglo: an.arreglo || '', seguro: !!an.seguro,
+      de_claude: !!an.de_claude, clave: an.clave || 'desconocido', hasta: an.hasta || null, origen: an.origen || 'reglas' });
+  }
+  lista.sort((x, y) => String(y.hora).localeCompare(String(x.hora)));
+  return { mirado: new Date().toISOString(), lista, sinCupo };
 }
 
 // Uso en la terminal: node rutinas-reales.mjs [carpeta de datos.js] → lo mismo en JSON (solo nombres e ids).

@@ -11,6 +11,10 @@ window.PLATAFORMA = {
   actualizado: "",
   // Cada pestaña se desbloquea cuando su prompt la rellena. Claude cambia aquí `false` por `true`.
   desbloqueado: { conectores: false, skills: false, apps: false },
+  // El resto de pestañas se encienden aquí: true (sale), "bloqueada" (con candado) o false (no existe). Mejor con la orden
+  // `node servidor.mjs pantallas tareas on`, que además dice cómo está cada una. También valen conectores, skills, rutinas,
+  // apps y procesos: si se ponen aquí, mandan sobre `desbloqueado`.
+  pantallas: { tareas: false, calendario: false, buzon: false, decisiones: false },
   // Nombre del prompt que desbloquea cada pestaña (se muestra en la pestaña bloqueada).
   prompts: {
     conectores: "Plataforma · Conectores",

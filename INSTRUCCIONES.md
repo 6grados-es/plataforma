@@ -2,10 +2,28 @@
 
 La carpeta «Plataforma» es una web de una sola página: `index.html` (el diseño, no se toca), `datos.js` (los datos) y un puente local, `servidor.mjs`, que deja cambiar cosas desde la propia web. Se abre con doble clic en «Abrir plataforma» (Mac: `Abrir plataforma.command`; Windows: `Abrir plataforma.bat`), que arranca el puente y la abre en http://localhost:4700. Con doble clic en `index.html` solo se puede mirar.
 
-Pestañas: **Conectores** (nivel 1), **Skills** y **Rutinas** (nivel 2, las dos con el mismo prompt: `desbloqueado.skills` abre también Rutinas salvo que `desbloqueado.rutinas` diga otra cosa) y **Apps** (nivel 4); **Mis procesos** solo si hay `procesos`. Cada una nace **bloqueada** y se desbloquea cuando se pega su prompt.
+Pestañas, y cómo se enciende cada una:
+
+| Pestaña | De fábrica | Qué necesita para usarse |
+|---|---|---|
+| **Conectores**, **Skills**, **Rutinas** y **Apps** | con candado | su prompt: rellena la lista y pone su `desbloqueado` en `true` (`desbloqueado.skills` abre también Rutinas salvo que `desbloqueado.rutinas` diga otra cosa) |
+| **Mis procesos** | no sale | tener `procesos` (skill `alta-proceso`) |
+| **Tareas** | no sale | nada: se guardan en este ordenador (o en su Supabase) |
+| **Calendario** | no sale | conectar su Google Calendar |
+| **Buzón** | no sale | conectar su WhatsApp (en Mac) y su Gmail |
+| **Decisiones** | no sale | una rutina que deje decisiones |
+| **Inicio** | sale sola | que esté encendida Tareas o Calendario |
+
+**Todo se enciende y se apaga en un solo sitio**, `pantallas` de `datos.js`: `true` (sale), `"bloqueada"` (con candado) o `false` (no existe y no hace nada por detrás). Hazlo siempre con la orden, desde esta carpeta; la web lo recoge sola en unos segundos:
+```
+node servidor.mjs pantallas                       cómo está cada una
+node servidor.mjs pantallas tareas calendario on  enciende las dos
+node servidor.mjs pantallas buzon off             la apaga
+```
+Enciende solo las que la persona pida. Inicio, Tareas, Calendario, Buzón y Decisiones leen de este ordenador: no salen en una copia publicada en internet.
 
 ## Reglas para Claude
-1. Solo se edita `datos.js`. `index.html` y `servidor.mjs` no se tocan, salvo que la persona pida cambiar el diseño.
+1. Solo se edita `datos.js`. `index.html` y los `.mjs` no se tocan, salvo que la persona pida cambiar el diseño.
 2. Cada prompt rellena **solo su pestaña**: sustituye esa lista, pone su `desbloqueado.<pestaña>` en `true`, rellena `actualizado` (dd-mm-aaaa) y no toca las demás.
 3. Los datos salen de lo que la persona **de verdad tiene**. Si dudas, pregúntale o déjalo fuera. Nada inventado.
 4. Nunca escribas contraseñas, claves, tokens ni códigos.
@@ -38,6 +56,7 @@ window.PLATAFORMA = {
   cliente: "Nombre", actualizado: "22-11-2026", web: "https://…vercel.app" /* si está publicada */,
   desbloqueado: { conectores: false, skills: false, apps: false },
   prompts: { conectores: "…", skills: "…", apps: "…" },
+  pantallas: { tareas: false, calendario: false, buzon: false, decisiones: false },   // ver «Pestañas», arriba
   areas: { "Clientes": "🤝", "Correo": "✉️" },
   conectores: [ { servicio, logo, imagen, icono, para, cuentas: [ { cuenta, alias, tipo, estado, donde } ] } ],
   skills:     [ { nombre, titulo, area, icono, logo, para, palabras, barra, activada, programada, estado, llama_a, ruta, despues: { skill, texto, pendiente } } ],
@@ -52,7 +71,7 @@ window.PLATAFORMA = {
 - **Una tarjeta por servicio, con sus cuentas dentro.** Dos Gmail = un `servicio: "Gmail"` con dos `cuentas`. `cuenta`: cómo la reconoce la persona («Personal», «Trabajo · hola@»), sin escribir el correo entero.
 - `tipo`: **Conector** (oficial) · **Login** · **Token** · **Navegador** · **API**. `estado`: `ok` (probado con una llamada real), `falla` o `pendiente`.
 - `donde`: en qué sitio vive esa cuenta, y por tanto si funciona con el ordenador apagado. Uno o varios de: `"ordenador"` (clave, sesión, programa o servidor MCP de este ordenador: solo con él encendido) · `"claude"` (conector de la cuenta de claude.ai: funciona también en Claude del móvil y de la web, con el ordenador apagado) · `"nube"` (la usa sola una web o un servidor suyo, p. ej. una clave guardada en Vercel: siempre). Si falta, un `tipo: "Conector"` cuenta como `claude` y lo demás como `ordenador`. Compruébalo, no lo supongas: `claude mcp list` separa los de la cuenta («claude.ai …») de los del ordenador; `nube` solo si has visto la clave (su nombre, nunca su valor) en las variables de una web publicada.
-- **Aquí sale TODA conexión, de cualquier tipo.** No solo los conectores de la app de Claude: también cada servicio al que Claude entra con una clave o un token (una API como Groq, Holded o Eventbrite), por login, por el navegador o con un script. Antes de dar la pestaña por hecha, busca también las claves (ficheros `claves.env`, `~/.config/…`, variables de entorno), las sesiones guardadas y los scripts que llaman a un servicio; si hay uno que no está en la lista, añádelo. Si no lo has podido probar con una llamada real, va con `estado: "pendiente"`, pero va. Y al conectar algo nuevo, lo añades en ese momento (regla 7). Pedro (22-nov): «siempre debe aparecer… cualquier conexión de cualquier tipo».
+- **Aquí sale TODA conexión, de cualquier tipo.** No solo los conectores de la app de Claude: también cada servicio al que Claude entra con una clave o un token (una API como Groq, Holded o Eventbrite), por login, por el navegador o con un script. Antes de dar la pestaña por hecha, busca también las claves (ficheros `claves.env`, `~/.config/…`, variables de entorno), las sesiones guardadas y los scripts que llaman a un servicio; si hay uno que no está en la lista, añádelo. Si no lo has podido probar con una llamada real, va con `estado: "pendiente"`, pero va. Y al conectar algo nuevo, lo añades en ese momento (regla 7).
 - Logo: si el servicio no está en simple-icons ni en la lista `COLOR` de `index.html`, usa `icono` (emoji); no dejes la tarjeta sin imagen.
 
 ### Skills y Rutinas
@@ -81,6 +100,39 @@ window.PLATAFORMA = {
 - **El paquete `procesos/` (estado en Supabase)**: `procesos.schema.json` es el formato de los procesos (lo de arriba, sin `ejecuciones`); `mis-procesos.json`, los procesos de la persona en ese formato (la copia que se guarda); `estado.sql`, la tabla `procesos_casos` de su Supabase (una fila por caso con `pasos` y `vence` por id de paso); `procesos.mjs`, la herramienta: `validar`, `instalar <json>` (pone los procesos en `datos.js`), `importar` (una vez, con la tabla creada: sube los casos que hubiera y pone `procesos_estado: "supabase"`), `caso <proceso> <referencia> --listo <paso>` (lo que llama cada skill al acabar: si el paso lleva `lo_revisa`, queda «por revisar»; si no, hecho), `… --hecho <paso>` (cuando la persona da el visto bueno o lo hace la app) y `ver`. Con `procesos_estado: "supabase"`, el estado vive en Supabase: la plataforma lo trae cada minuto (las claves, en `supabase.env` de la carpeta de configuración, como la pestaña Tareas), marca esos procesos con `sincronizado: true` y su tabla solo enseña (sin «Añadir» ni casillas que pulsar). Nunca se escriben a mano sus `ejecuciones` en `datos.js`: se pisan al minuto.
 - `comentarios_procesos`: lo que la persona apunta sobre un cliente o una reunión desde «Qué toca ahora» (el botón del bocadillo de cada fila): `[ { id, clave: "<id del proceso>|<nombre>", nombre, proceso, paso, texto, fecha } ]`. «Copiar a IA» los copia todos en un texto y «Limpiar» los borra todos (con Deshacer); cuando Claude los aplica, borra de aquí los resueltos. Lo que pone al día los procesos no los toca.
 
+### Tareas
+- Enciéndela con `node servidor.mjs pantallas tareas on`. Enseña «Hoy» (con lo atrasado) y «Próximos 7 días»; la persona apunta, marca, cambia de día y quita desde la web.
+- Dónde se guardan: en `tareas.json`, en `~/.config/plataforma/`, sin montar nada. Si las quiere en su Supabase (para verlas también desde otro sitio): lanza `procesos/tareas.sql` en su proyecto, con las claves en `~/.config/plataforma/supabase.env` (`SUPABASE_URL` y `SUPABASE_CLAVE`, las mismas de «Mis procesos»), y pon `"tareas_en": "supabase"` en `ajustes.json`. Las que ya hubiera en este ordenador no se pasan solas: pásalas tú antes.
+- Cuando la persona te diga «apúntame…», «qué tengo hoy» o «ya he hecho…»: `node tareas.mjs anadir "Llamar a la gestoría" 2026-01-15` · `node tareas.mjs ver` · `node tareas.mjs hecha <id>`. Nunca escribas a mano en `tareas.json`.
+
+### Conectar Google (Calendario y Buzón)
+Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su navegador y déjale a ella iniciar sesión y aceptar:
+1. En https://console.cloud.google.com, un proyecto suyo. En «APIs y servicios», activa **Google Calendar API** (Calendario) y **Gmail API** (Buzón).
+2. Pantalla de consentimiento: tipo «Externo», con su correo. **Publícala** («En producción»): si se queda «En pruebas», Google corta el permiso a los 7 días. No hace falta pasar la verificación para uso propio; al entrar, Google avisa de que la app no está verificada: es la suya, «Configuración avanzada» → «Ir a…».
+3. Credenciales → «ID de cliente de OAuth» → **Aplicación web**, con estas dos direcciones de redirección: `http://localhost:4700/api/calendario/vuelta` y `http://localhost:4701/vuelta`.
+4. «Descargar JSON» y guarda ese archivo, tal cual, como `~/.config/plataforma/google-calendario.json`, solo para su usuario (`chmod 600`). No lo abras en el chat, no lo pegues y no lo dejes en esta carpeta ni en Descargas.
+
+### Calendario
+- `node servidor.mjs pantallas calendario on`, y en la pestaña, «Conectar» (lo pulsa la persona). Se ven los calendarios que tiene a la vista en Google; en «Calendarios» elige cuáles.
+- Lo que crea va a su calendario principal. Mover, alargar, renombrar y borrar cambia Google de verdad, y a los invitados no se les manda ningún aviso.
+- El permiso se guarda en `~/.config/plataforma/calendario/`. «Desconectar», en el mismo desplegable, lo borra.
+
+### Buzón
+- Los WhatsApp y correos que esperan respuesta **llegan solos** y sin gastar créditos. **No se contesta nada solo**: ni la plataforma ni tú. La persona escribe y pulsa.
+- Enciéndelo con `node servidor.mjs pantallas buzon on`. De dónde llegan lo dice `~/.6grados/buzon/entrante.json`; sin ese archivo no se mira nada:
+  ```json
+  { "whatsapp": true, "dias": 7, "correo": [ { "cuenta": "personal", "permiso": "~/.6grados/buzon/gmail-personal.json" } ] }
+  ```
+- **WhatsApp** (solo Mac): `"whatsapp": true` lee la app de WhatsApp de este Mac, sin tocarla. Hace falta tener la app instalada y abierta (cerrada no entra nada, y el Buzón lo dice) y que quien arranca la plataforma pueda leer sus archivos: si el Buzón dice que no tiene permiso, la persona lo da en Ajustes del Sistema → Privacidad y seguridad → «Acceso total al disco». En Windows, de momento, solo correo.
+- **Gmail**: con el cliente de «Conectar Google», `node permiso-gmail.mjs personal` abre Google, la persona da permiso y queda apuntado en `entrante.json`. Es de **solo lectura**. Para otra cuenta, la misma orden con otro nombre (`trabajo`). Entra lo de la bandeja de entrada de los últimos `dias`; no entran Promociones, Social ni Foros.
+- **Contestar**: sin configurar nada más, se abre su WhatsApp o su Gmail con el texto puesto y envía ella. Para que el botón «Enviar» mande desde aquí hace falta su propio conector (ver la cabecera de `buzon.mjs`); no lo montes si no lo pide.
+- **Respuestas propuestas** (opcional): si quiere que tú le propongas la respuesta, una rutina suya escribe `~/.6grados/buzon/bandeja.json` (el formato, en la cabecera de `buzon.mjs`). Solo propone; nunca envía.
+- Los mensajes se quedan en `~/.6grados/buzon/`. No los copies a `datos.js`, a la carpeta de la plataforma ni a ningún otro sitio.
+
+### Decisiones
+- Lo que una rutina deja para que la persona decida, con opciones para marcar. `node servidor.mjs pantallas decisiones on`, y las rutinas las añaden con `node decisiones.mjs anadir --rutina <id de la rutina> <fichero.json>` (el formato y las demás órdenes, en la cabecera de `decisiones.mjs`).
+- Un chat no deja decisiones aquí: pregunta en el propio chat. Cuando la persona te pegue sus decisiones, ejecútalas y ciérralas con `node decisiones.mjs tomada <id> "qué se hizo"`.
+
 ### Apps
 - `tipo`: web, app de escritorio, móvil… o `artefacto` (salen aparte, en el filtro «Artefactos», en lista).
 - **Logo de cada app, nunca emoji**: si la app es de una marca, `logo` (simple-icons, como en conectores); si tiene su propio icono de verdad, `imagen` (https; comprueba que no es el icono por defecto de Vercel); si no, `figura`, un icono plano de esta lista: panel, bandeja, calendario, llave, personas, casa, birrete, libro, taza, diapositivas, megafono, tarjeta, movil, robot, euro, mapa, documento, grafico, globo, chat, diana, carpeta, app.
@@ -94,8 +146,3 @@ window.PLATAFORMA = {
 - Después añade esta regla al `CLAUDE.md` de la persona (el de su carpeta de trabajo o `~/.claude/CLAUDE.md`), con la ruta de verdad:
   > **Rayo de la plataforma (solo el chat Capturador):** al empezar y con cada mensaje que recibas, ejecuta `node "<ruta>/rayo-capturador.mjs" recoger`. Si trae encargos (líneas «RAYO …»), hazlos lo primero, sin preguntar salvo que falte un dato, y al acabar ejecuta la orden «Al acabar» que trae cada uno. Si dice que el rayo no está armado, ármalo en segundo plano (Bash con `run_in_background`) con `node "<ruta>/rayo-capturador.mjs" escuchar`; cuando esa orden termine con un encargo, vuelve a armarla y haz el encargo. Nada sale a nadie de fuera: lo que vaya a un cliente queda en borrador.
 - Comprobar: `node rayo-capturador.mjs ver` (los últimos encargos y si el Capturador está escuchando).
-
-### Cerebro (apagada; no se le pone al cliente)
-- Viene apagada y así se queda en los clientes: todavía no se les instala. Solo sale si en `~/.config/plataforma/ajustes.json` pone `{"cerebro": true}`; no lo enciendas tú en el ordenador de un cliente.
-- La pestaña «Cerebro» no se rellena: la lee `cerebro.mjs` del cerebro de este ordenador (la carpeta que contiene a la plataforma, una carpeta «Cerebro» al lado o la de `PLATAFORMA_CEREBRO`). Enseña las fichas, el historial de cada ficha o archivo de texto (sus commits de git, hacia atrás y hacia delante) y busca en fichas, resultados y fuentes. Solo se mira: no escribe nada.
-- Solo sale con el puente local («Abrir plataforma»): el texto del cerebro nunca va a `datos.js`, ni a la web publicada, ni al puente web. No añadas nada del cerebro a `datos.js`.

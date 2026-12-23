@@ -1,10 +1,11 @@
 // servidor.mjs — el puente de la plataforma. Dos cosas en un solo proceso:
 //  1. Puente local: sirve la carpeta en http://localhost:4700 y deja que la web cambie cosas
 //     (encender o apagar una skill de verdad, guardar datos.js, apuntar en cambios.json lo que solo puede hacer Claude).
-//  2. Puente web (usarla desde el móvil): DESACTIVADO el 14-dic-2026 (`PUENTE_WEB_ACTIVO`, abajo). No se conecta a nada, ni
+//  2. Puente web (usarla desde el móvil): DESACTIVADO (`PUENTE_WEB_ACTIVO`, abajo). No se conecta a nada, ni
 //     aunque quede una llave de antes, y no hay forma de encenderlo desde la web ni desde la terminal.
 //
 //   node servidor.mjs                  arranca (o doble clic en «Abrir plataforma»)
+//   node servidor.mjs pantallas        qué pestañas hay; «pantallas tareas on» la enciende y «pantallas tareas off» la apaga
 //   node servidor.mjs desemparejar     borra la llave del puente web, si quedó una de antes
 //   node servidor.mjs arranque         que arranque solo al encender el ordenador y siga siempre en marcha (Mac y Windows)
 //   node servidor.mjs quitar-arranque  lo contrario
@@ -17,7 +18,8 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
-import { inventario as rutinasReales, mirarWindows } from './rutinas-reales.mjs';
+import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
+import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -28,22 +30,45 @@ const PUENTE_WEB = (process.env.PLATAFORMA_PUENTE || 'https://plataforma-puente.
 // La llave y el registro van fuera de la carpeta (la carpeta se publica en Vercel).
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
 const LLAVE = path.join(CONFIG, 'llave');
-// El cerebro de este ordenador (pestaña «Cerebro»): solo se lee y solo se enseña en esta web local, nunca por el puente web.
-// Viene APAGADA: solo se enciende con {"cerebro": true} en ~/.config/plataforma/ajustes.json (o con PLATAFORMA_CEREBRO).
-// A los clientes todavía no se les instala (Pedro, 30-nov), así que sin ese ajuste ni se carga cerebro.mjs.
 const AJUSTES = path.join(CONFIG, 'ajustes.json');
-function cerebroEncendido() {
-  if (process.env.PLATAFORMA_CEREBRO) return true;
-  try { return JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).cerebro === true; } catch { return false; }
+function ajustes() { try { return JSON.parse(fs.readFileSync(AJUSTES, 'utf8')) || {}; } catch { return {}; } }
+// Qué pestañas tiene esta plataforma: se encienden y se apagan en un solo sitio, `pantallas` de datos.js (ver pantallas.mjs).
+let cachePantallas = { v: '', a: '', r: {} };
+function pantallas() {
+  const v = version(), a = JSON.stringify(ajustes());
+  if (cachePantallas.v !== v || cachePantallas.a !== a) { let r = {}; try { r = estadoPantallas(leerDatos(), ajustes()); } catch {} cachePantallas = { v, a, r }; }
+  return cachePantallas.r;
 }
-let cerebro = null;
-async function elCerebro() {
-  if (!cerebroEncendido()) return null;
-  if (!cerebro) {
-    const { buscarRaiz, crearCerebro } = await import('./cerebro.mjs');
-    const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz);
-  }
-  return cerebro;
+const abierta = id => encendida(pantallas(), id);
+// «Buzón»: los WhatsApp y correos por responder. Solo en esta web local, nunca por el puente web. Los mensajes viven fuera de
+// esta carpeta (~/.6grados/buzon/, ver buzon.mjs) y entran solos (entrante.mjs). Nada se contesta solo: se envía con tu clic.
+// El interruptor de Rutinas vale también para la llegada automática: con la rutina «buzon» apagada no se lee nada.
+function rutinaEncendida(id) { try { const r = (leerDatos().rutinas || []).find(x => x.id === id); return !r || r.activa !== false; } catch { return true; } }
+let buzon = null;
+async function elBuzon() {
+  if (!abierta('buzon')) return null;
+  if (!buzon) { const { crearBuzon } = await import('./buzon.mjs'); buzon = crearBuzon(undefined, { encendido: () => abierta('buzon') && rutinaEncendida('buzon') }); buzon.arrancar(); }
+  return buzon;
+}
+// «Tareas»: en un archivo de este ordenador o, si lo dices en ajustes.json, en tu Supabase (tareas.mjs).
+let tareas = null;
+async function lasTareas() {
+  if (!abierta('tareas')) return null;
+  if (!tareas) { const m = await import('./tareas.mjs'); tareas = m.crearTareas({ carpeta: CONFIG, ajustes }); }
+  return tareas;
+}
+// «Calendario»: tu Google Calendar (calendario.mjs). El permiso se guarda en este ordenador, fuera de esta carpeta.
+let calendario = null;
+async function elCalendario() {
+  if (!abierta('calendario')) return null;
+  if (!calendario) { const m = await import('./calendario.mjs'); calendario = m.calendarioDePlataforma({ carpeta: CONFIG, puerto: PUERTO, google: process.env.PLATAFORMA_GOOGLE_PRUEBA }); }
+  return calendario;
+}
+// «Decisiones»: lo que tus rutinas dejan para que decidas (decisiones.mjs).
+let decisiones = null;
+async function lasDecisiones() {
+  if (!abierta('decisiones')) return null;
+  return decisiones || (decisiones = await import('./decisiones.mjs'));
 }
 // El rayo de «Qué toca ahora»: un paso con skill o guion se manda a Claude para que lo haga ya. Viene APAGADO: solo se
 // enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en los clientes, `rayo-capturador.mjs` de esta
@@ -55,6 +80,7 @@ function rayoGuion() {
 }
 function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
 function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60) } : { encendido: false, lista: [] }; }
+// El rayo de la pestaña Skills: de la web solo llega el nombre de la skill; tiene que estar en datos.js y no estar retirada ni por hacer.
 function guardarRayo(r) {
   const nueva = leerRayos().concat([r]).slice(-200);
   fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1)); fs.renameSync(RAYOS + '.tmp', RAYOS);
@@ -65,7 +91,7 @@ function lanzarRayoSkill(nombre, guion) {
   if (!s) throw Object.assign(new Error('no encuentro esa skill'), { status: 404 });
   if (s.estado === 'retirada' || s.estado === 'por-hacer') throw Object.assign(new Error('esa skill no se puede lanzar'), { status: 400 });
   const ahora = Date.now();
-  const vivo = leerRayos().find(r => r.tipo === 'skill' && r.skill === nombre && ['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000);
+  const vivo = leerRayos().find(r => r.tipo === 'skill' && r.skill === nombre && ((['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000) || (r.estado === 'en marcha' && ahora - Date.parse(r.hora || r.creado) < 3 * 3600000)));
   if (vivo) return vivo;
   const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'skill', proceso: null, skill: nombre, script: null,
     nombre: s.titulo || nombre, sub: 'Skills', paso: 'Lanza la skill /' + nombre + ' ahora', estado: 'pendiente', creado: new Date(ahora).toISOString() };
@@ -83,9 +109,9 @@ function lanzarRayo({ proceso, instancia, paso, skill }) {
   if (!e || !z) throw Object.assign(new Error('no encuentro ese paso'), { status: 404 });
   if (!(z.skill || z.script) || z.quien === 'yo') throw Object.assign(new Error('ese paso lo haces tú: márcalo como hecho'), { status: 400 });
   const lista = leerRayos(), ahora = Date.now();
-  const vivo = lista.find(r => r.proceso === proceso && r.instancia === instancia && r.paso_id === paso && ['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000);
+  const vivo = lista.find(r => r.proceso === proceso && r.instancia === instancia && r.paso_id === paso && ((['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000) || (r.estado === 'en marcha' && ahora - Date.parse(r.hora || r.creado) < 3 * 3600000)));
   if (vivo) return vivo;
-  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), proceso, instancia, paso_id: paso, nombre: e.nombre,
+  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), proceso, instancia, ciclo: e.ciclo || null, paso_id: paso, nombre: e.nombre,
     sub: p.nombre + (e.sub ? ' · ' + e.sub : ''), paso: z.texto, skill: z.skill || null, script: z.script || null,
     vence: (e.vence || {})[paso] || null, falta: (e.falta || {})[paso] || null, enlace: e.url || null,
     estado: 'pendiente', creado: new Date(ahora).toISOString() };
@@ -99,9 +125,9 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 // ---------- datos.js ----------
 // datos.js es JavaScript (con comentarios), no JSON: se evalúa aparte, sin acceso a nada.
 let cacheReales = null;
-function leerDatos() {
+function leerDatos(ruta = DATOS) {
   const caja = { window: {} };
-  vm.runInNewContext(fs.readFileSync(DATOS, 'utf8'), caja, { timeout: 1000 });
+  vm.runInNewContext(fs.readFileSync(ruta, 'utf8'), caja, { timeout: 1000 });
   const d = caja.window.PLATAFORMA;
   if (!d || typeof d !== 'object') throw new Error('datos.js no define window.PLATAFORMA');
   return JSON.parse(JSON.stringify(d));
@@ -139,6 +165,9 @@ function moverSkill(ruta, activar) {
   return hasta;
 }
 const corta = r => r.replace(os.homedir(), '~');
+// Las rutinas que este ordenador deja de lanzar él solo cuando las apagas (la lista la escribe su pasada). Esas no quedan «Por aplicar».
+const OBEDECE = process.env.PLATAFORMA_OBEDECE || path.join(os.homedir(), '.6grados', 'rutinas', 'obedece.json');
+const obedecen = () => { try { const l = JSON.parse(fs.readFileSync(OBEDECE, 'utf8')).rutinas; return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch { return []; } };
 
 // ---------- las acciones (las mismas para la web local y para las órdenes que llegan del puente web) ----------
 function hacerSkill(nombre, activada) {
@@ -154,9 +183,10 @@ function hacerRutina(id, activa) {
   const d = leerDatos(); const r = (d.rutinas || []).find(x => x.id === id);
   if (!r) { const e = new Error('no existe esa rutina'); e.status = 404; throw e; }
   if (r.activa === !!activa) return { version: version() };
-  r.activa = !!activa; r.pendiente = r.pendiente || 'cambiar';
+  const sola = obedecen().includes(r.id);
+  r.activa = !!activa; if (sola) delete r.pendiente; else r.pendiente = r.pendiente || 'cambiar';
   const v = escribirDatos(d);
-  apuntarCambio({ que: activa ? 'activar-tarea' : 'pausar-tarea', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null });
+  if (!sola) apuntarCambio({ que: activa ? 'activar-tarea' : 'pausar-tarea', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null });
   return { version: v };
 }
 function hacerQuitarApp(nombre, url) {
@@ -219,6 +249,46 @@ function webPublicada() {
 const DESACTIVADO = 'El puente web está desactivado: la plataforma se usa en este ordenador.';
 const FALTA_WEB = 'Falta la dirección de tu plataforma publicada (`web` en datos.js).';
 
+// ---------- Decisiones ----------
+async function decisionesApi(req, res, url) {
+  const d = await lasDecisiones();
+  if (!d) return json(res, 404, { error: 'la pestaña Decisiones está apagada' });
+  if (req.method === 'GET' && url.pathname === '/api/decisiones') return json(res, 200, { lista: d.leer() });
+  if (req.method === 'GET' && url.pathname.startsWith('/api/decisiones/img/')) {   // las imágenes del «Ver más»
+    const r = d.rutaImagen(decodeURIComponent(url.pathname.slice('/api/decisiones/img/'.length)));
+    if (!r) return json(res, 404, { error: 'no existe' });
+    const tipo = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml' }[path.extname(r).toLowerCase()];
+    res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', ...(tipo === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}) });
+    return fs.createReadStream(r).pipe(res);
+  }
+  const que = { '/api/decisiones/responder': 'responder', '/api/decisiones/descartar': 'descartar', '/api/decisiones/entregar': 'entregar' }[url.pathname];
+  if (req.method !== 'POST' || !que) return json(res, 404, { error: 'no existe' });
+  if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+  try { return json(res, 200, { ok: true, lista: d[que](await cuerpo(req)) }); }
+  catch (e) { return json(res, 400, { error: e.message }); }
+}
+
+// ¿Está Claude sin sesión en este ordenador? Lo dicen los registros de las rutinas de este ordenador:
+// cuenta si el último «Claude sin sesión» es posterior al último bloque lanzado. Solo con el ajuste "dia".
+let cacheSinClaude = { en: 0, v: null };
+function claudeSinSesion() {
+  if (Date.now() - cacheSinClaude.en < 30000) return cacheSinClaude.v;
+  let v = null;
+  try {
+    const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).dia;
+    if (r) {
+      const t = fs.readFileSync(String(r.pasada_log || '~/Library/Logs/pasada.log').replace(/^~(?=\/)/, os.homedir()), 'utf8');
+      let ult = '';
+      for (const x of t.matchAll(/^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}):\d{2}\]\s+(✗ Claude sin sesión|✓ bloque \S+ lanzado)/gm)) { v = x[3][0] === '✗' ? { dia: x[1], hora: x[2] } : null; ult = x[1] + 'T' + x[2]; }
+      // La sesión también puede caducar con el bloque ya lanzado: lo dice el fallo de la rutina.
+      const f = rutinasFallos(leerDatos()).lista.find(y => y.clave === 'sin-sesion' && y.hora);
+      if (f && String(f.hora).slice(0, 16) >= ult) v = { dia: String(f.hora).slice(0, 10), hora: String(f.hora).slice(11, 16) };
+    }
+  } catch {}
+  cacheSinClaude = { en: Date.now(), v };
+  return v;
+}
+
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   // Solo esta misma web: el Host tiene que ser localhost (frena el «DNS rebinding») y, si no es GET, el origen también.
@@ -230,27 +300,89 @@ const servidor = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
-      let cer = null; try { const c = await elCerebro(); cer = c ? c.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), cerebro: cer, rayo: estadoRayo() });
+      let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
+      return json(res, 200, { puente: true, obedecen: obedecen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion() });
     }
-    if (req.method === 'GET' && url.pathname === '/api/cerebro/crudo') {
-      const c = await elCerebro();
-      if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
-      const f = c.crudo(url.searchParams.get('ruta') || '');
-      res.writeHead(200, { 'Content-Type': f.tipo, 'Content-Length': f.peso, 'Content-Security-Policy': 'sandbox allow-scripts allow-popups',
-        'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-      return fs.createReadStream(f.real).pipe(res);
+    if (url.pathname === '/api/buzon' || url.pathname === '/api/buzon/foto' || url.pathname === '/api/buzon/audio' || url.pathname === '/api/buzon/adjunto' || url.pathname === '/api/buzon/enviar' || url.pathname === '/api/buzon/refrescar' || url.pathname === '/api/buzon/actualizar' || url.pathname === '/api/buzon/contactos' || url.pathname === '/api/buzon/nuevo' || url.pathname === '/api/buzon/llamar') {
+      const b = await elBuzon();
+      if (!b) return json(res, 404, { error: 'la pestaña Buzón está apagada en este ordenador' });
+      if (req.method === 'GET' && url.pathname === '/api/buzon') return json(res, 200, b.leer());
+      if (req.method === 'POST' && url.pathname === '/api/buzon') return json(res, 200, b.cambiar(await cuerpo(req)));
+      // Enviar un WhatsApp de la bandeja: solo con el clic de esta web (mismo origen), solo a esa conversación y solo por Zernio.
+      if (req.method === 'POST' && url.pathname === '/api/buzon/enviar') {
+        if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return json(res, 403, { error: 'origen' });
+        return json(res, 200, b.enviar(await cuerpo(req)));
+      }
+      if (url.pathname === '/api/buzon/llamar') {
+        if (req.method !== 'POST') return json(res, 405, { error: 'método' });
+        if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return json(res, 403, { error: 'origen' });
+        return json(res, 200, await b.llamar(await cuerpo(req)));
+      }
+      // «Nuevo mensaje»: buscar contactos (solo esta web) y mandar un WhatsApp nuevo (solo con el clic de esta web).
+      if (url.pathname === '/api/buzon/contactos' || url.pathname === '/api/buzon/nuevo') {
+        if (req.method === 'GET' && url.pathname === '/api/buzon/contactos') {
+          const sec = req.headers['sec-fetch-site'];
+          if (sec && sec !== 'same-origin' && sec !== 'none') return json(res, 403, { error: 'origen' });
+          return json(res, 200, await b.contactos(url.searchParams.get('q') || ''));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/buzon/nuevo') {
+          if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return json(res, 403, { error: 'origen' });
+          return json(res, 200, b.nuevo(await cuerpo(req)));
+        }
+        return json(res, 405, { error: 'método' });
+      }
+      // «Actualizar este chat»: mira solo esa conversación; solo con el clic de esta web.
+      if (req.method === 'POST' && url.pathname === '/api/buzon/refrescar') {
+        if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return json(res, 403, { error: 'origen' });
+        return json(res, 200, await b.refrescar(await cuerpo(req)));
+      }
+      // «Actualizar ahora»: igual que enviar, solo con el clic de esta web.
+      if (req.method === 'POST' && url.pathname === '/api/buzon/actualizar') {
+        if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return json(res, 403, { error: 'origen' });
+        return json(res, 200, await b.actualizar());
+      }
+      if (req.method === 'GET' && url.pathname !== '/api/buzon/enviar' && url.pathname !== '/api/buzon/refrescar' && url.pathname !== '/api/buzon/actualizar' && url.pathname !== '/api/buzon/llamar') {
+        const clase = url.pathname === '/api/buzon/audio' ? 'audios' : url.pathname === '/api/buzon/adjunto' ? 'adjuntos' : 'fotos';
+        const f = b.archivo(clase, url.searchParams.get('f') || '');
+        const cab = { 'Content-Type': f.tipo, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600', 'Accept-Ranges': 'bytes' };
+        // Los vídeos y audios piden trozos (Range) para poder saltar a un punto; el resto va entero.
+        const rango = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        if (rango && (rango[1] || rango[2])) {
+          let ini = rango[1] ? +rango[1] : Math.max(0, f.peso - +rango[2]), fin = rango[1] && rango[2] ? Math.min(+rango[2], f.peso - 1) : f.peso - 1;
+          if (ini > fin || ini >= f.peso) { res.writeHead(416, { 'Content-Range': 'bytes */' + f.peso }); return res.end(); }
+          res.writeHead(206, Object.assign(cab, { 'Content-Range': `bytes ${ini}-${fin}/${f.peso}`, 'Content-Length': fin - ini + 1 }));
+          return fs.createReadStream(f.real, { start: ini, end: fin }).pipe(res);
+        }
+        if (clase === 'adjuntos' && url.searchParams.get('bajar') === '1') cab['Content-Disposition'] = 'attachment';
+        res.writeHead(200, Object.assign(cab, { 'Content-Length': f.peso }));
+        return fs.createReadStream(f.real).pipe(res);
+      }
+      return json(res, 404, { error: 'no existe' });
     }
-    if (req.method === 'GET' && url.pathname.startsWith('/api/cerebro/')) {
-      const c = await elCerebro();
-      if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
-      return json(res, 200, await c.responder(url));
+    // «Calendario»: conectar tu cuenta, leer los calendarios y los eventos de un día o semana; crear, mover, estirar, renombrar y borrar (sin avisos).
+    if (url.pathname.startsWith('/api/calendario')) {
+      const c = await elCalendario();
+      if (!c) return json(res, 404, { error: 'la pestaña Calendario está apagada en este ordenador' });
+      if (await c.manejar(req, res)) return;
+      return json(res, 404, { error: 'no existe' });
+    }
+    if (url.pathname.startsWith('/api/decisiones')) return await decisionesApi(req, res, url);
+    if (url.pathname === '/api/tareas' || url.pathname.startsWith('/api/tareas/')) {
+      const t = await lasTareas();
+      if (!t) return json(res, 404, { error: 'la pestaña Tareas está apagada en este ordenador' });
+      if (req.method === 'GET' && url.pathname === '/api/tareas') return json(res, 200, await t.leer(url.searchParams.get('fecha') || ''));
+      if (req.method === 'GET' && url.pathname === '/api/tareas/proximos') return json(res, 200, await t.proximos());
+      if (req.method === 'POST' && url.pathname === '/api/tareas/nueva') return json(res, 200, await t.nueva(await cuerpo(req)));
+      if (req.method === 'POST' && url.pathname === '/api/tareas/cambiar') return json(res, 200, await t.cambiar(await cuerpo(req)));
+      return json(res, 404, { error: 'no existe' });
     }
     // Lo que se ejecuta solo de verdad frente a la pestaña Rutinas (rutinas-reales.mjs). La web avisa si no cuadra.
     if (url.pathname === '/api/rutinas-reales') {
       if (!cacheReales || Date.now() - cacheReales.en > 60000) { await mirarWindows(); cacheReales = { en: Date.now(), r: rutinasReales(leerDatos()) }; }
       return json(res, 200, cacheReales.r);
     }
+    // Rutinas que han fallado, con su causa: la web las pinta en rojo en la propia rutina, no como tarea.
+    if (req.method === 'GET' && url.pathname === '/api/rutinas-fallos') return json(res, 200, rutinasFallos(leerDatos()));
     if (url.pathname === '/api/datos') return json(res, 200, { datos: leerDatos(), version: version() });
     if (req.method === 'POST' && url.pathname === '/api/guardar') {
       const { datos, version: suya } = await cuerpo(req);
@@ -301,6 +433,7 @@ const servidor = http.createServer(async (req, res) => {
       spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
       return json(res, 200, { ok: true });
     }
+    if (req.method === 'GET' && url.pathname === '/api/rayo') return json(res, 200, estadoRayo());   // la fila lo mira cada 3 s mientras hay uno vivo
     if (req.method === 'POST' && url.pathname === '/api/rayo') {
       const r = lanzarRayo(await cuerpo(req));
       return json(res, 200, { ok: true, rayo: r, ...estadoRayo() });
@@ -475,6 +608,9 @@ if (orden === 'emparejar') {
     .catch(e => { console.error('  ✘ ' + e.message); process.exit(1); });
 } else if (orden === 'desemparejar') {
   apagarRemoto().then(v => { console.log('  ✔ Puente web apagado y llave borrada: este ordenador ya no envía ni recibe nada por él.' + (v ? '' : '\n    Sin conexión no he podido vaciar lo último que se envió al puente.')); });
+} else if (orden === 'pantallas') {
+  try { console.log(ordenPantallas({ leer: leerDatos, escribir: escribirDatos, ajustes: ajustes(), args: process.argv.slice(3) })); }
+  catch (e) { console.error('  ✘ ' + e.message); process.exit(1); }
 } else if (orden === 'arranque') { arranque(); }
 else if (orden === 'quitar-arranque') { quitarArranque(); }
 else {
@@ -484,6 +620,7 @@ else {
       : 'Puente web apagado: no se conecta con el móvil ni con la web publicada.');
     arrancarRemoto();
     arrancarProcesos();
+    elBuzon().catch(() => {});   // los mensajes entran solos aunque no tengas la web abierta
   });
   servidor.on('error', e => {
     if (e.code === 'EADDRINUSE') { console.log(`Ya estaba abierta en http://localhost:${PUERTO}`); process.exit(0); }
