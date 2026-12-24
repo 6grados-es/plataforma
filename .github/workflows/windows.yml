@@ -29,7 +29,8 @@ jobs:
           Copy-Item *.mjs,*.js,*.html $d; Copy-Item procesos $d -Recurse
           icacls 'C:\pr' /grant ($u+':(OI)(CI)F') /T /Q | Out-Null
           $n=(Get-Command node).Source
-          $p=Start-Process $n 'servidor.mjs arranque' -WorkingDirectory $d -Credential (New-Object PSCredential($u,$c)) -LoadUserProfile -PassThru -Wait -RedirectStandardOutput C:\pr\sale.txt -RedirectStandardError C:\pr\error.txt
+          $p=Start-Process $n 'servidor.mjs arranque' -WorkingDirectory $d -Credential (New-Object PSCredential($u,$c)) -LoadUserProfile -PassThru -RedirectStandardOutput C:\pr\sale.txt -RedirectStandardError C:\pr\error.txt
+          if (-not $p.WaitForExit(120000)) { 'no acaba' }   # -Wait esperaría también a la web, que no se cierra
           Get-Content C:\pr\sale.txt,C:\pr\error.txt -Encoding UTF8
           $t=Get-ScheduledTask 'Plataforma 6 Grados'; $t.Principal.UserId; $t.Principal.RunLevel
           if (-not (Select-String -Path C:\pr\sale.txt -Pattern 'En marcha' -Quiet)) { exit 1 }
