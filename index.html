@@ -558,7 +558,14 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .sg-fecha svg { width: 13px; height: 13px; }
 .sg-fecha.vencida { color: var(--tinta); font-weight: 600; }
 .sg-fecha.vencida::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--marca); }
-@media (max-width: 560px) { .sg-fila { grid-template-columns: auto minmax(0, 1fr) auto; } .sg-fila .sg-estado, .sg-fila .sg-fecha { grid-column: 2; justify-self: start; } }
+@media (max-width: 560px) {
+  .sg-fila { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-auto-flow: row; row-gap: 2px; }
+  .sg-fila .tr-nombre { grid-area: 1 / 2 / 2 / 4; }
+  .sg-fila .tr-icono { grid-area: 1 / 4; }
+  .sg-fila .sg-estado { grid-area: 2 / 2; }
+  .sg-fila .sg-fecha { grid-area: 2 / 3; justify-self: start; }
+  .sg-fila .tr-nombre + .sg-fecha { grid-area: 2 / 2 / 3 / 4; padding-left: 0; }
+}
 .tr-vacia { padding: 16px; color: var(--tinta-3); font-size: 14px; }
 @media (hover: hover) { .tr-fila .tr-quitar { opacity: 0; } .tr-fila:hover .tr-quitar, .tr-fila .tr-quitar:focus-visible { opacity: 1; } }
 /* La página de una tarea, en una ventana encima */
@@ -2995,7 +3002,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (x.tipo === 'pulso') {
       var mal = x.pasos.filter(function (p) { return p.ok === false; }).length + (x.tareas || []).filter(function (t) { return t.estado === 'fallo'; }).length;
       var dur = x.fin ? minutos(x.fin) - minutos(x.hora) : null;
-      return x.pasos.length + ' pasos' + (mal ? ' · ' + mal + (mal > 1 ? ' fallos' : ' fallo') : ' · todo bien') + (dur !== null ? ' · ' + (dur < 1 ? 'menos de 1 min' : dur + ' min') : ' · en marcha');
+      return x.pasos.length + (x.pasos.length === 1 ? ' paso' : ' pasos') + (mal ? ' · ' + mal + (mal > 1 ? ' fallos' : ' fallo') : ' · todo bien') + (dur !== null ? ' · ' + (dur < 1 ? 'menos de 1 min' : dur + ' min') : ' · en marcha');
     }
     if (x.tipo === 'bloque') return x.enMarcha ? 'En marcha' : x.tareas.length + (x.tareas.length === 1 ? ' tarea' : ' tareas') + (x.fin ? ' · hasta las ' + x.fin : '');
     if (x.tipo === 'aviso') return x.fallos.length ? 'Falló: ' + x.fallos[0] : x.avisadas.length ? 'Avisado en el Mac y en el móvil' : x.reunion && x.reunion.antes === 15 ? 'Cuadra las horas del día antes de la daily' : 'Sin nada que avisar';
