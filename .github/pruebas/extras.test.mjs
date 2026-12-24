@@ -69,3 +69,15 @@ test('tabla y decisiones propias: el guion solo cambia las filas, y se usa tu m�
     assert.deepEqual((await m.pide('/api/decisiones/responder', { id: 'mia', elegidas: ['a'] })).j.lista[0].elegidas, ['a']);
     const x = await m.pide('/api/decisiones/descartar', { id: 'mia' }); assert.equal(x.s, 200); assert.equal(x.j.lista[0].estado, 'descartada', 'aunque falle lo que va por detrás');
   } finally { await m.parar(); } });
+
+test('icono: el de ajustes.json, y sin él o si falta un archivo, el de la web', async () => {
+  const m = montar({ puerto: 4786, datos: EJEMPLO, pantallas: ON, buzon: false }); try { await m.arrancar();
+    const web = async () => (await (await fetch('http://localhost:4786/')).text()), suyo = fs.readFileSync(path.join(m.dir, 'index.html'), 'utf8');
+    assert.equal(await web(), suyo);
+    const aj = path.join(m.conf, 'ajustes.json'), antes = fs.existsSync(aj) ? JSON.parse(fs.readFileSync(aj, 'utf8')) : {}, dir = path.join(m.casa, 'icono'); fs.mkdirSync(dir);
+    fs.writeFileSync(aj, JSON.stringify({ ...antes, icono: dir })); assert.equal(await web(), suyo, 'sin archivos, el de la web');
+    for (const f of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) fs.writeFileSync(path.join(dir, f), 'mi ' + f);
+    const h = await web(), sin = t => t.replace(/<!--6g-icono-->[\s\S]*?<!--\/6g-icono-->/, '');
+    assert.deepEqual([...h.matchAll(/<link rel="[a-z-]*icon"[^>]*base64,([^"]+)"/g)].map(x => Buffer.from(x[1], 'base64').toString()), ['mi favicon.svg', 'mi favicon-32.png', 'mi apple-touch-icon.png']);
+    assert.equal(sin(h), sin(suyo), 'lo demás no cambia');
+  } finally { await m.parar(); } });

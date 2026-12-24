@@ -34,6 +34,16 @@ const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config
 const LLAVE = path.join(CONFIG, 'llave');
 const AJUSTES = path.join(CONFIG, 'ajustes.json');
 function ajustes() { try { return JSON.parse(fs.readFileSync(AJUSTES, 'utf8')) || {}; } catch { return {}; } }
+// El icono de la pestaña del navegador: el de la web, o el de la carpeta `icono` de ajustes.json. Va fuera del código para que
+// poner la plataforma al día no lo cambie. Se incrusta: si cambia el dibujo cambia su dirección, y el navegador no enseña el viejo.
+const ICONOS = [['favicon.svg', 'rel="icon" type="image/svg+xml"', 'image/svg+xml'], ['favicon-32.png', 'rel="icon" type="image/png" sizes="32x32"', 'image/png'], ['apple-touch-icon.png', 'rel="apple-touch-icon"', 'image/png']];
+function conIcono(html) {
+  const dir = ajustes().icono; if (!dir) return html;
+  try {
+    const suyo = ICONOS.map(([f, atr, tipo]) => `<link ${atr} href="data:${tipo};base64,${fs.readFileSync(path.join(String(dir).replace(/^~(?=[/\\]|$)/, os.homedir()), f)).toString('base64')}">`).join('');
+    return html.replace(/<!--6g-icono-->[\s\S]*?<!--\/6g-icono-->/, () => '<!--6g-icono-->' + suyo + '<!--/6g-icono-->');
+  } catch (e) { console.error('No se puede leer el icono de ajustes.json: ' + e.message); return html; }
+}
 // «Cerebro»: las fichas de la carpeta cerebro de este ordenador. Solo se lee, y solo se enseña en esta web local.
 let cerebro = null;
 async function elCerebro() {
@@ -568,6 +578,7 @@ const servidor = http.createServer(async (req, res) => {
     const ruta = path.join(DIR, f);
     if (!ruta.startsWith(DIR) || !fs.existsSync(ruta) || fs.statSync(ruta).isDirectory()) { res.writeHead(404); return res.end('No existe'); }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(ruta)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    if (ruta === path.join(DIR, 'index.html')) return res.end(conIcono(fs.readFileSync(ruta, 'utf8')));
     fs.createReadStream(ruta).pipe(res);
   } catch (e) { json(res, e.status || 500, { error: e.message }); }
 });
