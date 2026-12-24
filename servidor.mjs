@@ -584,9 +584,17 @@ function log(t) { console.log(new Date().toISOString().slice(0, 19).replace('T',
 // ---------- arrancar solo al encender (Mac: LaunchAgent; Windows: tarea programada al iniciar sesión) ----------
 const ETIQUETA = 'es.6grados.plataforma';
 const PLIST = path.join(os.homedir(), 'Library', 'LaunchAgents', ETIQUETA + '.plist');
+// El nombre del servicio es uno por usuario del Mac: una copia de prueba (otro HOME) no puede apagar la de verdad.
+function deOtraCarpeta() {
+  let t = ''; try { t = execFileSync('launchctl', ['print', `gui/${process.getuid()}/${ETIQUETA}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return false; }
+  const p = (/^\s*path = (.+)$/m.exec(t) || [])[1];
+  if (!p || p.trim() === PLIST) return false;
+  console.error('  ✘ Ya hay una plataforma que arranca sola desde otra carpeta de usuario. No la toco.'); process.exitCode = 1; return true;
+}
 function arranque() {
   const node = process.execPath, script = fileURLToPath(import.meta.url);
   if (process.platform === 'darwin') {
+    if (deOtraCarpeta()) return;
     fs.mkdirSync(path.dirname(PLIST), { recursive: true });
     fs.mkdirSync(CONFIG, { recursive: true, mode: 0o700 });
     const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -620,6 +628,7 @@ function arranque() {
 }
 function quitarArranque() {
   if (process.platform === 'darwin') {
+    if (deOtraCarpeta()) return;
     try { execFileSync('launchctl', ['bootout', `gui/${process.getuid()}/${ETIQUETA}`], { stdio: 'ignore' }); } catch {}
     try { fs.unlinkSync(PLIST); } catch {}
   } else if (process.platform === 'win32') { try { execFileSync('schtasks', ['/Delete', '/F', '/TN', 'Plataforma 6 Grados']); } catch {} }
