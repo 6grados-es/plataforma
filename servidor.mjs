@@ -71,7 +71,7 @@ async function elBuzon() {
 let tareas = null;
 async function lasTareas() {
   if (!abierta('tareas')) return null;
-  if (!tareas) { const m = await import('./tareas.mjs'); tareas = m.crearTareas({ carpeta: CONFIG, ajustes }); }
+  if (!tareas) { const n = ajustes().tareas_notion, m = await import(n ? './tareas-notion.mjs' : './tareas.mjs'); tareas = m.crearTareas(n || { carpeta: CONFIG, ajustes }); }
   return tareas;
 }
 // «Calendario»: tu Google Calendar (calendario.mjs). El permiso se guarda en este ordenador, fuera de esta carpeta.
@@ -338,7 +338,7 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion });
     }
     if (req.method === 'GET' && url.pathname === '/api/dia') {
       const dia = await elDia();
@@ -429,6 +429,12 @@ const servidor = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/api/tareas/proximos') return json(res, 200, await t.proximos());
       if (req.method === 'POST' && url.pathname === '/api/tareas/nueva') return json(res, 200, await t.nueva(await cuerpo(req)));
       if (req.method === 'POST' && url.pathname === '/api/tareas/cambiar') return json(res, 200, await t.cambiar(await cuerpo(req)));
+      if (t.pagina) {   // lo que solo hay cuando las tareas viven en Notion
+        if (req.method === 'GET' && url.pathname === '/api/tareas/seguimiento') return json(res, 200, await t.seguimiento());
+        if (req.method === 'GET' && url.pathname === '/api/tareas/pagina') return json(res, 200, await t.pagina(url.searchParams.get('id') || ''));
+        if (req.method === 'POST' && url.pathname === '/api/tareas/bloque') return json(res, 200, await t.bloque(await cuerpo(req)));
+        if (req.method === 'POST' && url.pathname === '/api/tareas/anadir') return json(res, 200, await t.anadir(await cuerpo(req)));
+      }
       return json(res, 404, { error: 'no existe' });
     }
     // Lo que se ejecuta solo de verdad frente a la pestaña Rutinas (rutinas-reales.mjs). La web avisa si no cuadra.

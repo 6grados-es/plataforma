@@ -1861,7 +1861,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
-    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia;
+    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion;
   }
   function comprobarPuente() {
     if (location.protocol === 'file:') return arrancarRemoto();
@@ -4689,11 +4689,19 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // La casilla = hecha; la ✕ = quitarla. Cada clic se pinta al momento y se guarda por detrás, en fila. Se vuelve a leer cada 5 s
   // mientras se mira la pestaña (y al volver a la ventana), y cada minuto para el numerito del menú.
   var tareasOn = false, decidirOn = false;
-  var tr = { vista: (location.hash || '').indexOf('tareas/proximos') >= 0 ? 'prox' : 'hoy', datos: null, prox: null, nueva: null, error: '', cargando: {}, en: 0, enProx: 0, escribiendo: 0, editando: null, cola: Promise.resolve(), gen: 0 };
+  var tr = { vista: (location.hash || '').indexOf('tareas/proximos') >= 0 ? 'prox' : (location.hash || '').indexOf('tareas/seguimiento') >= 0 ? 'seg' : 'hoy', datos: null, prox: null, seg: null, nueva: null, error: '', cargando: {}, en: 0, enProx: 0, escribiendo: 0, editando: null, cola: Promise.resolve(), gen: 0 };
   function trLeer(cual) {
     if (tr.cargando[cual] || tr.escribiendo) return;
     tr.cargando[cual] = true;
     var gen = tr.gen;   // si mientras se lee se escribe algo, esta lectura ya no vale
+    if (cual === 'seg') {   // Seguimiento: solo se lee (las tareas son de otros)
+      api('/api/tareas/seguimiento').then(function (j) {
+        tr.cargando.seg = false; tr.errorSeg = '';
+        if (JSON.stringify(tr.seg) === JSON.stringify(j)) return;
+        tr.seg = j; if (actual === 'tareas' && !ocupado()) pintar();
+      }, function (e) { tr.cargando.seg = false; tr.errorSeg = e.message; if (actual === 'tareas' && !ocupado()) pintar(); });
+      return;
+    }
     api(cual === 'prox' ? '/api/tareas/proximos' : '/api/tareas').then(function (j) {
       tr.cargando[cual] = false; tr.error = '';
       if (cual === 'prox') tr.enProx = Date.now(); else tr.en = Date.now();
@@ -4705,7 +4713,10 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }, function (e) { tr.cargando[cual] = false; tr.error = e.message; if (cual === 'prox') tr.enProx = Date.now(); else tr.en = Date.now(); if (actual === 'tareas') pintar(); });
   }
   function trCargar() { trLeer('hoy'); }
-  function trAlDia() { if (!tareasOn) return; trLeer('hoy'); if (tr.vista === 'prox') trLeer('prox'); }
+  function trAlDia() { if (!tareasOn) return; trLeer('hoy'); if (tr.vista === 'prox') trLeer('prox'); if (trVista() === 'seg') trLeer('seg'); }
+  // «Seguimiento» y abrir la tarea por dentro: solo si las tareas viven en Notion (`tareas_notion` en ajustes.json).
+  var trNotion = false;
+  function trVista() { return tr.vista === 'seg' && !trNotion ? 'hoy' : tr.vista; }
   setInterval(function () { if (tareasOn && actual === 'tareas' && !document.hidden && !ocupado()) trAlDia(); }, 5000);
   window.addEventListener('focus', function () { if (actual === 'tareas') trAlDia(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && actual === 'tareas') trAlDia(); });
@@ -4739,7 +4750,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function trQuitar(t) { var d = trDonde(t); if (d) d.lista.splice(d.pos, 1); return d; }
   function trDevolver(t, d) { if (d && d.lista.indexOf(t) < 0) d.lista.splice(Math.min(d.pos, d.lista.length), 0, t); }
   function trMasDias(f, n) { var d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-  function trHoy() { return (tr.datos && tr.datos.hoy) || (tr.prox && tr.prox.hoy) || ''; }
+  function trHoy() { return (tr.datos && tr.datos.hoy) || (tr.prox && tr.prox.hoy) || (tr.seg && tr.seg.hoy) || ''; }
   function trFechaCorta(f) {
     var hoy = trHoy();
     if (!f) return 'Sin fecha';
@@ -4747,7 +4758,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   // «CRM + WhatsApp · 15 min» → nombre «CRM + WhatsApp» y duración «15 min» (solo si el nombre ya la lleva; no se inventa).
   function trDuracion(titulo) {
-    titulo = String(titulo || '').replace(/\s+/g, ' ').trim();
+    titulo = String(titulo || ''); if (trNotion) titulo = titulo.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '');   // el icono de Notion no se repite en el nombre
+    titulo = titulo.replace(/\s+/g, ' ').trim();
     var m = titulo.match(/^(.*?)\s*[·\-–]\s*(\d+(?:[,.]\d+)?\s*(?:min|h))\s*$/i);
     return m && m[1] ? { nombre: m[1], dur: m[2] } : { nombre: titulo, dur: null };
   }
@@ -4802,6 +4814,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         } }, [svg('calendario'), trFechaCorta(t.fecha)]),
         inp
       ]),
+      trNotion ? h('button', { type: 'button', class: 'tr-icono tr-abrir', title: 'Abrir la tarea', 'aria-label': 'Abrir la tarea', onclick: function () { if (/^nueva-/.test(t.id)) return avisar('Se está guardando en Notion: ábrela en un momento'); trVerPagina(t); } }, svg('ojo')) : null,
       h('button', { type: 'button', class: 'tr-icono tr-quitar', title: 'Eliminar', 'aria-label': 'Eliminar', onclick: function () {
         var d = trQuitar(t); pintar();
         trCambiar(t, 'archivar', null, 'Eliminada', function () { trDevolver(t, d); pintar(); trCambiar(t, 'desarchivar'); });
@@ -4831,6 +4844,134 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       h('button', { type: 'button', class: 'btn principal', onclick: trGuardarNueva }, 'Añadir'),
       h('button', { type: 'button', class: 'btn suave', onclick: function () { tr.nueva = null; pintar(); } }, 'Cerrar')]);
   }
+  // La página de la tarea en una ventana encima de la plataforma: se lee de Notion al abrir y
+  // cada 5 s (si no estás escribiendo), las casillas se marcan al momento, el texto liso se edita en su sitio (se guarda al
+  // salir de la línea) y abajo se escribe una línea nueva con la nomenclatura de Notion («[] » casilla, «- » viñeta, «# » título).
+  function trVerPagina(t) {
+    var datos = null, error = '', vivo = true, solo = t.mia === false;   // la de otra persona (Seguimiento): solo se lee
+    var velo = h('div', { class: 'velo' });
+    var cuerpo = h('div', { class: 'tr-pag-cuerpo' }, h('div', { class: 'vacio' }, 'Leyendo la página en Notion…'));
+    var tit = h('textarea', { class: 'tr-pag-tit', rows: '1', 'aria-label': 'Nombre de la tarea', oninput: function () { alto(); },
+      onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } },
+      onblur: function () { if (solo) return; var n = this.value.trim(); if (n && n !== t.titulo) { t.titulo = n; trCambiar(t, 'nombre', n); } else this.value = t.titulo; } });
+    var nueva = h('input', { class: 'tr-pag-nueva', placeholder: 'Escribe y pulsa Intro', title: '«[] » casilla · «- » viñeta · «# » título', 'aria-label': 'Línea nueva',
+      onkeydown: function (e) {
+        if (e.key !== 'Enter' || !this.value.trim()) return;
+        e.preventDefault();
+        var texto = this.value; this.value = '';
+        var m, b = { id: 'nuevo-' + Date.now(), tipo: 'paragraph', texto: [{ t: texto.trim() }], editable: false };
+        if ((m = texto.trim().match(/^\[ ?\]\s+(.*)$/))) { b.tipo = 'to_do'; b.texto = [{ t: m[1] }]; b.marcado = false; }
+        else if ((m = texto.trim().match(/^[-*]\s+(.*)$/))) { b.tipo = 'bulleted_list_item'; b.texto = [{ t: m[1] }]; }
+        else if ((m = texto.trim().match(/^##\s+(.*)$/))) { b.tipo = 'heading_2'; b.texto = [{ t: m[1] }]; }
+        else if ((m = texto.trim().match(/^#\s+(.*)$/))) { b.tipo = 'heading_1'; b.texto = [{ t: m[1] }]; }
+        if (datos) { datos.bloques.push(b); dibujar(); cuerpo.scrollTop = cuerpo.scrollHeight; }
+        api('/api/tareas/anadir', { pagina: t.id, texto: texto }).then(function (r) { b.id = r.id || b.id; b.editable = true; leer(); },
+          function (e) { avisar('No se pudo guardar en Notion: ' + e.message); leer(); });
+      } });
+    tit.value = t.titulo;
+    function alto() { tit.style.height = 'auto'; tit.style.height = tit.scrollHeight + 'px'; }   // el título largo crece hacia abajo, no se corta
+    function cerrar() { vivo = false; clearInterval(reloj); velo.remove(); document.removeEventListener('keydown', tecla); if (actual === 'tareas') pintar(); }
+    function tecla(e) {   // con dos ventanas abiertas (un enlace a otra tarea), Esc cierra solo la de arriba
+      if (e.key !== 'Escape' || [].slice.call(document.querySelectorAll('.velo')).pop() !== velo) return;
+      if (document.activeElement === nueva) nueva.blur(); else cerrar();
+    }
+    velo.onclick = function (e) { if (e.target === velo) cerrar(); };
+    document.addEventListener('keydown', tecla);
+    function guardarTexto(b, el) {
+      var n = el.textContent.replace(/\n+$/, '');
+      var viejo = b.texto.map(function (x) { return x.t; }).join('');
+      if (n === viejo) return;
+      b.texto = [{ t: n }];
+      api('/api/tareas/bloque', { pagina: t.id, id: b.id, accion: 'texto', valor: n }).catch(function (e) { avisar('No se pudo guardar en Notion: ' + e.message); leer(); });
+    }
+    function texto(b) {
+      if (b.editable && !solo && !/^nuevo-/.test(b.id)) {
+        return h('span', { class: 'tr-b-txt', contenteditable: 'plaintext-only', spellcheck: 'true',
+          onkeydown: function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.blur(); } },
+          onblur: function () { guardarTexto(b, this); } }, b.texto.map(function (x) { return x.t; }).join(''));
+      }
+      return h('span', { class: 'tr-b-txt' }, b.texto.map(function (x) {
+        // Un enlace a otra página de Notion se abre aquí mismo, en otra ventana encima; los demás, en el navegador.
+        var nid = x.href && /notion\.so\//.test(x.href) && (x.href.replace(/-/g, '').match(/([0-9a-f]{32})(?:[?#]|$)/i) || [])[1];
+        var at = { href: x.href, target: '_blank', rel: 'noopener' };
+        if (nid) at.onclick = function (e) { e.preventDefault(); trVerPagina({ id: nid, titulo: '' }); };
+        var el = x.href ? h('a', at, x.t) : x.c ? h('code', {}, x.t) : document.createTextNode(x.t);
+        if (x.b && !x.href) el = h('b', {}, el); if (x.i) el = h('i', {}, el); if (x.s) el = h('s', {}, el);
+        return el;
+      }));
+    }
+    function bloqueVista(b, i, lista) {
+      if (b.tipo === 'divider') return h('div', { class: 'tr-b' }, h('hr', {}));
+      if (b.tipo === 'image') return h('div', { class: 'tr-b' }, b.src ? h('img', { src: b.src, alt: '' }) : null);
+      var marca = null;
+      if (b.tipo === 'to_do') marca = h('button', { type: 'button', class: 'tr-check' + (b.marcado ? ' on' : ''), 'aria-label': b.marcado ? 'Desmarcar' : 'Marcar', onclick: function () {
+        if (solo || /^nuevo-/.test(b.id)) return;
+        b.marcado = !b.marcado; dibujar();
+        api('/api/tareas/bloque', { pagina: t.id, id: b.id, accion: 'marcar', valor: b.marcado }).catch(function (e) { avisar('No se pudo guardar en Notion: ' + e.message); leer(); });
+      } }, svg('bien'));
+      else if (b.tipo === 'bulleted_list_item') marca = h('span', { class: 'marca-b' }, '•');
+      else if (b.tipo === 'numbered_list_item') { var n = 1; for (var k = i - 1; k >= 0 && lista[k].tipo === 'numbered_list_item'; k--) n++; marca = h('span', { class: 'marca-b' }, n + '.'); }
+      else if (b.tipo === 'toggle') marca = h('span', { class: 'marca-b' }, '▾');
+      else if (b.tipo === 'child_page') marca = h('span', { class: 'marca-b' }, '▢');
+      return h('div', { class: 'tr-b ' + b.tipo + (b.marcado ? ' hecho' : '') }, [
+        h('div', { class: 'tr-b-fila' }, [marca, texto(b)]),
+        b.hijos && b.hijos.length ? h('div', { class: 'tr-b-hijos' }, b.hijos.map(bloqueVista)) : null
+      ]);
+    }
+    function dibujar() {
+      cuerpo.textContent = '';
+      if (!datos) { cuerpo.appendChild(h('div', { class: 'vacio' }, error ? 'No se pudo leer Notion: ' + error : 'Leyendo la página en Notion…')); return; }
+      if (!datos.bloques.length) { cuerpo.appendChild(h('div', { class: 'vacio' }, 'La página está vacía.')); return; }
+      datos.bloques.forEach(function (b, i, l) { cuerpo.appendChild(bloqueVista(b, i, l)); });
+    }
+    function escribiendo() { var a = document.activeElement; return a && velo.contains(a) && (a.isContentEditable || a === tit); }
+    function leer() {
+      api('/api/tareas/pagina?id=' + encodeURIComponent(t.id)).then(function (j) {
+        if (!vivo || escribiendo()) return;
+        if (datos && JSON.stringify(datos.bloques) === JSON.stringify(j.bloques)) return;
+        var y = cuerpo.scrollTop; datos = j; error = '';
+        if (j.mia === false && !solo) { solo = true; ponerSolo(); }
+        if (j.titulo !== t.titulo && document.activeElement !== tit) { t.titulo = j.titulo; tit.value = j.titulo; alto(); }
+        dibujar(); cuerpo.scrollTop = y;
+      }, function (e) { if (!vivo) return; error = e.message; if (!datos) dibujar(); });
+    }
+    function ponerSolo() { tit.readOnly = solo; if (nueva.parentNode) nueva.parentNode.style.display = solo ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
+    var reloj = setInterval(function () { if (!document.hidden) leer(); }, 5000);
+    velo.appendChild(h('div', { class: 'tr-pag', role: 'dialog', 'aria-modal': 'true', 'aria-label': t.titulo }, [
+      h('div', { class: 'tr-pag-cab' }, [tit, h('button', { type: 'button', class: 'tr-icono', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrar }, svg('cerrar'))]),
+      cuerpo,
+      h('div', { class: 'tr-pag-pie' }, nueva)
+    ]));
+    document.body.appendChild(velo);
+    ponerSolo();
+    alto();
+    leer();
+  }
+  // ---------- Seguimiento: lo que has delegado y tus «Seguimiento a…» ----------
+  // Solo se mira: quién la tiene, si la ha aceptado y para cuándo; el ojo la abre aquí y la flecha, en Notion.
+  function sgFila(t) {
+    var vencida = t.fecha && trHoy() && t.fecha < trHoy();
+    var est = t.estado === 'Devuelta al creador' ? 'Te la ha devuelto' : t.quien && t.aceptada === false ? 'Sin aceptar' : null;
+    return h('div', { class: 'tr-fila sg-fila' }, [
+      h('span', { class: 'sg-quien', title: t.quien }, (t.quien || '?').charAt(0).toUpperCase()),
+      h('button', { type: 'button', class: 'tr-nombre', title: 'Abrir la tarea', onclick: function () { trVerPagina(t); } }, trDuracion(t.titulo).nombre),
+      est ? h('span', { class: 'sg-estado' }, est) : null,
+      h('span', { class: 'sg-fecha' + (vencida ? ' vencida' : '') }, [svg('calendario'), vencida ? 'Vencida · ' + trFechaCorta(t.fecha) : trFechaCorta(t.fecha)]),
+      seguro(t.url) ? h('a', { class: 'tr-icono', href: t.url, target: '_blank', rel: 'noopener', title: 'Abrir en Notion', 'aria-label': 'Abrir en Notion' }, svg('externo')) : null
+    ]);
+  }
+  function vistaSeguimiento() {
+    var j = tr.seg;
+    if (!j) { if (!tr.cargando.seg && !tr.errorSeg) trLeer('seg'); return h('div', { class: 'vacio' }, tr.errorSeg ? 'No se pudo leer Notion: ' + tr.errorSeg : 'Leyendo Notion…'); }
+    if (!j.propias.length && !j.delegadas.length) return h('div', { class: 'vacio' }, 'Nada delegado pendiente.');
+    var porQuien = {}, orden = [];
+    j.delegadas.forEach(function (t) { if (!porQuien[t.quien]) { porQuien[t.quien] = []; orden.push(t.quien); } porQuien[t.quien].push(t); });
+    function sec(titulo, lista) {
+      return h('div', {}, [h('div', { class: 'tr-sec' }, [h('h2', {}, titulo), h('span', { class: 'n' }, String(lista.length))]),
+        h('div', { class: 'tarjeta tr-lista' }, lista.map(sgFila))]);
+    }
+    return h('div', {}, [j.propias.length ? sec('Tus seguimientos', j.propias) : null].concat(orden.map(function (q) { return sec('Tiene ' + q, porQuien[q]); })));
+  }
   function trSeccion(titulo, lista, fecha) {
     return h('div', {}, [
       h('div', { class: 'tr-sec' }, [h('h2', {}, titulo), fecha ? h('span', { class: 'n' }, fecha) : null, h('span', { class: 'n' }, String(lista.length))]),
@@ -4844,15 +4985,16 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var nHoy = tr.datos ? tr.datos.tareas.length : 0;
     var nProx = tr.prox ? tr.prox.dias.reduce(function (s, d) { return s + d.tareas.length; }, 0) : 0;
     function boton(id, texto, n) {
-      return h('button', { class: tr.vista === id ? 'on' : '', 'aria-pressed': tr.vista === id ? 'true' : 'false', onclick: function () {
-        tr.vista = id; try { history.replaceState(null, '', location.pathname + '#tareas' + (id === 'prox' ? '/proximos' : '')); } catch (e) {}
-        if (id === 'prox') trLeer(id); pintar();
+      return h('button', { class: trVista() === id ? 'on' : '', 'aria-pressed': trVista() === id ? 'true' : 'false', onclick: function () {
+        tr.vista = id; try { history.replaceState(null, '', location.pathname + '#tareas' + (id === 'prox' ? '/proximos' : id === 'seg' ? '/seguimiento' : '')); } catch (e) {}
+        if (id === 'seg') tr.errorSeg = ''; if (id !== 'hoy') trLeer(id); pintar();
       } }, texto + (n ? ' · ' + n : ''));
     }
-    var selector = h('div', {}, [h('div', { class: 'dc-vistas tr-cab' }, [
-      h('div', { class: 'segmento' }, [boton('hoy', 'Hoy', nHoy), boton('prox', 'Próximos 7 días', nProx)]),
-      h('button', { type: 'button', class: 'btn principal', 'aria-expanded': tr.nueva ? 'true' : 'false', onclick: function () { if (!tr.nueva) { tr.nueva = { titulo: '', fecha: prox && trHoy() ? trMasDias(trHoy(), 1) : '' }; pintar(); } trFocoNueva(); } }, [svg('mas'), 'Nueva tarea'])
-    ]), trCajaNueva()]);
+    var seg = trVista() === 'seg', selector = h('div', {}, [h('div', { class: 'dc-vistas tr-cab' }, [
+      h('div', { class: 'segmento' }, [boton('hoy', 'Hoy', nHoy), boton('prox', 'Próximos 7 días', nProx), trNotion ? boton('seg', 'Seguimiento', tr.seg ? tr.seg.propias.length + tr.seg.delegadas.length : 0) : null]),
+      seg ? null : h('button', { type: 'button', class: 'btn principal', 'aria-expanded': tr.nueva ? 'true' : 'false', onclick: function () { if (!tr.nueva) { tr.nueva = { titulo: '', fecha: prox && trHoy() ? trMasDias(trHoy(), 1) : '' }; pintar(); } trFocoNueva(); } }, [svg('mas'), 'Nueva tarea'])
+    ]), seg ? null : trCajaNueva()]);
+    if (seg) return h('div', {}, [selector, vistaSeguimiento()]);
     var j = prox ? tr.prox : tr.datos;
     if (!j) return h('div', {}, [selector, h('div', { class: 'vacio' }, tr.error ? 'No se pudieron leer: ' + tr.error : 'Leyendo tus tareas…')]);
     if (!prox) {
@@ -6120,6 +6262,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function pintarLeer(p) {
     var viejo = document.querySelector('.leer-panel'); if (viejo) viejo.remove();
     var lineas = LEE[p.id] || [];
+    if (p.id === 'tareas' && trNotion) lineas = lineas.concat('«Seguimiento»: lo que has delegado, quién lo tiene y para cuándo.', 'El ojo abre la tarea por dentro, sin salir de aquí.');
     if (p.id === 'rutinas' && diaOn) lineas = ['«Hoy»: lo que ha corrido hoy y lo que falta, con su hora. Con las flechas, los días de antes.'].concat(lineas);
     document.body.appendChild(h('aside', { class: 'leer-panel', role: 'dialog', 'aria-label': 'Cómo se lee' }, [
       h('div', { class: 'leer-cab' }, [h('p', { class: 'ceja' }, 'Cómo se lee'), h('button', { type: 'button', class: 'tr-icono', 'aria-label': 'Cerrar', onclick: function () { leer.abierto = false; pintar(); } }, svg('cerrar'))]),
