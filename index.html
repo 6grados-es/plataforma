@@ -157,19 +157,25 @@ h1::after { content: ''; display: inline-block; width: 9px; height: 9px; border-
 .fila-con.falla { box-shadow: inset 3px 0 0 var(--mal); }
 .nom-con b { display: block; font-weight: 500; font-size: 15px; line-height: 1.3; } .nom-con small { display: block; color: var(--tinta-3); font-size: 12.5px; line-height: 1.35; }
 .cuentas-con { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cuenta-con { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto 84px 28px; gap: 10px; align-items: center; min-height: 30px; }
+.cuentas-con { container-type: inline-size; }
+.cuenta-con { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto 106px auto 28px; gap: 10px; align-items: center; min-height: 30px; }
 .cuenta-con > b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cuenta-con small { display: flex; gap: 10px; font-size: 12px; color: var(--tinta-3); } .cuenta-con .mal-con { color: var(--tinta); font-weight: 500; }
 .cuenta-con .vive { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .cuenta-con .vive svg { width: 13px; height: 13px; }
 .cuenta-con .etq { justify-self: start; }
+.recon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: none; color: var(--tinta-3); font-size: 12px; white-space: nowrap; justify-self: end; } .recon:hover { background: var(--gris); color: var(--tinta); }
+.recon svg { width: 15px; height: 15px; flex: none; } .recon span { display: none; } .recon.pide { border: 1px solid var(--linea-fuerte); color: var(--tinta); }
+@container (max-width: 500px) {   /* con poco sitio, el tipo y el lugar se quedan en su dibujo: lo que no se pierde es el nombre de la cuenta */
+  .cuenta-con { grid-template-columns: 9px minmax(0, 1fr) auto 28px 28px 28px; }
+  .cuenta-con small .vive { font-size: 0; gap: 0; } .cuenta-con small .vive svg { width: 15px; height: 15px; }
+  .cuenta-con > .etq { border: 0; padding: 0; justify-self: center; color: var(--tinta-3); } .cuenta-con > .etq span { display: none; } .cuenta-con > .etq svg { width: 15px; height: 15px; }
+}
+@container (min-width: 620px) { .recon.pide { width: auto; padding: 0 12px 0 10px; } .recon.pide span { display: inline; } .lista-con:has(.pide) .cuenta-con { grid-template-columns: 9px minmax(0, 1fr) auto 106px 122px 28px; } }
 .cuenta-con .mas { width: 28px; height: 28px; } .cuenta-con .mas svg { width: 15px; height: 15px; }
 .cuenta-con input.renombrar { min-width: 0; width: 100%; }
 @media (max-width: 860px) {
   .fila-con { grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; padding: 12px 14px; }
   .cuentas-con { grid-column: 1 / 3; }
-  .cuenta-con { grid-template-columns: 9px minmax(0, 1fr) auto 28px; }
-  .cuenta-con small .vive { font-size: 0; gap: 0; } .cuenta-con small .vive svg { width: 15px; height: 15px; }
-  .cuenta-con > .etq, .cuenta-con > span:empty { display: none; }
   .fila-posp { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; } .fila-posp > .btn { grid-column: 2; grid-row: 1; }
 }
 .servicio { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -330,7 +336,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .vacio { color: var(--tinta-3); border: 1px dashed var(--linea-fuerte); border-radius: var(--radio); padding: 30px; text-align: center; }
 
 /* ---------- diálogo y aviso ---------- */
-.velo { position: fixed; inset: 0; background: rgba(0,0,0,.38); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.velo { position: fixed; inset: 0; background: rgba(0,0,0,.38); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; z-index: 50; padding: 16px; }
 .dialogo { background: var(--tarjeta); border: 1px solid var(--linea-fuerte); border-radius: 22px; width: min(480px, 100%); padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .fila-conf { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .conf-lista { max-height: 58vh; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
@@ -355,7 +361,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 @media (max-width: 560px) { .dialogo .fila3 { grid-template-columns: 1fr 1fr; } .dialogo .fila3 > :first-child { grid-column: 1 / 3; } }
 .dialogo .resumen { background: var(--hueco); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 500; display: flex; gap: 10px; align-items: center; }
 .dialogo .resumen svg { width: 18px; height: 18px; flex: none; }
-.dialogo .acciones { display: flex; gap: 8px; justify-content: flex-end; }
+.dialogo .acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--acento); color: var(--acento-texto); border-radius: 999px; padding: 10px 16px 10px 18px; font-size: 14px; display: flex; gap: 14px; align-items: center; z-index: 60; box-shadow: 0 8px 30px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
 .aviso button { border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; padding: 0; }
 
@@ -1063,7 +1069,14 @@ button.act-chip:hover, button.fl-ir:hover { border-color: var(--tinta); }
 .item.hueco-menu { background: var(--hueco) !important; outline: 1.5px dashed var(--linea-fuerte); outline-offset: -2px; } .item.hueco-menu > * { opacity: 0; }
 .item.cogida { position: fixed; z-index: 60; margin: 0; background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--linea-fuerte); box-shadow: 0 14px 34px rgba(0,0,0,.22); pointer-events: none; cursor: grabbing; }
 .menu-moviendo, .menu-moviendo * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
-.conf-grupo { font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta-3); padding: 12px 0 4px; }
+.conf-grupo { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 8px 0 2px; } .fila-conf[data-id], .conf-grupo { user-select: none; -webkit-user-select: none; }
+.conf-grupo .nom-sec { flex: 1; min-width: 0; font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.conf-grupo .mas { width: 28px; height: 28px; } .conf-grupo .mas svg { width: 15px; height: 15px; } .dialogo .conf-grupo input.renombrar { flex: 1; padding: 6px 10px; font-size: 14px; }
+.asa { cursor: grab; touch-action: none; } .fila-conf .asa { width: 20px; margin: 0 -4px 0 0; } .conf-grupo .asa { width: 20px; margin-right: 4px; } .fila-conf .asa:hover, .conf-grupo .asa:hover { background: none; }
+.conf-vacia { border: 1px dashed var(--linea-fuerte); border-radius: 12px; padding: 10px 14px; margin: 4px 0; font-size: 13px; color: var(--tinta-3); }
+.conf-lista.solo-secciones > :not(.conf-grupo) { display: none; }
+.fila-conf.hueco-menu, .conf-grupo.hueco-menu { background: var(--hueco); outline: 1.5px dashed var(--linea-fuerte); outline-offset: -2px; border-radius: 10px; } .fila-conf.hueco-menu > *, .conf-grupo.hueco-menu > * { opacity: 0 !important; }
+.fila-conf.cogida, .conf-grupo.cogida { position: fixed; z-index: 70; margin: 0; padding-left: 8px; padding-right: 8px; background: var(--tarjeta); border: 1px solid var(--linea-fuerte); border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.22); pointer-events: none; }
 .fila-conf .mas[disabled] { opacity: .3; cursor: default; } .fila-conf .sube svg { transform: rotate(180deg); }
 .nav-grupo { font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta-3); padding: 14px 12px 4px; }
 .nav-grupo:first-child { padding-top: 0; }
@@ -1275,6 +1288,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     capas: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
     campana: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
     evento: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+    asa: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
+    entrar: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H4"/>',
+    herramienta: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     puntos: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     lapiz: '<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>',
     play: '<path d="M8 5.5v13l11-6.5-11-6.5z"/>',
@@ -1514,62 +1530,95 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   var vis = D.visibles || null;
   if (!vis) { try { vis = JSON.parse(localStorage.getItem('plataforma-visibles') || 'null'); } catch (e) {} }
   function visible(id) { return !vis || vis[id] !== false; }
-  // El menú, en el orden y la categoría que quiera cada persona. Se arrastra en el propio menú o se mueve con las flechas de «Configuración». `D.menu` = { hoy: [ids], sistema: [ids] };
+  // El menú, con el orden y las secciones que quiera cada persona. Se arrastra en el propio menú o en «Configuración», donde también se crean, se renombran y se
+  // quitan secciones. `D.menu` = { secciones: [{ id, nombre, items: [ids] }] }; el de antes, { hoy: [ids], sistema: [ids] }, se sigue leyendo;
   // lo que no esté ahí (una pestaña nueva) sale al final de su categoría de siempre.
   // El orden de fábrica:
   var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['rutinas', 'procesos', 'skills', 'apps', 'conectores'] }];
   var miMenu = D.menu || null;
   if (!miMenu) { try { miMenu = JSON.parse(localStorage.getItem('plataforma-menu') || 'null'); } catch (e) {} }
   function ordenMenu(grupos, guardado) {
-    var g = guardado && typeof guardado === 'object' ? guardado : {}, hay = {}, puesto = {};
-    grupos.forEach(function (x) { x.items.forEach(function (i) { hay[i] = true; }); });
-    var r = grupos.map(function (x) { return { id: x.id, t: x.t, items: [].concat(g[x.id] || []).filter(function (i) { if (!hay[i] || puesto[i]) return false; puesto[i] = true; return true; }) }; });
-    grupos.forEach(function (x, k) { x.items.forEach(function (i) { if (!puesto[i]) r[k].items.push(i); }); });
+    var g = guardado && typeof guardado === 'object' ? guardado : {}, hay = {}, puesto = {}, base = {};
+    grupos.forEach(function (x) { base[x.id] = x.t; x.items.forEach(function (i) { hay[i] = true; }); });
+    var sec = Array.isArray(g.secciones) ? g.secciones.filter(function (x) { return x && x.id; }) : [];
+    if (!sec.length) sec = grupos.map(function (x) { return { id: x.id, items: g[x.id] }; });
+    var r = sec.map(function (x) { return { id: x.id, nombre: x.nombre || '', t: x.nombre || base[x.id] || 'Sección', items: [].concat(x.items || []).filter(function (i) { if (!hay[i] || puesto[i]) return false; puesto[i] = true; return true; }) }; });
+    // Una pestaña sin colocar (nueva, o de una sección que ya no está) nunca se pierde: va a su sección de siempre o, si falta, a la última.
+    grupos.forEach(function (x) { var d = r.filter(function (y) { return y.id === x.id; })[0] || r[r.length - 1]; x.items.forEach(function (i) { if (!puesto[i]) d.items.push(i); }); });
     return r;
   }
+  function menuGuardable(orden) { return { secciones: orden.map(function (x) { var o = { id: x.id }; if (x.nombre) o.nombre = x.nombre; o.items = x.items.slice(); return o; }) }; }
   function moverMenu(orden, id, grupo, antesDe) {
-    var r = {};
-    orden.forEach(function (x) { r[x.id] = x.items.filter(function (i) { return i !== id; }); });
-    var k = antesDe ? r[grupo].indexOf(antesDe) : -1; if (k < 0) r[grupo].push(id); else r[grupo].splice(k, 0, id);
+    var r = menuGuardable(orden); r.secciones.forEach(function (x) { x.items = x.items.filter(function (i) { return i !== id; }); });
+    var d = r.secciones.filter(function (x) { return x.id === grupo; })[0]; if (!d) return menuGuardable(orden);
+    var k = antesDe ? d.items.indexOf(antesDe) : -1; if (k < 0) d.items.push(id); else d.items.splice(k, 0, id);
+    return r;
+  }
+  function moverSeccion(orden, id, antesDe) {
+    var r = menuGuardable(orden), x = r.secciones.filter(function (y) { return y.id === id; })[0]; if (!x || antesDe === id) return r;
+    r.secciones = r.secciones.filter(function (y) { return y !== x; });
+    var k = r.secciones.map(function (y) { return y.id; }).indexOf(antesDe); if (k < 0) r.secciones.push(x); else r.secciones.splice(k, 0, x);
+    return r;
+  }
+  function renombrarSeccion(orden, id, nombre) { var r = menuGuardable(orden); r.secciones.forEach(function (x) { if (x.id === id) { if (nombre) x.nombre = nombre; else delete x.nombre; } }); return r; }
+  function crearSeccion(orden, id, nombre) { var r = menuGuardable(orden); r.secciones.push({ id: id, nombre: nombre, items: [] }); return r; }
+  function quitarSeccion(orden, id) {   // sus pestañas pasan a la sección de al lado
+    var r = menuGuardable(orden), k = r.secciones.map(function (x) { return x.id; }).indexOf(id); if (k < 0 || r.secciones.length < 2) return r;
+    var x = r.secciones.splice(k, 1)[0], d = r.secciones[Math.max(0, k - 1)]; d.items = k ? d.items.concat(x.items) : x.items.concat(d.items);
     return r;
   }
   function menuDe() { return ordenMenu(GRUPOS_MENU, miMenu); }
   function ponerMenu(n) { miMenu = n; if (n) D.menu = n; else delete D.menu; try { localStorage.setItem('plataforma-menu', JSON.stringify(n)); } catch (e) {} guardar(); pintar(); }
   function guardarMenu(n) { var antes = miMenu; ponerMenu(n); avisar(n ? 'Menú ordenado' : 'Menú como al principio', function () { ponerMenu(antes); }); }
-  // Arrastrar una pestaña: la cogida se inclina y sigue al ratón, las demás se apartan y queda marcado su hueco. Con el dedo no (el menú se desliza).
+  // Arrastrar: lo cogido se inclina y sigue al ratón, lo demás se aparta y queda marcado su hueco. Lo usan el menú (sin el dedo, que lo desliza)
+  // y «Configuración» (`asa`: con el dedo se coge por ahí; `secciones`: también se arrastran; `scroll`: la lista se desliza sola en los bordes).
   var menuCogido = false;
-  function menuArrastre(nav, alSoltar) {
+  function menuArrastre(nav, alSoltar, op) {
+    op = op || { fila: '.item[data-id]', grupo: '.nav-grupo' };
     nav.addEventListener('pointerdown', function (e) {
-      var it = e.target.closest('.item[data-id]'); if (!it || e.button || e.pointerType === 'touch' || window.innerWidth <= 860) return;
-      var x0 = e.clientX, y0 = e.clientY, clon = null;
-      function piezas() { return [].slice.call(nav.querySelectorAll('.nav-grupo, .item[data-id]')); }
+      if (e.button || e.target.closest('input') || (e.pointerType === 'touch' ? !op.asa || !e.target.closest(op.asa) : !op.asa && window.innerWidth <= 860)) return;
+      var it = e.target.closest(op.fila), sec = false;
+      if (!it && op.secciones) { it = e.target.closest(op.grupo); sec = !!it; }
+      if (!it) return;
+      var x0 = e.clientX, y0 = e.clientY, clon = null, ultimo = null, reloj = null;
+      function piezas() { return [].slice.call(nav.querySelectorAll(sec ? op.grupo : op.grupo + ', ' + op.fila)); }
       function apartar(cambio) {
         var l = piezas().filter(function (n) { return n !== it; }), de = l.map(function (n) { return n.getBoundingClientRect().top; });
         cambio();
         l.forEach(function (n, i) { var d = de[i] - n.getBoundingClientRect().top; if (d && n.animate) n.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 140, easing: 'ease-out' }); });
       }
+      function deslizar() {
+        var r = op.scroll.getBoundingClientRect(), d = ultimo.clientY < r.top + 40 ? -9 : ultimo.clientY > r.bottom - 40 ? 9 : 0, antes = op.scroll.scrollTop;
+        if (d) { op.scroll.scrollTop += d; if (op.scroll.scrollTop !== antes) colocar(ultimo); }
+      }
       function mueve(ev) {
         if (!clon) {
           if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
           var r = it.getBoundingClientRect(); clon = it.cloneNode(true); clon.className += ' cogida'; clon.style.left = r.left + 'px'; clon.style.top = r.top + 'px'; clon.style.width = r.width + 'px';
-          document.body.appendChild(clon); it.classList.add('hueco-menu'); document.body.classList.add('menu-moviendo'); menuCogido = true;
+          document.body.appendChild(clon); it.classList.add('hueco-menu'); if (sec) { nav.style.minHeight = nav.offsetHeight + 'px'; nav.classList.add('solo-secciones'); } document.body.classList.add('menu-moviendo'); menuCogido = true;
+          if (op.scroll) reloj = setInterval(deslizar, 16);
         }
-        ev.preventDefault();
+        ev.preventDefault(); ultimo = ev;
         clon.style.transform = 'translate(' + (ev.clientX - x0) + 'px,' + (ev.clientY - y0) + 'px) rotate(-2deg)';
-        var l = piezas().filter(function (n) { return n !== it; }), antes = null;
-        for (var i = 1; i < l.length; i++) { var c = l[i].getBoundingClientRect(); if (ev.clientY < c.top + c.height / 2) { antes = l[i]; break; } }
+        colocar(ev);
+      }
+      function colocar(ev) {
+        var l = piezas().filter(function (n) { return n !== it; }), antes = null; if (!l.length) return;
+        for (var i = sec ? 0 : 1; i < l.length; i++) { var c = l[i].getBoundingClientRect(); if (ev.clientY < c.top + c.height / 2) { antes = l[i]; break; } }
         var sig = piezas(); sig = sig[sig.indexOf(it) + 1] || null;
         if (sig !== antes) apartar(function () { if (antes) antes.parentNode.insertBefore(it, antes); else l[l.length - 1].parentNode.insertBefore(it, l[l.length - 1].nextSibling); });
       }
       function suelta(ev) {
         document.removeEventListener('pointermove', mueve); document.removeEventListener('pointerup', suelta); document.removeEventListener('pointercancel', suelta); document.removeEventListener('keydown', tecla, true);
         if (!clon) return;
-        clon.remove(); document.body.classList.remove('menu-moviendo'); it.classList.remove('hueco-menu'); menuCogido = false;
+        clearInterval(reloj); clon.remove(); document.body.classList.remove('menu-moviendo'); nav.classList.remove('solo-secciones'); nav.style.minHeight = ''; it.classList.remove('hueco-menu'); menuCogido = false;
         var tapa = function (c) { c.preventDefault(); c.stopPropagation(); }; document.addEventListener('click', tapa, true); setTimeout(function () { document.removeEventListener('click', tapa, true); }, 0);
-        var l = piezas(), k = l.indexOf(it), g = null; for (var i = k; i >= 0; i--) if (l[i].dataset.grupo) { g = l[i].dataset.grupo; break; }
-        var s = l[k + 1]; alSoltar(ev && ev.type === 'pointerup' && g ? { id: it.dataset.id, grupo: g, antesDe: s && s.dataset.id || null } : null);
+        var l = piezas(), k = l.indexOf(it), s = l[k + 1], vale = ev && ev.type === 'pointerup';
+        if (sec) return alSoltar(vale ? { seccion: it.dataset.grupo, antesDe: s ? s.dataset.grupo : null } : null);
+        var g = null; for (var i = k; i >= 0; i--) if (l[i].dataset.grupo) { g = l[i].dataset.grupo; break; }
+        alSoltar(vale && g ? { id: it.dataset.id, grupo: g, antesDe: s && s.dataset.id || null } : null);
       }
-      function tecla(ev) { if (ev.key === 'Escape' && clon) { ev.preventDefault(); suelta(null); } }
+      function tecla(ev) { if (ev.key === 'Escape' && clon) { ev.preventDefault(); ev.stopPropagation(); suelta(null); } }
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta); document.addEventListener('keydown', tecla, true);
     });
   }
@@ -1852,12 +1901,14 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   // Guardar datos.js entero: solo en local, y solo si nadie lo ha cambiado desde que esta página lo leyó (si no, pisaría
   // lo que acaba de hacer Claude o lo que se ha pedido desde el móvil). Desde la web publicada nunca se guarda entero.
+  // Uno detrás de otro: dos cambios seguidos con la misma versión chocarían entre ellos y se perdería el segundo.
+  var colaGuardar = Promise.resolve();
   function guardar() {
     if (!puente) return;
-    api('/api/guardar', { datos: D, version: versionDatos }).then(function (j) { versionDatos = j.version || versionDatos; }).catch(function (e) {
-      if (/ha cambiado/.test(e.message)) recargarDatos().then(function () { avisar('Había cambios nuevos en tu plataforma y la he puesto al día. Vuelve a hacerlo.'); });
-      else avisar('No se ha podido guardar: ' + e.message);
-    });
+    colaGuardar = colaGuardar.then(function () { return api('/api/guardar', { datos: D, version: versionDatos }).then(function (j) { versionDatos = j.version || versionDatos; }).catch(function (e) {
+      if (/ha cambiado/.test(e.message)) return recargarDatos().then(function () { avisar('Había cambios nuevos en tu plataforma y la he puesto al día. Vuelve a hacerlo.'); });
+      avisar('No se ha podido guardar: ' + e.message);
+    }).catch(function () {}); });
   }
   function apuntarCambio(c) {
     if (!puente) return;
@@ -2163,6 +2214,30 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return sitiosDe(c).map(function (id) { var s = SITIOS.filter(function (x) { return x.id === id; })[0]; return h('span', { class: 'vive', title: s.sub }, [svg(s.ico), s.corto]); });
   }
 
+  // Cómo se conecta cada cuenta (`tipo`), con su dibujo, y cómo se vuelve a conectar (va en el prompt de «Reconfigurar»).
+  var TIPOS_CON = {
+    conector: { ico: 'enchufe', sub: 'Conector oficial de la app de Claude', haz: 'vuelve a conectarlo en el apartado de conectores de la app, con el oficial de ese servicio. Llévame tú si puedes, o dime dónde está; yo entro en la cuenta y doy el permiso. Si después no ves sus herramientas en este chat, dime que abra uno nuevo y pegue esto otra vez.' },
+    login: { ico: 'entrar', sub: 'Se entra una vez con tu cuenta y queda la sesión guardada', haz: 'seguramente ha caducado la sesión. Repite el inicio de sesión de esa misma conexión: ábreme la página de entrar y sigue cuando yo haya entrado.' },
+    token: { ico: 'llave', sub: 'Con una clave que se guarda en tu ordenador', haz: 'CLAVE' },
+    api: { ico: 'codigo', sub: 'Un guion habla con el servicio con su clave', haz: 'CLAVE' },
+    navegador: { ico: 'globo', sub: 'Claude lo usa abriendo la web en el navegador', haz: 'abre el servicio en el navegador que usas para esto y mira si la sesión sigue abierta. Si no, déjame delante la página de entrar y sigue cuando yo haya entrado.' }
+  };
+  function tipoCon(c) { return Object.prototype.hasOwnProperty.call(TIPOS_CON, String(c.tipo || '').toLowerCase()) ? TIPOS_CON[String(c.tipo).toLowerCase()] : null; }
+  function promptReconfigurar(s, c) {
+    var t = tipoCon(c), cual = c.alias || c.cuenta || 'la única', otras = s.cuentas.filter(function (x) { return x !== c; }).map(function (x) { return '«' + (x.alias || x.cuenta) + '»'; });
+    var haz = !t ? 'busca la forma oficial de conectarlo y móntala.' : t.haz !== 'CLAVE' ? t.haz : 'mira si la clave guardada sigue en su archivo (enséñame el nombre del archivo, nunca la clave). Si falta o ya no vale, ábreme la página del servicio donde se crea una nueva, con los permisos justos, y ábreme tú ese archivo para que la pegue yo ahí.';
+    var est = { ok: 'funcionaba la última vez que se probó', falla: 'falla', pendiente: 'sin comprobar' }[c.estado || 'pendiente'] || c.estado;
+    return 'Quiero que «' + s.servicio + '» (cuenta «' + cual + '»' + (c.alias && c.cuenta && c.alias !== c.cuenta ? ', que es ' + c.cuenta : '') + ') quede bien conectado para que puedas usarlo.' + (s.para ? ' Lo uso para: ' + s.para + '.' : '') + '\n\n' +
+      'Hazlo tú. De mí solo necesitas que entre en la cuenta o apruebe un permiso; no me pidas ninguna clave por el chat.\n\n' +
+      'Cómo está ahora, según ' + dondeEsta() + ': ' + (c.tipo ? 'tipo ' + c.tipo + ', ' : '') + sitiosDe(c).map(function (id) { return SITIOS.filter(function (x) { return x.id === id; })[0].t.replace(/^En tu/, 'en mi').replace(/^En/, 'en'); }).join(' y ') + ', ' + est + '.\n\n' +
+      '1. Prueba si ya funciona con una lectura de verdad (una lista corta, nada que cambie). Que ponga «conectado» no basta. Si funciona, pasa al 3.\n' +
+      '2. Si no, ' + haz + '\n' +
+      '3. Con la lectura ya funcionando, comprueba que los datos son de «' + cual + '». Si el servicio no dice de qué cuenta son, enséñame uno para que yo lo reconozca.' + (otras.length ? ' Las otras cuentas (' + otras.join(', ') + ') no las toques.' : '') + '\n' +
+      '4. Apúntalo en el `datos.js` de mi plataforma, en `conectores`: `estado: "ok"` solo si la lectura ha funcionado, y si no `"falla"`; cambia `tipo` y `donde` si ahora se conecta de otra forma (los valores que valen están en INSTRUCCIONES.md). No cambies `alias`.\n\n' +
+      'Si no se puede, dime en una línea qué falta y quién lo tiene que dar. Al acabar, dime en dos líneas qué fallaba y qué has leído para comprobarlo.';
+  }
+  function reconfigurar(s, c) { copiarAClaude(promptReconfigurar(s, c), 'Copiado. Pégalo en un chat de tu IA y te ayuda a conectar ' + s.servicio); }
+
   function vistaConectores() {
     var ss = D.conectores;
     if (!ss.length) return h('div', { class: 'vacio' }, 'Todavía no hay conectores. Pídele a Claude que revise los que tienes y los añada.');
@@ -2193,7 +2268,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           return h('div', { class: 'cuenta-con' }, [
             h('i', { class: 'punto ' + est, title: etq[est] || est }), b,
             h('small', {}, [est === 'ok' ? null : h('span', { class: 'mal-con' }, etq[est] || est)].concat(viveEn(c))),
-            c.tipo ? h('span', { class: 'etq' }, c.tipo) : h('span'),
+            c.tipo ? h('span', { class: 'etq', title: tipoCon(c) ? tipoCon(c).sub : null }, [tipoCon(c) ? svg(tipoCon(c).ico) : null, h('span', {}, c.tipo)]) : h('span'),
+            h('button', { class: 'recon' + (est === 'ok' ? '' : ' pide'), 'aria-label': 'Reconfigurar ' + s.servicio + ' · ' + nombre, title: 'Reconfigurar: copia el texto para tu Claude', onclick: function () { reconfigurar(s, c); } }, [svg('herramienta'), h('span', {}, 'Reconfigurar')]),
             h('button', { class: 'mas', 'aria-label': 'Cambiar el nombre de ' + nombre, title: 'Cambiar el nombre', onclick: function () { renombrarCuenta(c, b); } }, svg('lapiz'))
           ]);
         }))]);
@@ -2230,34 +2306,70 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function configuracion() {
     dialogo(function (cerrar) {
-      var orden = menuDe(), por = {}; PASOS.filter(existe).forEach(function (x) { por[x.id] = x; });
-      // Con las flechas se sube y se baja; al pasar del principio o del final de una categoría, entra en la otra.
-      function mover(id, d) {
+      var lista = h('div', { class: 'conf-lista' }), pie = h('div', { class: 'acciones' }), editando = null;   // editando: id de la sección a la que se le cambia el nombre, o 'nueva'
+      function poner(m, foco) { ponerMenu(m); dibujar(foco); }
+      // Con las flechas se sube y se baja; al pasar del principio o del final de una sección, entra en la de al lado.
+      function mover(orden, por, id, d) {
         var plano = []; orden.forEach(function (g) { plano.push({ g: g.id }); g.items.forEach(function (i) { if (por[i]) plano.push({ i: i }); }); });
         var k = plano.map(function (y) { return y.i; }).indexOf(id), j = k + d; if (j < 1 || j >= plano.length) return;
         var y = plano[k]; plano[k] = plano[j]; plano[j] = y;
         var g = null, antesDe = plano[j + 1] && plano[j + 1].i || null; for (var z = j; z >= 0; z--) if (plano[z].g) { g = plano[z].g; break; }
-        ponerMenu(moverMenu(orden, id, g, antesDe)); cerrar(); configuracion();
+        poner(moverMenu(orden, id, g, antesDe), '[data-id="' + id + '"] .' + (d < 0 ? 'sube' : 'baja'));
       }
-      var filas = [];
-      orden.forEach(function (g, ng) {
-        filas.push(h('div', { class: 'conf-grupo' }, g.t));
-        g.items.filter(function (i) { return por[i]; }).forEach(function (i, n, l) {
-          var x = por[i], on = visible(x.id);
-          var b = h('button', { class: 'interruptor' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': (on ? 'Ocultar ' : 'Enseñar ') + x.titulo, onclick: function () {
-            var ahora = !visible(x.id);
-            if (!ahora && pestanasVisibles().length === 1) return avisar('Tiene que quedar al menos una parte visible');
-            vis = Object.assign({}, vis || {}); vis[x.id] = ahora; D.visibles = vis;
-            try { localStorage.setItem('plataforma-visibles', JSON.stringify(vis)); } catch (e) {}
-            guardar(); cerrar(); pintar(); configuracion();
-          } });
-          filas.push(h('div', { class: 'fila-conf' }, [svg(x.icono, 'ico'), h('b', {}, x.titulo),
-            h('button', { class: 'mas sube', 'aria-label': 'Subir ' + x.titulo, title: 'Subir', disabled: !ng && !n ? 'disabled' : null, onclick: function () { mover(x.id, -1); } }, svg('abajo')),
-            h('button', { class: 'mas', 'aria-label': 'Bajar ' + x.titulo, title: 'Bajar', disabled: ng === orden.length - 1 && n === l.length - 1 ? 'disabled' : null, onclick: function () { mover(x.id, 1); } }, svg('abajo')), b]));
+      function cajaNombre(orden, g) {
+        var hecho = false, inp = h('input', { type: 'text', class: 'renombrar', value: g ? g.t : '', maxlength: 28, placeholder: 'Nombre de la sección', 'aria-label': 'Nombre de la sección' });
+        function fin(vale) {
+          if (hecho) return; hecho = true; editando = null; var v = inp.value.trim();
+          if (!vale || !v || (g && v === g.t)) return dibujar();
+          poner(g ? renombrarSeccion(orden, g.id, v) : crearSeccion(orden, uid(), v)); if (!g) lista.scrollTop = lista.scrollHeight;
+        }
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') { e.stopPropagation(); fin(false); } });
+        inp.addEventListener('blur', function () { fin(true); });
+        return inp;
+      }
+      function dibujar(foco) {
+        var orden = menuDe(), por = {}, alto = lista.scrollTop; PASOS.filter(existe).forEach(function (x) { por[x.id] = x; });
+        lista.textContent = ''; pie.textContent = '';
+        orden.forEach(function (g, ng) {
+          lista.appendChild(h('div', { class: 'conf-grupo', 'data-grupo': g.id }, [
+            h('button', { class: 'mas asa', 'aria-label': 'Mover la sección ' + g.t, title: 'Arrastra para mover la sección', onkeydown: function (e) {
+              var d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0, otra = d && orden[d < 0 ? ng - 1 : ng + 2]; if (!d) return; e.preventDefault();
+              if (d < 0 ? ng : ng < orden.length - 1) poner(moverSeccion(orden, g.id, otra ? otra.id : null), '[data-grupo="' + g.id + '"] .asa');
+            } }, svg('asa')),
+            editando === g.id ? cajaNombre(orden, g) : h('span', { class: 'nom-sec', title: 'Cambiar el nombre', onclick: function () { editando = g.id; dibujar(); } }, g.t),
+            editando === g.id ? null : h('button', { class: 'mas', 'aria-label': 'Cambiar el nombre de la sección ' + g.t, title: 'Cambiar el nombre', onclick: function () { editando = g.id; dibujar(); } }, svg('lapiz')),
+            editando === g.id || orden.length < 2 ? null : h('button', { class: 'mas', 'aria-label': 'Quitar la sección ' + g.t, title: 'Quitar la sección: sus pestañas pasan a la de al lado', onclick: function () {
+              var antes = miMenu; poner(quitarSeccion(orden, g.id)); avisar('Sección quitada: ' + g.t, function () { poner(antes); });
+            } }, svg('papelera'))
+          ]));
+          var l = g.items.filter(function (i) { return por[i]; });
+          if (!l.length) lista.appendChild(h('div', { class: 'conf-vacia' }, 'Arrastra aquí una pestaña'));
+          l.forEach(function (i, n) {
+            var x = por[i], on = visible(x.id);
+            lista.appendChild(h('div', { class: 'fila-conf', 'data-id': x.id }, [h('span', { class: 'mas asa', title: 'Arrastra para moverla' }, svg('asa')), svg(x.icono, 'ico'), h('b', {}, x.titulo),
+              h('button', { class: 'mas sube', 'aria-label': 'Subir ' + x.titulo, title: 'Subir', disabled: !ng && !n ? 'disabled' : null, onclick: function () { mover(orden, por, x.id, -1); } }, svg('abajo')),
+              h('button', { class: 'mas baja', 'aria-label': 'Bajar ' + x.titulo, title: 'Bajar', disabled: ng === orden.length - 1 && n === l.length - 1 ? 'disabled' : null, onclick: function () { mover(orden, por, x.id, 1); } }, svg('abajo')),
+              h('button', { class: 'interruptor' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': (on ? 'Ocultar ' : 'Enseñar ') + x.titulo, onclick: function () {
+                var ahora = !visible(x.id);
+                if (!ahora && pestanasVisibles().length === 1) return avisar('Tiene que quedar al menos una parte visible');
+                vis = Object.assign({}, vis || {}); vis[x.id] = ahora; D.visibles = vis;
+                try { localStorage.setItem('plataforma-visibles', JSON.stringify(vis)); } catch (e) {}
+                guardar(); pintar(); dibujar('[data-id="' + x.id + '"] .interruptor');
+              } })]));
+          });
         });
-      });
-      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Con las flechas cambias el orden y la categoría; también puedes arrastrar cada parte en el propio menú. Con el interruptor la escondes: sigue existiendo, solo no se ve.'), h('div', { class: 'conf-lista' }, filas)].concat(filaPuente(cerrar), [
-        h('div', { class: 'acciones' }, [miMenu ? h('button', { class: 'btn suave', onclick: function () { cerrar(); guardarMenu(null); } }, 'Orden de siempre') : null, h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])]);
+        if (editando === 'nueva') lista.appendChild(h('div', { class: 'conf-grupo' }, [cajaNombre(orden, null)]));
+        [h('button', { class: 'btn suave', style: 'margin-right:auto', onclick: function () { editando = 'nueva'; dibujar(); } }, [svg('mas'), 'Nueva sección']),
+          miMenu ? h('button', { class: 'btn suave', onclick: function () { var antes = miMenu; poner(null); avisar('Menú como al principio', function () { poner(antes); }); } }, 'Orden de siempre') : null,
+          h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')].forEach(function (b) { if (b) pie.appendChild(b); });
+        lista.scrollTop = alto;
+        var inp = lista.querySelector('input.renombrar'); if (inp && inp.isConnected) { inp.scrollIntoView({ block: 'nearest' }); inp.focus(); inp.select(); }
+        else if (foco) { var f = lista.querySelector(foco); if (f && f.disabled) f = f.parentNode.querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
+      }
+      dibujar();
+      menuArrastre(lista, function (m) { if (!m) dibujar(); else if (m.seccion) poner(moverSeccion(menuDe(), m.seccion, m.antesDe)); else poner(moverMenu(menuDe(), m.id, m.grupo, m.antesDe)); },
+        { fila: '.fila-conf[data-id]', grupo: '.conf-grupo[data-grupo]', asa: '.asa', secciones: true, scroll: lista });
+      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaPuente(cerrar), [pie]);
     });
   }
   // En «Configuración», el interruptor del puente web: solo si está encendido o si hay una web publicada con la que usarlo.
@@ -4996,7 +5108,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         };
         return [].concat.apply([], menuDe().map(function (g) {
           var l = g.items.map(function (i) { return por[i]; }).filter(Boolean);
-          return [h('div', { class: 'nav-grupo' + (l.length ? '' : ' vacia'), 'data-grupo': g.id }, g.t)].concat(l.map(function (x) { var b = fila(x); if (g.id !== 'hoy') b.classList.add('de-sistema'); return b; }));
+          return [h('div', { class: 'nav-grupo' + (l.length ? '' : ' vacia'), 'data-grupo': g.id }, g.t)].concat(l.map(function (x) { var b = fila(x); if (g.id === 'sistema') b.classList.add('de-sistema'); return b; }));
         }));
       })()),
       h('div', { class: 'pie-menu' }, [

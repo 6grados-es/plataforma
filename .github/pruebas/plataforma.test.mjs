@@ -151,3 +151,16 @@ test('nada de una persona concreta en lo que se baja un cliente', () => {
     fs.readFileSync(path.join(raiz, f), 'utf8').split('\n').forEach((l, i) => { if (/\/Users\/[a-z]|\bPedro\b|\bSanti\b|\bAlejandro\b|@6grados\.es|(?<!\btu|\bcorreo)@gmail\.com|Claude OS|\bNotion\b.*Gestor|c_[0-9a-f]{20,}@group/.test(l)) mal.push(f + ':' + (i + 1)); }); }
   assert.deepEqual(mal, []);
 });
+
+test('menú: se lee el de antes, se mueven pestañas y secciones, y ninguna pestaña se pierde', () => {
+  const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), i = html.indexOf('  function ordenMenu('), f = html.indexOf('  function menuDe()');
+  const m = new Function(html.slice(i, f) + 'return { ordenMenu, moverMenu, moverSeccion, renombrarSeccion, crearSeccion, quitarSeccion };')();
+  const G = [{ id: 'hoy', t: 'Hoy', items: ['a', 'b'] }, { id: 'sistema', t: 'Tu Claude', items: ['c', 'd'] }], ve = g => m.ordenMenu(G, g).map(x => x.t + ':' + x.items.join('')).join(' ');
+  assert.equal(ve(null), 'Hoy:ab Tu Claude:cd'); assert.equal(ve({ hoy: ['d', 'a'], sistema: ['c'] }), 'Hoy:dab Tu Claude:c');
+  let g = m.crearSeccion(m.ordenMenu(G, null), 'x1', 'Clientes'); assert.equal(ve(g), 'Hoy:ab Tu Claude:cd Clientes:');
+  g = m.moverMenu(m.ordenMenu(G, g), 'c', 'x1', null); g = m.moverSeccion(m.ordenMenu(G, g), 'x1', 'hoy'); assert.equal(ve(g), 'Clientes:c Hoy:ab Tu Claude:d');
+  g = m.renombrarSeccion(m.ordenMenu(G, g), 'hoy', 'Mi día'); assert.equal(ve(g), 'Clientes:c Mi día:ab Tu Claude:d');
+  g = m.quitarSeccion(m.ordenMenu(G, g), 'sistema'); assert.equal(ve(g), 'Clientes:c Mi día:abd');
+  G[1].items.push('e'); assert.equal(ve(g), 'Clientes:c Mi día:abde');   // una pestaña nueva de una sección que ya no está
+  g = m.quitarSeccion(m.ordenMenu(G, g), 'x1'); assert.equal(ve(g), 'Mi día:cabde'); assert.equal(ve(m.quitarSeccion(m.ordenMenu(G, g), 'hoy')), 'Mi día:cabde');
+});

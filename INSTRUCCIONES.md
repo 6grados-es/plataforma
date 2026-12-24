@@ -63,14 +63,14 @@ window.PLATAFORMA = {
   rutinas:    [ { id, nombre, que, activa, disparador: { tipo: "hora", texto, horarios: [ { frecuencia, dias, hora, desde, hasta } ], crons, cron, comprueba }, donde: "en tu ordenador"|"en la nube", skill, tarea_id, pendiente } ],
   apps:       [ { nombre, logo, imagen, figura, para, tipo, url, abrir, estado, fecha } ],
   visibles:   { conectores: true, skills: true, apps: true },   // lo cambia la persona en «Configuración»; no lo toques
-  menu:       { hoy: [ids], sistema: [ids] },               // el orden de su menú; lo cambia la persona arrastrando o en «Configuración»; no lo toques
+  menu:       { secciones: [ { id, nombre, items: [ids] } ] },   // las secciones de su menú y el orden; lo cambia la persona arrastrando o en «Configuración»; no lo toques
   quitadas:   [ { nombre, url, tipo, fecha } ]
 };
 ```
 
 ### Conectores
 - **Una tarjeta por servicio, con sus cuentas dentro.** Dos Gmail = un `servicio: "Gmail"` con dos `cuentas`. `cuenta`: cómo la reconoce la persona («Personal», «Trabajo · hola@»), sin escribir el correo entero.
-- `tipo`: **Conector** (oficial) · **Login** · **Token** · **Navegador** · **API**. `estado`: `ok` (probado con una llamada real), `falla` o `pendiente`.
+- `tipo`: **Conector** (oficial) · **Login** · **Token** · **Navegador** · **API** (cada uno con su dibujo). Junto a cada cuenta, «Reconfigurar» copia un prompt para que su IA la vuelva a conectar, la pruebe y ponga aquí su `estado`. `estado`: `ok` (probado con una llamada real), `falla` o `pendiente`.
 - `donde`: en qué sitio vive esa cuenta, y por tanto si funciona con el ordenador apagado. Uno o varios de: `"ordenador"` (clave, sesión, programa o servidor MCP de este ordenador: solo con él encendido) · `"claude"` (conector de la cuenta de claude.ai: funciona también en Claude del móvil y de la web, con el ordenador apagado) · `"nube"` (la usa sola una web o un servidor suyo, p. ej. una clave guardada en Vercel: siempre). Si falta, un `tipo: "Conector"` cuenta como `claude` y lo demás como `ordenador`. Compruébalo, no lo supongas: `claude mcp list` separa los de la cuenta («claude.ai …») de los del ordenador; `nube` solo si has visto la clave (su nombre, nunca su valor) en las variables de una web publicada.
 - **Aquí sale TODA conexión, de cualquier tipo.** No solo los conectores de la app de Claude: también cada servicio al que Claude entra con una clave o un token (una API como Groq, Holded o Eventbrite), por login, por el navegador o con un script. Antes de dar la pestaña por hecha, busca también las claves (ficheros `claves.env`, `~/.config/…`, variables de entorno), las sesiones guardadas y los scripts que llaman a un servicio; si hay uno que no está en la lista, añádelo. Si no lo has podido probar con una llamada real, va con `estado: "pendiente"`, pero va. Y al conectar algo nuevo, lo añades en ese momento (regla 7).
 - Logo: si el servicio no está en simple-icons ni en la lista `COLOR` de `index.html`, usa `icono` (emoji); no dejes la tarjeta sin imagen.
