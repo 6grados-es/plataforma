@@ -1820,6 +1820,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   var PUENTE_WEB_ACTIVO = false;
   if (!PUENTE_WEB_ACTIVO) { llave = null; try { localStorage.removeItem('plataforma-llave'); } catch (e) {} }
   var actual = params.get('pestana') || (location.hash || '').replace('#', '').split('/')[0];
+  if (actual === 'propuestas') actual = 'procesos';   // lo que espera tu sí sale en «Qué toca ahora»
   if (actual === 'revisar' || actual === 'decisiones') actual = 'decisiones';   // enlaces de antes
   var pedida = actual;   // la que pide el enlace; las que necesitan este ordenador se abren cuando contesta el servidor
   if (actual === 'skills' && params.get('vista') === 'condiciones') actual = 'rutinas';   // enlaces viejos de «Por condición»
@@ -1868,7 +1869,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
-    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null;
+    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null; propOn = !!j.propuestas; if (propOn) ppCargar();
   }
   function comprobarPuente() {
     if (location.protocol === 'file:') return arrancarRemoto();
@@ -3964,6 +3965,77 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     D.aplazados = n; guardar(); pintar();
     avisar(l.length + (l.length === 1 ? ' pasado a hoy' : ' pasados a hoy'), function () { D.aplazados = JSON.parse(antes); guardar(); pintar(); });
   }
+  // ---------- Lo que está en «Me lo propone» y ha tocado: una fila más de «Qué toca ahora» (con `propuestas` en ajustes.json) ----------
+  var propOn = false, pp = { lista: null };
+  function ppEnCurso(q) { return q.estado === 'enviada' || q.estado === 'en marcha'; }
+  // Lo que ha acabado Claude se queda en su fila, con lo que quedó, hasta que empieza esa sesión (o 24 h si ya pasó). No cuenta en el número.
+  function ppReciente(q) {
+    if (q.estado !== 'ejecutada' || q.a_mano || !q.ejecutada) return false;
+    var fin = new Date(q.ejecutada).getTime(), ini = q.inicio ? new Date(q.inicio).getTime() : 0;
+    return Date.now() < (ini > fin ? ini : fin + 864e5);
+  }
+  function ppPoner(lista) {
+    var antes = {}; (pp.lista || []).forEach(function (q) { antes[q.id] = q; });
+    var distinto = JSON.stringify(pp.lista) !== JSON.stringify(lista); pp.lista = lista;
+    lista.forEach(function (q) { if (antes[q.id] && ppEnCurso(antes[q.id]) && (q.estado === 'ejecutada' || q.estado === 'fallo')) avisar(q.estado === 'fallo' ? 'No salió: ' + (q.nota || q.accion) : 'Hecho: ' + (q.nota || (q.tipo === 'rutina' ? q.evento : q.accion))); });
+    return distinto;
+  }
+  function ppCargar() {   // repinta solo si algo ha cambiado: pedir → pintar → pedir sería un bucle sin fin
+    return api('/api/propuestas').then(function (j) { if (ppPoner(j.lista || [])) { if (actual === 'procesos' && !ocupado()) pintar(); else prPonerGlobo(); } }, function () {});
+  }
+  setInterval(function () { if (propOn && actual === 'procesos' && !document.hidden && (pp.lista || []).some(ppEnCurso)) ppCargar(); }, 3000);
+  function ppHacer(que, cuerpo, aviso, deshacer) {
+    if (enRemoto() || !puente) return sinPuente();
+    return api('/api/propuestas/' + que, cuerpo).then(function (j) { ppPoner(j.lista); pintar(); if (aviso) avisar(aviso, deshacer); }, function (e) { pintar(); avisar('No se pudo: ' + e.message); });
+  }
+  function enlaceChat(id) { return /^local_[0-9a-f-]{36}$/i.test(id || '') ? 'claude://claude.ai/epitaxy/' + id : null; }
+  function ppEstadoFila(q) {
+    var ru = q.tipo === 'rutina';
+    if (ru && ppEnCurso(q)) return lineaEstado('vivo', 'Haciéndolo · ' + hace(q.en_marcha || q.enviada));
+    if (q.estado === 'enviada') return Date.now() - new Date(q.enviada).getTime() > 5 * 6e4 ? lineaEstado('mal', 'Nadie lo ha recogido en ' + Math.round((Date.now() - new Date(q.enviada)) / 6e4) + ' min: escribe algo en el Capturador y lo coge') : lineaEstado('vivo', 'Enviado a Claude · ' + hace(q.enviada));
+    if (q.estado === 'en marcha') {
+      var t0 = q.en_marcha || q.tomada || q.enviada, va = Date.now() - new Date(t0).getTime();
+      if (!q.chat) return va > 30 * 6e4 ? lineaEstado('mal', 'Claude lo recogió ' + hace(t0) + ' y no ha dicho en qué chat está') : lineaEstado('vivo', 'Claude lo ha recogido · ' + hace(t0));
+      return lineaEstado(va < 3 * 36e5 ? 'vivo' : 'mal', (va < 3 * 36e5 ? 'Claude lo está haciendo en «' : 'Claude se puso y no ha acabado en «') + q.chat + '» · ' + hace(t0), enlaceChat(q.chat_id));
+    }
+    if (q.estado === 'ejecutada') return lineaEstado('', (ru ? 'Hecho' : 'Claude: ' + (q.nota || 'hecho')) + ' · ' + hace(q.ejecutada), enlaceChat(q.chat_id));
+    if (q.estado === 'fallo') return lineaEstado('mal', 'No salió: ' + (q.nota || 'sin motivo'), enlaceChat(q.chat_id));
+    return h('small', {}, ru ? 'Espera tu sí' : q.al_cliente ? 'Lo deja listo y lo envías tú' : 'Te lo propone Claude');
+  }
+  function ppBotones(x) {
+    var q = x.pp, ru = q.tipo === 'rutina'; if (ppEnCurso(q) || q.estado === 'ejecutada') return [];
+    return [q.puede ? h('button', { class: 'btn', title: ru ? 'Que se haga ahora' : 'Que lo haga Claude ya (skill ' + q.skill + ')', onclick: function (e) { e.currentTarget.disabled = true; ppHacer('ejecutar', { id: q.id }, ru ? 'En marcha: ' + x.nombre : 'Enviado a Claude: ' + x.texto); } }, 'Ejecutar') : null,
+      h('button', { class: 'btn suave at-hecho', onclick: function () { ppHacer('hecha', { id: q.id }, (ru ? 'Esta vez no: ' + x.nombre : 'Hecho: ' + x.texto), function () { ppHacer('hecha', { id: q.id, deshacer: true }); }); } }, ru ? 'Esta vez no' : 'Hecho')];
+  }
+  function cajaPropuesta(x) {   // el comentario viaja con la propuesta a quien la haga
+    var area = h('input', { type: 'text', value: x.pp.comentario || '', placeholder: 'Qué quieres que haga Claude con esto…', onkeydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); guardarlo(); } else if (ev.key === 'Escape') { comentAbierto = null; pintar(); } } });
+    function guardarlo() { var t = area.value.trim(); comentAbierto = null; ppHacer('comentario', { id: x.pp.id, texto: t }, t ? 'Comentario guardado' : 'Comentario borrado'); }
+    setTimeout(function () { area.focus(); }, 0);
+    return h('div', { class: 'coment-toca' }, h('div', { class: 'linea' }, [area,
+      h('button', { class: 'btn suave', onclick: function () { comentAbierto = null; pintar(); } }, 'Cerrar'), h('button', { class: 'btn principal', onclick: guardarlo }, 'Guardar')]));
+  }
+  // Si la reunión ya tiene su fila con rayo, no se repite: el rayo hace ese paso.
+  function sinTildes(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function filasPropuestas(filas) {
+    if (!propOn || !puente) return [];
+    return (pp.lista || []).filter(function (q) { return q.estado === 'nueva' || q.estado === 'fallo' || ppEnCurso(q) || ppReciente(q); }).map(function (q) {
+      var f = { pp: q, quien: 'claude', estado: 'ahora', acabada: ppReciente(q) };
+      if (q.tipo === 'rutina') return Object.assign(f, { p: { id: 'rutinas', nombre: 'Rutinas' }, e: { id: 'pp-' + q.id, nombre: q.evento }, nombre: q.evento, sub: 'Rutina' + (q.condicion ? ' · ' + corto(q.condicion, 60) : ''), texto: corto(q.accion || q.evento, 160), dia: hace(q.creada) });
+      var equipo = /^c-equipo/.test(q.cid || ''), dia = q.inicio ? diaDe(q.inicio) : '', d = q.inicio ? new Date(q.inicio) : null;
+      var m = /^(Sesi[oó]n \d+)\s*[-–·]\s*([^·]+)/i.exec(q.evento || ''), nombre = m ? m[2].trim() : String(q.evento || q.condicion || '').split(' · ')[0];
+      var id = equipo ? 'reunion-equipo' : 'reunion-cliente', p = (D.procesos || []).filter(function (x) { return x.id === id; })[0] || { id: id, nombre: equipo ? 'Reunión de equipo' : 'Reunión con cliente' };
+      var palabras = sinTildes(nombre).split(/\s+/);
+      var suya = filas.filter(function (x) {
+        if (x.p.id !== id) return false;
+        if (!equipo) { var n = sinTildes(x.nombre).split(/[^a-z0-9]+/); return palabras.every(function (w) { return n.indexOf(w) >= 0; }); }
+        var de = /contenido|redes/i.test(nombre) ? '' : /producto/i.test(nombre) ? 'reu-producto' : /daily|weekly/i.test(nombre) ? 'reu-6g' : '';
+        return x.e.id === de && x.e.desde === dia;
+      })[0];
+      if (suya && q.estado === 'nueva' && conRayo(suya)) return null;
+      return Object.assign(f, { p: p, e: { id: 'pp-' + q.id, nombre: nombre }, nombre: nombre, sub: p.nombre + (m ? ' · ' + m[1] : ''),
+        texto: String(q.accion || q.frase || '').replace(/ de (esa|la) (reunión|sesión)$/, '').replace(/: «.*$/, ''), dia: d ? DIAS[d.getDay()] + ' ' + d.getDate() + '-' + MESES_C[d.getMonth()] : '' });
+    }).filter(Boolean);
+  }
   function filasToca() {
     var l = [];
     (D.procesos || []).forEach(function (p) {
@@ -3991,12 +4063,12 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       });
     });
     l.forEach(function (x) { var f = x.estado !== 'aldia' ? pospuestoA(x.clave) : null; if (f) { x.pospuesto = f; x.estado = 'pospuesto'; } });
-    return l;
+    return l.concat(filasPropuestas(l));
   }
   var PR_CUENTAN = { retrasado: 'retrasado', ahora: 'toca hoy' };
   function prPendientes() {
     var c = { retrasado: 0, ahora: 0 }, n = 0;
-    if (Array.isArray(D.procesos)) filasToca().forEach(function (x) { if (PR_CUENTAN[x.estado] && !x.acabada) { c[x.estado]++; n++; } });
+    if (Array.isArray(D.procesos) || propOn) filasToca().forEach(function (x) { if (PR_CUENTAN[x.estado] && !x.acabada) { c[x.estado]++; n++; } });
     return { n: n, c: c };
   }
   function prGlobo() {
@@ -4151,15 +4223,15 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           g.id === 'retrasado' ? h('button', { class: 'btn', onclick: function () { pasarAHoy(del); } }, 'Pasar todo a hoy') : null]),
         g.p ? h('p', { class: 'sub', style: 'margin:0 0 10px' }, g.p) : null,
         h('div', { class: 'tarjeta lista' }, [].concat.apply([], del.map(function (x, n) {
-          var kc = claveInst(x.p, x.e) + '#' + (x.sub || '') , nc = comentariosDe(claveInst(x.p, x.e)).length, abierto = comentAbierto === kc;
-          var cuando = x.aplazado === diaDe(Date.now()) ? 'hoy' : x.vence ? cuandoTexto(new Date(x.vence).getTime()) : '';
-          return [h('div', { class: 'fila-toca', 'data-at': 'p:' + kc, role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn, .btn-coment, a')) return; vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
+          var kc = x.pp ? 'pp-' + x.pp.id : claveInst(x.p, x.e) + '#' + (x.sub || '') , nc = x.pp ? (x.pp.comentario ? 1 : 0) : comentariosDe(claveInst(x.p, x.e)).length, abierto = comentAbierto === kc;
+          var cuando = x.pp ? x.dia : x.aplazado === diaDe(Date.now()) ? 'hoy' : x.vence ? cuandoTexto(new Date(x.vence).getTime()) : '';
+          return [h('div', { class: 'fila-toca', 'data-at': 'p:' + kc, role: 'button', tabindex: 0, title: 'Abrir «' + x.p.nombre + '»', onclick: function (ev) { if (ev.target.closest('.btn, .btn-coment, a')) return; if (x.pp && !pasosEnOrden(x.p).length) { location.hash = '#rutinas'; return; } vistaPr = 'procesos'; abrirProceso(x.p.id); } }, [
             h('i', { class: 'punto-toca ' + x.estado }),
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
-            h('span', { class: 'que-toca' }, [x.quien ? iconoPaso(x) : null, h('span', {}, [x.texto, x.nota ? h('small', {}, x.nota) : x.estado === 'retrasado' && (x.falta || x.quien === 'claude') ? h('small', {}, x.falta || (loActivaYo(x) ? fraseQuien(x) : 'Le tocaba a Claude y no ha salido')) : x.quien ? h('small', {}, loActivaYo(x) || loRevisaYo(x) ? fraseQuien(x) : QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) ? estadoRayoFila(rayoDe(x)) : null])]),
+            h('span', { class: 'que-toca' }, [x.quien ? iconoPaso(x) : null, h('span', {}, [x.texto, x.pp ? ppEstadoFila(x.pp) : x.nota ? h('small', {}, x.nota) : x.estado === 'retrasado' && (x.falta || x.quien === 'claude') ? h('small', {}, x.falta || (loActivaYo(x) ? fraseQuien(x) : 'Le tocaba a Claude y no ha salido')) : x.quien ? h('small', {}, loActivaYo(x) || loRevisaYo(x) ? fraseQuien(x) : QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) ? estadoRayoFila(rayoDe(x)) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' ? ' tarde' : '') }, cuando),
-            h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
-            h('span', { class: 'acc-toca' }, [conRayo(x) ? botonRayo(x) : null, x.clave ? botonPosponer(x) : null, typeof x.k === 'number' && !x.p.sincronizado ? h('button', { class: 'btn suave at-hecho', onclick: function () {
+            x.pp && x.pp.tipo === 'rutina' ? h('span') : h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
+            h('span', { class: 'acc-toca' }, x.pp ? ppBotones(x) : [conRayo(x) ? botonRayo(x) : null, x.clave ? botonPosponer(x) : null, typeof x.k === 'number' && !x.p.sincronizado ? h('button', { class: 'btn suave at-hecho', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
             } }, 'Hecho') : x.sig ? h('button', { class: 'btn suave at-hecho', onclick: function () {
@@ -4167,7 +4239,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
               x.sig.hecho = true; guardar(); pintar();
               avisar('Hecho: ' + x.texto.replace(/ \(propuestas:.*\)$/, ''), function () { delete x.sig.hecho; guardar(); pintar(); });
             } }, 'Hecho') : null])
-          ]), abierto ? cajaComentarios(x) : null].filter(Boolean);
+          ]), abierto ? (x.pp ? cajaPropuesta(x) : cajaComentarios(x)) : null].filter(Boolean);
         })))
       ]));
     });
@@ -4681,6 +4753,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   window.addEventListener('hashchange', function () {   // #skills, #apps… escrito a mano o desde un enlace
     var x = (location.hash || '').replace(/^#/, '').split('/')[0];
     if (x === 'cerebro') return cerIr();
+    if (x === 'propuestas' && propOn) { x = 'procesos'; vistaPr = 'toca'; }
     if (x === 'propuestas' || x === 'revisar') x = 'decisiones';
     if (!x || !seVe(x)) return;
     actual = x; procesoAbierto = null; pintar(); window.scrollTo(0, 0);

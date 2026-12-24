@@ -18,6 +18,7 @@ import os from 'node:os';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { propuestas } from './propuestas.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
 import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
@@ -403,7 +404,7 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, tabla: estadoTabla() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla() });
     }
     if (req.method === 'GET' && url.pathname === '/api/dia') {
       const dia = await elDia();
@@ -565,6 +566,13 @@ const servidor = http.createServer(async (req, res) => {
       const [cmd, args] = process.platform === 'darwin' ? ['open', [r]] : process.platform === 'win32' ? ['explorer', [r]] : ['xdg-open', [r]];
       spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
       return json(res, 200, { ok: true });
+    }
+    if (/^\/api\/propuestas(\/|$)/.test(url.pathname)) {
+      const pp = propuestas(ajustes().propuestas);
+      if (!pp) return json(res, 404, { error: 'las propuestas están apagadas en este ordenador' });
+      if (req.method === 'GET') return json(res, 200, { lista: pp.ver() });
+      if (req.method !== 'POST') return json(res, 405, { error: 'método' });
+      const r = pp.hacer(url.pathname.slice('/api/propuestas/'.length), await cuerpo(req)); return json(res, r.s, r.j);
     }
     if (req.method === 'GET' && url.pathname === '/api/rayo') return json(res, 200, estadoRayo());   // la fila lo mira cada 3 s mientras hay uno vivo
     if (req.method === 'POST' && url.pathname === '/api/rayo') {

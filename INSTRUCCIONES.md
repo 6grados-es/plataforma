@@ -167,6 +167,7 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 Funciones que no salen en ninguna plataforma hasta que se ponen en `~/.config/plataforma/ajustes.json`. Sin su ajuste no se ve nada ni se arranca nada por detrás. Las rutas, los identificadores y los nombres van siempre en ese archivo, nunca en el código.
 
 - `"cerebro": true`: pestaña «Cerebro», con las fichas de la carpeta cerebro de este ordenador, su historial y el buscador. Solo se lee.
+- `"propuestas": { "lista": "…/propuestas.json", "skills": ["node", "…", "avisar"], "rutinas": ["/bin/sh", "…", "ejecutar"] }`: lo que está en «Me lo propone» sale en «Mis procesos › Qué toca ahora» con «Ejecutar» y «Esta vez no» (`propuestas.mjs`; la lista la escriben tus guiones).
 - `"dia": { "pasada_log": "…", "r_automatizar": "…", "bloques": "…", "recogida": "…", "pasada_plist": "…", "calendario_mio": "…" }`: Rutinas › «Hoy» y el bloque «Rutinas de hoy» de Inicio, sacados de los registros de tus rutinas (`dia.mjs`).
 - `"tareas_notion": { "cliente": "…/notion-rest.js", "base": "…", "persona": "…", "nombres": { "<id>": "Ana" } }`: Tareas sale de una base de Notion y añade «Seguimiento» (lo delegado) y el ojo que abre la tarea por dentro (`tareas-notion.mjs`).
 - `"calendario_fijo": { "permiso": "…", "cuenta": "…", "calendarios": [{ "id": "…", "nombre": "…", "color": "#4285f4", "principal": true }] }`: Calendario usa el permiso de otra herramienta del ordenador. Desde aquí ni se conecta ni se quita.

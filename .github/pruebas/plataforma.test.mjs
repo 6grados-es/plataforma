@@ -217,3 +217,18 @@ test('conectar mi IA: apagado no existe; conectado lee y apunta, y no envía, de
     r = await m.pide('/api/mcp/desconectar', {}); assert.equal(r.j.encendido, false); assert.equal((await crudo(L, A)).status, 404); assert.ok(!fs.existsSync(llave)); assert.equal(fs.readFileSync(toml, 'utf8'), 'model = "x"\n\n[mcp_servers.otro]\nurl = "http://otro"\n'); assert.match(fs.readFileSync(visto, 'utf8').trim().split('\n').pop(), /"remove"/);
     assert.ok(!m.registro().includes(ll), 'la llave no va al registro');
   } finally { await m.parar(); g.servidor.closeAllConnections(); g.servidor.close(); } });
+
+test('propuestas: apagadas no existen; encendidas se ejecutan con su orden, se dejan para otra vez y caducan', async () => {
+  const m = montar({ puerto: 4787, datos: EJEMPLO, pantallas: { procesos: true } }), L = path.join(m.casa, 'propuestas.json'), args = path.join(m.casa, 'args'), AJ = path.join(m.conf, 'ajustes.json'); try { await m.arrancar();
+    assert.equal((await m.pide('/api/propuestas')).s, 404); assert.equal((await m.pide('/api/estado')).j.propuestas, false);
+    const g = path.join(m.casa, 'g.mjs'); fs.writeFileSync(g, `import fs from 'node:fs'; fs.appendFileSync(${JSON.stringify(args)}, process.argv.slice(2).join(' ') + '\\n');`);
+    const aj = fs.existsSync(AJ) ? JSON.parse(fs.readFileSync(AJ, 'utf8')) : {}, base = { creada: '2026-01-01T10:00:00Z', inicio: '2026-01-01T10:00:00Z', estado: 'nueva' }, manana = new Date(Date.now() + 864e5).toISOString();
+    fs.writeFileSync(AJ, JSON.stringify({ ...aj, propuestas: { lista: L, skills: ['node', g, 'avisar'], rutinas: ['node', g, 'ejecutar'] } }));
+    fs.writeFileSync(L, JSON.stringify([{ ...base, id: 'r', tipo: 'rutina', caduca: manana }, { ...base, id: 's', skill: 'x', caduca: manana }, { ...base, id: 'v', tipo: 'rutina', caduca: '2026-01-02T10:00:00Z' }, { ...base, id: 'n', caduca: manana }]));
+    const l = (await m.pide('/api/propuestas')).j.lista; assert.deepEqual(l.map(x => x.estado + ' ' + x.puede), ['nueva true', 'nueva true', 'caducada true', 'nueva false']);
+    const haz = (que, b, op) => m.pide('/api/propuestas/' + que, b, op);
+    assert.equal((await haz('ejecutar', { id: 'r' })).j.lista[0].estado, 'enviada'); assert.equal((await haz('ejecutar', { id: 'r' })).s, 409, 'dos clics, una vez'); assert.equal((await haz('ejecutar', { id: 'v' })).s, 409); assert.equal((await haz('ejecutar', { id: 'n' })).s, 400);
+    await haz('ejecutar', { id: 's' }); assert.deepEqual((await hasta(() => { const t = fs.existsSync(args) ? fs.readFileSync(args, 'utf8').trim().split('\n').sort() : []; return t.length === 2 && t; })), ['avisar s', 'ejecutar r']);
+    assert.equal((await haz('hecha', { id: 'n' })).j.lista[3].a_mano, true); assert.equal((await haz('hecha', { id: 'n', deshacer: true })).j.lista[3].estado, 'nueva'); assert.equal((await haz('hecha', { id: 'r' })).s, 409);
+    assert.equal((await haz('hecha', { id: 'n' }, { headers: { 'content-type': 'application/json', origin: 'https://otra.test' } })).s, 403, 'otra web no puede');
+  } finally { await m.parar(); } });
