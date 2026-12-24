@@ -38,7 +38,7 @@ export async function googleFalso() {
         if (req.method === 'PATCH') return da(Object.assign(e, JSON.parse(c)));
         if (req.method === 'DELETE') { l.splice(l.indexOf(e), 1); return da(null, 204); }
         if (e) return da(e);
-        const i = Date.parse(u.searchParams.get('timeMin')), f = Date.parse(u.searchParams.get('timeMax')); return da({ items: l.filter(x => Date.parse(x.start.dateTime) < f && Date.parse(x.end.dateTime) > i) }); }
+        const i = Date.parse(u.searchParams.get('timeMin')), f = Date.parse(u.searchParams.get('timeMax')); return da({ accessRole: (cal.find(x => x.id === decodeURIComponent(m[1])) || {}).accessRole, items: l.filter(x => Date.parse(x.start.dateTime) < f && Date.parse(x.end.dateTime) > i) }); }
       if (p.endsWith('/profile')) return da({ emailAddress: 'ana@ejemplo.test' });
       if (p.endsWith('/labels')) return da({ labels: [] });
       if (p.endsWith('/threads')) return da({ threads: hilos.map(h => ({ id: h.id, historyId: h.historyId })) });

@@ -361,14 +361,15 @@ function ponerTablaAlDia() {
     try {
       const nuevo = leerDatos(copia), vivo = leerDatos();
       let cambia = false;
-      for (const { id } of (vivo.procesos || []).filter((x) => x.ejecuciones)) {
-        const de = (D) => ((D.procesos || []).find((x) => x.id === id) || {}).ejecuciones || [];
-        const pv = (vivo.procesos || []).find((x) => x.id === id);
-        if (!pv || !(nuevo.procesos || []).some((x) => x.id === id)) continue;
+      for (const pv of vivo.procesos || []) {
+        const de = (D) => ((D.procesos || []).find((x) => x.id === pv.id) || {}).ejecuciones || [];
+        // Solo los procesos que el guion ha cambiado de verdad: los demás puede haberlos tocado otro mientras corría.
+        if (!(nuevo.procesos || []).some((x) => x.id === pv.id) || JSON.stringify(de(nuevo)) === JSON.stringify(de(base))) continue;
         const b = new Map(de(base).map((e) => [e.id, JSON.stringify(e)])), v = new Map(de(vivo).map((e) => [e.id, e]));
         const tocada = (e) => e && JSON.stringify(e) !== b.get(e.id);   // la ha cambiado la persona mientras corría: se queda la suya
-        const filas = de(nuevo).map((e) => (tocada(v.get(e.id)) ? v.get(e.id) : e));
-        for (const e of de(vivo)) if (tocada(e) && !filas.some((f) => f.id === e.id)) filas.push(e);
+        // Una fila que se ha quitado mientras corría no vuelve.
+        const filas = de(nuevo).filter((e) => v.has(e.id) || !b.has(e.id)).map((e) => (tocada(v.get(e.id)) ? v.get(e.id) : e));
+        for (const e of de(vivo)) if (tocada(e) && !filas.some((x) => x.id === e.id)) filas.push(e);
         if (JSON.stringify(filas) !== JSON.stringify(de(vivo))) { pv.ejecuciones = filas; pv.seguimiento_al_dia = new Date().toISOString(); cambia = true; }
       }
       if (cambia) escribirDatos(vivo);

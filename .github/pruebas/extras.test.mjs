@@ -47,19 +47,25 @@ test('calendario con el permiso de otra herramienta: se lee y se crea, y desde a
     assert.equal((await m.pide('/api/calendario/estado')).j.conectado, true);
     const l = (await m.pide('/api/calendario/lista')).j; assert.equal(l.fijo, true); assert.deepEqual(l.calendarios.map(c => [c.nombre, c.marcado, c.principal]), [['Personal', true, true], ['Taller', false, false]]);
     assert.equal((await m.pide('/api/calendario')).j.eventos.length, 3); assert.ok(!g.visto.some(x => /calendarList/.test(x.ruta)), 'no se pide la lista');
+    const c = (await m.pide('/api/calendario/cambiar', { accion: 'crear', titulo: 'Medir la terraza', inicio: hoy() + 'T18:00:00+01:00', fin: hoy() + 'T18:30:00+01:00' })).j.evento; assert.equal(c.titulo, 'Medir la terraza'); assert.equal(c.calId, 'ana@ejemplo.test');
+    assert.ok(g.visto.some(x => x.metodo === 'POST' && /\/events\?sendUpdates=none/.test(x.ruta)), 'sin avisar a nadie');
+    assert.equal((await m.pide('/api/calendario/cambiar', { accion: 'mover', id: c.id, calId: c.calId, inicio: hoy() + 'T19:00:00+01:00', fin: hoy() + 'T19:30:00+01:00' })).s, 200); assert.equal((await m.pide('/api/calendario/cambiar', { accion: 'borrar', id: c.id, calId: c.calId })).s, 200); assert.equal((await m.pide('/api/calendario')).j.eventos.length, 3);
     for (const [r, b] of [['conectar'], ['vuelta?code=c'], ['desconectar', {}]]) assert.equal((await m.pide('/api/calendario/' + r, b)).s, 404, r);
     assert.equal(fs.readFileSync(permiso, 'utf8'), antes); assert.ok(!fs.existsSync(path.join(m.conf, 'calendario')));
   } finally { await m.parar(); g.servidor.close(); } });
 
 test('tabla y decisiones propias: el guion solo cambia las filas, y se usa tu módulo', async () => {
   const m = montar({ puerto: 4785, datos: EJEMPLO, pantallas: ON, buzon: false }), { a } = conExtras(m), guion = path.join(m.casa, 'tabla.mjs'), dec = path.join(m.casa, 'dec.mjs');
-  fs.writeFileSync(guion, "// --sin-cobros\nimport fs from 'node:fs'; const f = process.env.PLATAFORMA_DATOS, w = {}; new Function('window', fs.readFileSync(f, 'utf8'))(w); const D = w.PLATAFORMA; D.cliente = 'NO'; const p = D.procesos.find(x => x.ejecuciones); p.ejecuciones.push({ id: 'nuevo', nombre: 'Nuevo', pasos: {} }); fs.writeFileSync(f, 'window.PLATAFORMA = ' + JSON.stringify(D) + ';\\n');");
-  fs.writeFileSync(dec, "export const leer = () => [{ id: 'mia', titulo: 'Mía', opciones: [] }];");
+  fs.writeFileSync(guion, "// --sin-cobros\nimport fs from 'node:fs'; const f = process.env.PLATAFORMA_DATOS, w = {}; new Function('window', fs.readFileSync(f, 'utf8'))(w); const D = w.PLATAFORMA; D.cliente = 'NO'; const p = D.procesos.find(x => x.ejecuciones); p.ejecuciones.push({ id: 'nuevo', nombre: 'Nuevo', pasos: {} }); await new Promise(ok => setTimeout(ok, 1200)); fs.writeFileSync(f, 'window.PLATAFORMA = ' + JSON.stringify(D) + ';\\n');");
+  fs.writeFileSync(dec, "let l = [{ id: 'mia', titulo: 'Mía', opciones: [{ id: 'a', texto: 'Sí' }], elegidas: [], estado: 'pendiente' }]; export const leer = () => l; export const responder = b => { l[0].elegidas = b.elegidas; return l; }; export const descartar = () => { l[0].estado = 'descartada'; return l; }; export const tarea = async () => { throw new Error('sin red'); };");
   const datos = () => { const v = {}; new Function('window', fs.readFileSync(path.join(m.dir, 'datos.js'), 'utf8'))(v); return v.PLATAFORMA; };
-  const d0 = datos(); d0.procesos[0].ejecuciones = d0.procesos[0].ejecuciones || [{ id: 'e1', nombre: 'Paco', pasos: {} }]; const n = d0.procesos[0].ejecuciones.length; fs.writeFileSync(path.join(m.dir, 'datos.js'), 'window.PLATAFORMA = ' + JSON.stringify(d0) + ';\n');
+  const d0 = datos(); d0.procesos[0].ejecuciones = d0.procesos[0].ejecuciones || [{ id: 'e1', nombre: 'Paco', pasos: {} }]; d0.procesos[0].ejecuciones.push({ id: 'fuera', nombre: 'Se quita', pasos: {} }); d0.procesos.push({ id: 'cobros', nombre: 'Cobros', fases: [], ejecuciones: [{ id: 'c1', nombre: 'Uno', pasos: {} }, { id: 'c2', nombre: 'Dos', pasos: {} }] }); const n = d0.procesos[0].ejecuciones.length; fs.writeFileSync(path.join(m.dir, 'datos.js'), 'window.PLATAFORMA = ' + JSON.stringify(d0) + ';\n');
   fs.writeFileSync(path.join(m.conf, 'ajustes.json'), JSON.stringify({ ...a, tabla: guion, decisiones: dec })); try { await m.arrancar();
     assert.equal((await m.pide('/api/estado')).j.tabla.puede, true); await m.pide('/api/tabla', {});
+    const dv = datos(); dv.procesos[0].ejecuciones = dv.procesos[0].ejecuciones.filter(e => e.id !== 'fuera'); dv.procesos.at(-1).ejecuciones = [{ id: 'c2', nombre: 'Dos, cobrado', pasos: {} }]; fs.writeFileSync(path.join(m.dir, 'datos.js'), 'window.PLATAFORMA = ' + JSON.stringify(dv) + ';\n');   // esto pasa mientras el guion corre
     for (let i = 0; i < 100 && (await m.pide('/api/estado')).j.tabla.en_marcha; i++) await new Promise(ok => setTimeout(ok, 100));
-    assert.equal((await m.pide('/api/estado')).j.tabla.error, null); assert.equal(datos().procesos[0].ejecuciones.length, n + 1); assert.equal(datos().cliente, EJEMPLO.cliente);
+    assert.equal((await m.pide('/api/estado')).j.tabla.error, null); assert.equal(datos().procesos[0].ejecuciones.length, n, 'entra la nueva y no vuelve la quitada'); assert.ok(!datos().procesos[0].ejecuciones.some(e => e.id === 'fuera')); assert.deepEqual(datos().procesos.at(-1).ejecuciones, [{ id: 'c2', nombre: 'Dos, cobrado', pasos: {} }], 'lo de otro proceso no se toca'); assert.equal(datos().cliente, EJEMPLO.cliente);
     assert.match(JSON.stringify((await m.pide('/api/decisiones')).j), /Mía/);
+    assert.deepEqual((await m.pide('/api/decisiones/responder', { id: 'mia', elegidas: ['a'] })).j.lista[0].elegidas, ['a']);
+    const x = await m.pide('/api/decisiones/descartar', { id: 'mia' }); assert.equal(x.s, 200); assert.equal(x.j.lista[0].estado, 'descartada', 'aunque falle lo que va por detrás');
   } finally { await m.parar(); } });
