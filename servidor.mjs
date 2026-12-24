@@ -183,6 +183,7 @@ function moverSkill(ruta, activar) {
 const corta = r => r.replace(os.homedir(), '~');
 // Las rutinas que este ordenador deja de lanzar él solo cuando las apagas (la lista la escribe su pasada). Esas no quedan «Por aplicar».
 const OBEDECE = process.env.PLATAFORMA_OBEDECE || path.join(os.homedir(), '.6grados', 'rutinas', 'obedece.json');
+const proponen = () => { try { const l = JSON.parse(fs.readFileSync(OBEDECE, 'utf8')).proponen; return Array.isArray(l) ? l.filter(x => typeof x === 'string') : null; } catch { return null; } };   // null: aquí nadie lo respeta solo; lo aplica Claude
 const obedecen = () => { try { const l = JSON.parse(fs.readFileSync(OBEDECE, 'utf8')).rutinas; return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch { return []; } };
 
 // ---------- las acciones (las mismas para la web local y para las órdenes que llegan del puente web) ----------
@@ -317,7 +318,7 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion() });
     }
     if (url.pathname === '/api/buzon' || url.pathname === '/api/buzon/foto' || url.pathname === '/api/buzon/audio' || url.pathname === '/api/buzon/adjunto' || url.pathname === '/api/buzon/enviar' || url.pathname === '/api/buzon/refrescar' || url.pathname === '/api/buzon/actualizar' || url.pathname === '/api/buzon/contactos' || url.pathname === '/api/buzon/nuevo' || url.pathname === '/api/buzon/llamar') {
       const b = await elBuzon();

@@ -164,3 +164,14 @@ test('menú: se lee el de antes, se mueven pestañas y secciones, y ninguna pest
   G[1].items.push('e'); assert.equal(ve(g), 'Clientes:c Mi día:abde');   // una pestaña nueva de una sección que ya no está
   g = m.quitarSeccion(m.ordenMenu(G, g), 'x1'); assert.equal(ve(g), 'Mi día:cabde'); assert.equal(ve(m.quitarSeccion(m.ordenMenu(G, g), 'hoy')), 'Mi día:cabde');
 });
+
+test('rutinas: «Me lo propone» en las tres formas; el ordenador dice en cuáles lo respeta solo, y si no, lo aplica Claude', async () => {
+  const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), i = html.indexOf('  var FRASE_PROPONE ='), f = html.indexOf('\n  }\n', html.indexOf('  function describirCambio(c)'));
+  const dice = new Function('tit', 'skillPorNombre', 'fraseDisparador', 'fraseDonde', html.slice(i, f + 4) + 'return describirCambio;')(() => '', () => null, () => 'los viernes a las 18:00', () => '');
+  assert.match(dice({ que: 'modo-tarea', nombre: 'Informe', modo: 'propone' }), /me lo proponga .* espere mi sí/); assert.match(dice({ que: 'modo-tarea', nombre: 'Informe', modo: 'automatico' }), /directamente, sin preguntarme/);
+  const crear = modo => dice({ que: 'crear-tarea-programada', nombre: 'Informe', skill: 'informe', disparador: { tipo: 'hora' }, modo });
+  assert.match(crear('propone'), /espere mi sí/); assert.doesNotMatch(crear('automatico'), /espere mi sí/);
+  const sec = modo => dice({ que: 'encadenar-skill', skill: 'a', despues: 'b', modo }); assert.match(sec('propone'), /me proponga lanzar la skill .b. y espere mi sí/); assert.match(sec(undefined), /que lance la skill .b.\. Añádelo/);
+  const m = montar({ puerto: 4788, datos: EJEMPLO }); m.env.PLATAFORMA_OBEDECE = path.join(m.casa, 'obedece.json'); try { await m.arrancar();
+    assert.equal((await m.pide('/api/estado')).j.proponen, null); fs.writeFileSync(m.env.PLATAFORMA_OBEDECE, JSON.stringify({ rutinas: ['a', 'b'], proponen: ['a', 3] })); assert.deepEqual((await m.pide('/api/estado')).j.proponen, ['a']);
+  } finally { await m.parar(); } });

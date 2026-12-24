@@ -730,7 +730,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .forma .logo svg { width: 19px; height: 19px; }
 .forma b { font-weight: 500; font-size: 15px; }
 .forma small { color: var(--tinta-2); font-size: 13px; line-height: 1.4; }
-.cadena { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) auto 32px; gap: 12px; align-items: center; padding: 14px 18px; }
+.cadena { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) auto auto 32px; gap: 12px; align-items: center; padding: 14px 18px; }
 .cadena + .cadena { border-top: 1px solid var(--linea); }
 .cadena .eslabon { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .cadena .eslabon b { font-weight: 500; font-size: 15px; display: block; }
@@ -765,18 +765,19 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
   .cadena .eslabon.b { grid-column: 1; }
   .cadena .eslabon.b::before { content: '→'; color: var(--tinta-3); margin-right: -4px; }
   .cadena > .mas { grid-column: 2; grid-row: 1; }
-  .cadena .pend { grid-column: 1; }
+  .cadena .pend, .cadena .modo { grid-column: 1; justify-self: start; }
 }
 .cond { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto 44px 32px; gap: 16px; align-items: center; padding: 14px 18px; }
 .cond + .cond { border-top: 1px solid var(--linea); }
 .cond.apagada > :not(.interruptor):not(.mas) { opacity: .45; }
-.cond.hora, .cabeza-cond.hora { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 76px 44px 32px; }
+.cond.hora, .cabeza-cond.hora { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 206px 68px 44px 32px; } .cond .modo { justify-self: start; } .modo-fijo { font-size: 12.5px; color: var(--tinta-3); padding-left: 12px; }
 .cond .hace > b { font-weight: 500; font-size: 15px; color: var(--tinta); line-height: 1.35; }
 .cond.falla { box-shadow: inset 3px 0 0 var(--mal); }
 .acc-hora { display: flex; gap: 8px; justify-content: flex-end; }
 @media (max-width: 1100px) {
   .cond.hora { grid-template-columns: minmax(0, 1fr) 76px 44px 32px; gap: 8px 12px; }
   .cond.hora .si { grid-column: 1; grid-row: 1; } .cond.hora .acc-hora { grid-column: 2; grid-row: 1; } .cond.hora .hace { grid-column: 1 / 5; grid-row: 2; }
+  .cond.hora > .interruptor { grid-column: 3; } .cond.hora > .mas { grid-column: 4; }
 }
 .cond .si { font-weight: 500; font-size: 15px; line-height: 1.35; }
 .cond .si small { display: block; font-weight: 400; font-size: 12.5px; color: var(--tinta-3); margin-top: 2px; }
@@ -1288,6 +1289,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     capas: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
     campana: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
     evento: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+    mano: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     asa: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
     entrar: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H4"/>',
     herramienta: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
@@ -1648,6 +1650,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   var vistaPr = params.get('vista') === 'procesos' || procesoAbierto ? 'procesos' : 'toca';
   var filtroProc = params.get('filtro') || '', filtroInst = params.get('de') || '', comentAbierto = null;
   var filtroCon = 'todos', filtroApps = params.get('artefactos') === '1' ? 'artefactos' : 'apps';
+  var proponenYa = null;   // rutinas en las que tu ordenador ya respeta «Me lo propone» sin pasar por Claude; null: no lo dice, y el cambio lo aplica Claude
   var obedecen = [];   // rutinas que tu ordenador deja de lanzar solo con apagarlas aquí (sin pasar por Claude)
   var puente = false, pendientes = 0, listaCambios = [], carpeta = '', busca = '';
   var sinClaude = null;   // Claude sin sesión en este ordenador (servidor.mjs)
@@ -1682,7 +1685,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null;
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
-    obedecen = j.obedecen || []; pant = j.pantallas || null;
+    obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
     tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones');
   }
   function comprobarPuente() {
@@ -1872,20 +1875,23 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function fraseDonde(c) {
     return c.donde === 'en la nube' ? ' Que se ejecute en la nube (rutina en la nube de Claude), no en mi ordenador.' : c.donde ? ' Que se ejecute en mi ordenador (tarea programada local).' : '';
   }
+  // «Me lo propone»: vale para las tres formas de lanzar una skill. Lo normal es Automático (`modo` vacío).
+  var FRASE_PROPONE = ' Cuando le toque, que no lo haga todavía: que me lo proponga (qué haría y con qué) y espere mi sí.';
   function describirCambio(c) {
     var nom = '«' + (c.nombre || c.skill || '') + '»';
     switch (c.que) {
       case 'cambiar-disparador': return 'Cambia cuándo se lanza la tarea programada ' + nom + ': ' + fraseDisparador(c.disparador) + '.' + fraseDonde(c);
       case 'activar-tarea': return 'Vuelve a poner en marcha la tarea programada ' + nom + '.';
+      case 'modo-tarea': return c.modo === 'propone' ? 'La tarea programada ' + nom + ' pasa a «Me lo propone».' + FRASE_PROPONE : 'La tarea programada ' + nom + ' vuelve a «Automático»: que lo haga directamente, sin preguntarme.';
       case 'pausar-tarea': return 'Pausa la tarea programada ' + nom + '.';
       case 'borrar-tarea': return 'Borra la tarea programada ' + nom + ' (ya no está en la plataforma).';
       case 'crear-tarea-programada':
         if (c.disparador && c.disparador.tipo === 'skill') return 'Cuando termine la skill `' + c.disparador.skill + '`, que lance ' + (c.skill ? 'la skill `' + c.skill + '`' : 'esto: ' + c.texto) + '. Añádelo como último paso de `' + c.disparador.skill + '`.';
         var hace = c.skill ? 'use la skill `' + c.skill + '`' : 'haga esto: ' + c.texto;
         if (c.disparador && c.disparador.tipo === 'correo') return 'Crea una tarea programada que revise mi correo cada hora y, cuando llegue uno que ' + c.disparador.condicion + ', ' + hace + '. Si no llega ninguno así, que no haga nada.';
-        if (c.disparador && c.disparador.tipo === 'hora') return 'Crea una tarea programada que se lance ' + fraseDisparador(c.disparador) + ' y ' + hace + '.' + fraseDonde(c);
+        if (c.disparador && c.disparador.tipo === 'hora') return 'Crea una tarea programada que se lance ' + fraseDisparador(c.disparador) + ' y ' + hace + '.' + fraseDonde(c) + (c.modo === 'propone' ? FRASE_PROPONE : '');
         return 'Crea una rutina que se lance ' + fraseDisparador(c.disparador) + ' y ' + hace + '.';
-      case 'encadenar-skill': return 'Cuando termine la skill `' + c.skill + '`, que lance ' + (c.despues ? 'la skill `' + c.despues + '`' : 'lo que te digo') + (c.texto ? ' (' + c.texto + ')' : '') + '. Añádelo como último paso de su SKILL.md.';
+      case 'encadenar-skill': return 'Cuando termine la skill `' + c.skill + '`, que ' + (c.modo === 'propone' ? 'me proponga lanzar ' : 'lance ') + (c.despues ? 'la skill `' + c.despues + '`' : 'lo que te digo') + (c.texto ? ' (' + c.texto + ')' : '') + (c.modo === 'propone' ? ' y espere mi sí, sin lanzarla sola' : '') + '. Añádelo como último paso de su SKILL.md' + (c.cambia ? ', en lugar de lo que dijera ahora sobre esto' : '') + '.';
       case 'quitar-encadenado': return 'Quita del final de la skill `' + c.skill + '` que lance ' + (c.despues ? '`' + c.despues + '`' : 'otra skill') + (c.texto ? ' (' + c.texto + ')' : '') + '.';
       default: return 'Cambio «' + c.que + '»: ' + JSON.stringify(c);
     }
@@ -2038,10 +2044,10 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var p = x.hora.split(':');
     return [(+p[1] || 0) + ' ' + (+p[0] || 0) + ' * * ' + dow];
   }
-  function editarDisparador(titulo, previo, alGuardar, excluir, dondePrevio) {
+  function editarDisparador(titulo, previo, alGuardar, excluir, dondePrevio, modoPrevio) {   // modoPrevio: 'propone' o 'automatico'; sin él no se pregunta
     var calendario = SOLO_CALENDARIO;
     var tipo = calendario || !previo || previo.tipo === 'hora' ? 'hora' : 'evento';
-    var hs = leerHorario(previo), donde = dondePrevio === 'en la nube' ? 'en la nube' : 'en tu ordenador';
+    var modo = modoPrevio, hs = leerHorario(previo), donde = dondePrevio === 'en la nube' ? 'en la nube' : 'en tu ordenador';
     // «Cuando pasa algo» (solo si SOLO_CALENDARIO es false) tiene tres clases: llega un correo que…, termina otra skill, u otra cosa.
     var clase = previo && previo.tipo === 'skill' ? 'skill' : previo && previo.tipo === 'evento' ? 'otro' : 'correo';
     var cond = (previo && previo.condicion) || '', trasSkill = (previo && previo.skill) || '';
@@ -2107,6 +2113,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
             cont.appendChild(h('label', {}, ['O escríbelo tú', h('input', { type: 'text', placeholder: 'Al subir una foto a mi carpeta de tickets', onchange: function () { if (this.value.trim()) { ev = this.value.trim(); dibujar(); } } })]));
           }
         }
+        if (modoPrevio) cont.appendChild(h('div', { class: 'etiqueta-dias' }, [h('span', {}, 'Cuando le toque'), h('div', { class: 'segmento' }, [['automatico', 'Automático', 'rayo'], ['propone', 'Me lo propone', 'mano']].map(function (o) {
+          return h('button', { type: 'button', class: modo === o[0] ? 'on' : '', onclick: function () { modo = o[0]; dibujar(); } }, [svg(o[2]), o[1]]);
+        })), h('p', { style: 'margin:0' }, modo === 'propone' ? 'Te dice qué haría y no hace nada hasta que le digas que sí.' : 'Lo hace directamente.')]));
         var resumen = h('div', { class: 'resumen' }, [svg(tipo === 'hora' ? 'reloj' : clase === 'correo' ? 'sobre' : clase === 'skill' ? 'cadena' : 'evento'), h('span', {}, tipo !== 'hora' || hs.every(function (u) { return u.dias.length; }) ? texto() : 'Elige al menos un día en cada horario')]);
         cont.appendChild(resumen);
       }
@@ -2124,7 +2133,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
             else if (clase === 'correo') { if (!cond) return avisar('Escribe qué tiene que tener el correo'); d = { tipo: 'correo', condicion: cond, texto: texto(), cron: '0 * * * *' }; }
             else if (clase === 'skill') { if (!trasSkill) return avisar('Elige la skill'); d = { tipo: 'skill', skill: trasSkill, texto: texto() }; }
             else d = { tipo: 'evento', texto: ev };
-            cerrar(); alGuardar(d, donde);
+            cerrar(); alGuardar(d, donde, modo);
           } }, 'Guardar')
         ])];
     });
@@ -2279,12 +2288,12 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // Programar: crea una rutina que lanza una skill (o lo que el cliente escriba) a una hora o cuando pasa algo.
   function programarSkill(s, libre) {
     if (!puente) return sinPuente();
-    editarDisparador(s ? 'Programar «' + tit(s) + '»' : '¿Cuándo se lanza?', null, function (disp, donde) { crearRutina(s, libre, disp, donde); }, s && s.nombre, 'en tu ordenador');
+    editarDisparador(s ? 'Programar «' + tit(s) + '»' : '¿Cuándo se lanza?', null, function (disp, donde, modo) { crearRutina(s, libre, disp, donde, modo); }, s && s.nombre, 'en tu ordenador', 'automatico');
   }
-  function crearRutina(s, libre, disp, donde) {
+  function crearRutina(s, libre, disp, donde, modo) {
     var r = { id: uid(), nombre: s ? tit(s) : libre, que: s ? (s.para || '') : libre, activa: true, disparador: disp, cuando: disp.texto, donde: donde || 'en tu ordenador', skill: s ? s.nombre : null, pendiente: 'crear' };
-    D.rutinas.push(r); if (s) s.programada = disp.texto; guardar(); pintar();
-    apuntarCambio({ que: 'crear-tarea-programada', rutina: r.id, nombre: r.nombre, skill: r.skill, texto: s ? null : libre, disparador: disp, donde: r.donde });
+    if (modo === 'propone') r.modo = modo; D.rutinas.push(r); if (s) s.programada = disp.texto; guardar(); pintar();
+    apuntarCambio({ que: 'crear-tarea-programada', rutina: r.id, nombre: r.nombre, skill: r.skill, texto: s ? null : libre, disparador: disp, donde: r.donde, modo: modoDe(r) });
     avisar('Programada: ' + disp.texto);
   }
   // Elegir una skill de la lista o decirlo con tus palabras. Lo usan «Nueva rutina» y «Al terminar…».
@@ -2384,17 +2393,17 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function nuevaRutina() {
     if (!puente) return sinPuente();
     // Primero el panel de días y hora (es lo que se espera al elegir «Por hora»), después qué lanza.
-    editarDisparador('Nueva rutina · ¿cuándo se lanza?', null, function (disp, donde) {
+    editarDisparador('Nueva rutina · ¿cuándo se lanza?', null, function (disp, donde, modo) {
       elegirSkill('¿Qué lanza ' + disp.texto.charAt(0).toLowerCase() + disp.texto.slice(1) + '?', 'Elige la skill o dilo con tus palabras.', null, null, function (n, t) {
-        crearRutina(n ? skillPorNombre(n) : null, t, disp, donde);
+        crearRutina(n ? skillPorNombre(n) : null, t, disp, donde, modo);
       }, null, 'Guardar');
-    }, null, 'en tu ordenador');
+    }, null, 'en tu ordenador', 'automatico');
   }
   // Encadenar: al terminar una skill, que se lance otra. Lo aplica Claude añadiendo el último paso a su SKILL.md.
-  function ponerCadena(s, n, t) {
+  function ponerCadena(s, n, t, modo) {
     var antes = s.despues;
-    s.despues = { skill: n || null, texto: t || '', pendiente: true }; guardar(); pintar();
-    apuntarCambio({ que: 'encadenar-skill', skill: s.nombre, nombre: tit(s), despues: n || null, texto: t || '' });
+    s.despues = { skill: n || null, texto: t || '', pendiente: true }; if (modoDe(modo ? { modo: modo } : antes) === 'propone') s.despues.modo = 'propone'; guardar(); pintar();
+    apuntarCambio({ que: 'encadenar-skill', skill: s.nombre, nombre: tit(s), despues: n || null, texto: t || '', modo: modoDe(s.despues) });
     avisar('Al terminar «' + tit(s) + '», lanzará ' + (n ? '«' + tit(skillPorNombre(n)) + '»' : 'lo que has escrito'), function () {
       if (antes) s.despues = antes; else delete s.despues; guardar(); pintar();
       apuntarCambio({ que: 'quitar-encadenado', skill: s.nombre, nombre: tit(s), despues: n || null, texto: t || '' });
@@ -2403,7 +2412,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function quitarCadena(s) {
     var p = s.despues; delete s.despues; guardar(); pintar();
     apuntarCambio({ que: 'quitar-encadenado', skill: s.nombre, nombre: tit(s), despues: p.skill, texto: p.texto });
-    avisar('Ya no lanza nada al terminar', function () { ponerCadena(s, p.skill, p.texto); });
+    avisar('Ya no lanza nada al terminar', function () { ponerCadena(s, p.skill, p.texto, p.modo); });
   }
   function encadenarSkill(s) {
     if (!puente) return sinPuente();
@@ -2425,8 +2434,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   ];
   function cadenas() {   // cada par «A termina → lanza B», de las skills (despues) y de las rutinas viejas que esperan a otra skill
     var l = [];
-    D.skills.forEach(function (s) { if (s.despues && (s.despues.skill || s.despues.texto)) l.push({ a: s, b: s.despues.skill ? skillPorNombre(s.despues.skill) || { nombre: s.despues.skill } : null, texto: s.despues.texto, pendiente: s.despues.pendiente }); });
-    D.rutinas.forEach(function (r) { if (r.disparador && r.disparador.tipo === 'skill') l.push({ a: skillPorNombre(r.disparador.skill) || { nombre: r.disparador.skill }, b: r.skill ? skillPorNombre(r.skill) || { nombre: r.skill } : null, texto: r.skill ? '' : r.que, rutina: r, pendiente: r.pendiente }); });
+    D.skills.forEach(function (s) { if (s.despues && (s.despues.skill || s.despues.texto)) l.push({ a: s, b: s.despues.skill ? skillPorNombre(s.despues.skill) || { nombre: s.despues.skill } : null, texto: s.despues.texto, pendiente: s.despues.pendiente, modo: modoDe(s.despues) }); });
+    D.rutinas.forEach(function (r) { if (r.disparador && r.disparador.tipo === 'skill') l.push({ a: skillPorNombre(r.disparador.skill) || { nombre: r.disparador.skill }, b: r.skill ? skillPorNombre(r.skill) || { nombre: r.skill } : null, texto: r.skill ? '' : r.que, rutina: r, pendiente: r.pendiente, modo: modoDe(r) }); });
     return l;
   }
   function porDentro() { return D.skills.filter(function (s) { return (s.llama_a || []).length; }); }   // las que llaman a otras mientras trabajan
@@ -2604,8 +2613,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           var rsHora = D.rutinas.filter(function (r) { return r.skill === s.nombre && (!r.disparador || r.disparador.tipo !== 'skill'); });
           rsHora.forEach(function (r) {
             var t = (r.disparador && r.disparador.texto) || r.cuando || '';
-            chips.push(h('button', { class: 'chip-cuando fijo abre-menu' + (r.activa ? '' : ' pausada'), title: 'Por hora: ' + t + (r.activa ? '' : ' (en pausa)'), onclick: function (e) {
-              menuFlot(e.currentTarget, [{ texto: 'Cambiar cuándo', accion: function () { editarRutina(r); } }, { texto: r.activa ? 'Pausar' : 'Poner en marcha', accion: function () { pausarRutina(r); } }, { texto: 'Ejecutar ahora', accion: function () { ejecutarAhora(r); } }, { texto: 'Eliminar', peligro: true, accion: function () { eliminarRutina(r); } }]);
+            chips.push(h('button', { class: 'chip-cuando fijo abre-menu' + (r.activa ? '' : ' pausada'), title: 'Por hora: ' + t + (!r.activa ? ' (en pausa)' : modoDe(r) === 'propone' ? ' (te lo propone)' : ''), onclick: function (e) {
+              menuFlot(e.currentTarget, [{ texto: 'Cambiar cuándo', accion: function () { editarRutina(r); } }, { texto: r.activa ? 'Pausar' : 'Poner en marcha', accion: function () { pausarRutina(r); } }, puedeProponer(r) ? { texto: modoDe(r) === 'automatico' ? 'Que me lo proponga' : 'Ponerla automática', accion: function () { modoRutina(r, modoDe(r) === 'automatico' ? 'propone' : 'automatico'); } } : null, { texto: 'Ejecutar ahora', accion: function () { ejecutarAhora(r); } }, { texto: 'Eliminar', peligro: true, accion: function () { eliminarRutina(r); } }].filter(Boolean));
             } }, [svg('reloj'), h('span', { class: 'corto' }, corto(t, 34)), r.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
           });
           if (s.programada && !rsHora.length) chips.push(h('span', { class: 'chip-cuando', title: 'Por hora: ' + s.programada }, [svg('reloj'), h('span', { class: 'corto' }, corto(s.programada, 34))]));
@@ -2617,7 +2626,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           cs.filter(function (k) { return k.b && k.b.nombre === s.nombre; }).forEach(function (k) {
             chips.push(h('button', { class: 'chip-cuando fijo abre-menu', title: 'Secuencial: se lanza al terminar «' + tit(k.a) + '»', onclick: function (e) {
               if (k.rutina) return editarRutina(k.rutina);
-              menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { despuesDe(s, k.a.nombre); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(k.a); } }]);
+              menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { despuesDe(s, k.a.nombre); } }, { texto: k.modo === 'automatico' ? 'Que me lo proponga' : 'Ponerla automática', accion: function () { modoCadena(k, k.modo === 'automatico' ? 'propone' : 'automatico'); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(k.a); } }]);
             } }, [svg('cadena'), h('span', { class: 'corto' }, 'Tras ' + corto(tit(k.a), 28)), k.pendiente ? h('i', { class: 'punto pendiente' }) : null]));
           });
           if (s.despues && (s.despues.skill || s.despues.texto)) {
@@ -2667,13 +2676,13 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function todasRutinas() {
     var l = [];
     D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; }).forEach(function (r) {
-      l.push({ tipo: 'hora', ico: 'reloj', etq: 'Por hora', cuando: (r.disparador && r.disparador.texto) || r.cuando || '', nombre: r.nombre, skill: r.skill, texto: '', activa: r.activa, estado: r.activa ? 'En marcha' : 'En pausa', pendiente: r.pendiente, r: r });
+      l.push({ tipo: 'hora', ico: 'reloj', etq: 'Por hora', cuando: (r.disparador && r.disparador.texto) || r.cuando || '', nombre: r.nombre, skill: r.skill, texto: '', activa: r.activa, estado: !r.activa ? 'En pausa' : modoDe(r) === 'propone' ? 'Te la propone' : 'En marcha', pendiente: r.pendiente, r: r });
     });
     D.condiciones.forEach(function (c) {
       l.push({ tipo: 'condicion', ico: 'rama', etq: 'Por condición', cuando: c.condicion, nombre: '', skill: c.skill, texto: c.accion, activa: c.activa, estado: !c.activa ? 'En pausa' : c.modo === 'automatico' ? 'Automática' : 'Te la propone' });
     });
     cadenas().forEach(function (k) {
-      l.push({ tipo: 'secuencial', ico: 'cadena', etq: 'Secuencial', cuando: 'Al terminar «' + tit(k.a) + '»', nombre: '', skill: k.b ? k.b.nombre : '', texto: k.b ? '' : k.texto, activa: true, estado: 'En marcha', pendiente: k.pendiente });
+      l.push({ tipo: 'secuencial', ico: 'cadena', etq: 'Secuencial', cuando: 'Al terminar «' + tit(k.a) + '»', nombre: '', skill: k.b ? k.b.nombre : '', texto: k.b ? '' : k.texto, activa: true, estado: k.modo === 'propone' ? 'Te la propone' : 'En marcha', pendiente: k.pendiente });
     });
     porDentro().forEach(function (a) {
       l.push({ tipo: 'secuencial', ico: 'cadena', etq: 'Secuencial · por dentro', cuando: 'Mientras trabaja «' + tit(a) + '»', nombre: '', skills: a.llama_a, activa: a.activada !== false, estado: a.activada !== false ? 'En marcha' : 'Apagada' });
@@ -2734,7 +2743,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           encadenarSkill(a);
         });
       } }, [svg('mas'), 'Nueva secuencia'])]),
-      h('p', { class: 'sub' }, 'Cuando termina una skill, llama a la siguiente. Claude lo deja escrito como último paso de la primera.')
+      h('p', { class: 'sub' }, 'Cuando termina una skill, llama a la siguiente. Claude lo deja escrito como último paso de la primera. En «Me lo propone», te pregunta antes de lanzarla.')
     ]);
     function eslabon(s, cls, texto) {
       return h('div', { class: 'eslabon ' + cls }, s ? [logo(s, true), h('div', { style: 'min-width:0' }, [h('b', {}, tit(s)), s.titulo ? h('code', {}, s.nombre) : null])] : [h('div', { class: 'logo plano' }, svg('evento')), h('b', {}, texto || '')]);
@@ -2753,7 +2762,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (!l.length) { nodo.appendChild(h('div', { class: 'vacio' }, 'Aún no hay secuencias tuyas. Pulsa «Nueva secuencia» o, en Skills, «Programar» › Secuencial.')); var d0 = dentro(); if (d0) nodo.appendChild(d0); return nodo; }
     nodo.appendChild(h('div', { class: 'tarjeta lista' }, l.map(function (k) {
       return h('div', { class: 'cadena' }, [
-        eslabon(k.a, 'a'), h('span', { class: 'flecha' }, svg('flecha')), eslabon(k.b, 'b', k.texto),
+        eslabon(k.a, 'a'), h('span', { class: 'flecha' }, svg('flecha')), eslabon(k.b, 'b', k.texto), botonesModo(k.modo, function (m) { modoCadena(k, m); }),
         k.pendiente ? h('span', { class: 'pendiente-aviso pend', title: 'Pulsa «Copiar a IA» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : h('span'),
         k.rutina ? h('span') : h('button', { class: 'mas', 'aria-label': 'Más opciones', onclick: function (e) { menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { encadenarSkill(k.a); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(k.a); } }]); } }, svg('puntos'))
       ]);
@@ -2796,6 +2805,34 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       apuntarCambio({ que: 'crear-tarea-programada', rutina: r.id, nombre: r.nombre, skill: r.skill, texto: r.skill ? null : r.que, disparador: r.disparador, donde: r.donde });
     });
   }
+  function modoDe(x) { return x && x.modo === 'propone' ? 'propone' : 'automatico'; }
+  function botonesModo(actual, alCambiar) {
+    return h('div', { class: 'modo', role: 'group', 'aria-label': 'Cómo se lanza' }, [['propone', 'Me lo propone'], ['automatico', 'Automático']].map(function (o) {
+      return h('button', { type: 'button', class: actual === o[0] ? 'on' : '', 'aria-pressed': actual === o[0] ? 'true' : 'false', title: o[0] === 'propone' ? 'Cuando le toca, te lo propone y espera tu sí' : 'Cuando le toca, lo hace', onclick: function () { alCambiar(o[0]); } }, o[1]);
+    }));
+  }
+  function puedeProponer(r) { return !proponenYa || proponenYa.indexOf(r.id) >= 0; }
+  function modoRutina(r, m) {
+    if (enRemoto() || !puente) return sinPuente();
+    if (modoDe(r) === m) return;
+    function poner(v) {
+      if (v === 'propone') r.modo = v; else delete r.modo;
+      if (!proponenYa) r.pendiente = r.pendiente || 'cambiar';
+      guardar(); pintar(); if (!proponenYa) apuntarCambio({ que: 'modo-tarea', rutina: r.id, nombre: r.nombre, tarea_id: r.tarea_id || null, modo: v });
+    }
+    var antes = modoDe(r); poner(m);
+    avisar((m === 'automatico' ? 'Automático: ' : 'Te lo propone: ') + r.nombre, function () { poner(antes); });
+  }
+  function modoCadena(k, m) {
+    if (k.rutina) return modoRutina(k.rutina, m);
+    if (enRemoto() || !puente) return sinPuente();
+    var d = k.a.despues; if (!d || modoDe(d) === m) return;
+    function poner(v) {
+      if (v === 'propone') d.modo = v; else delete d.modo; d.pendiente = true; guardar(); pintar();
+      apuntarCambio({ que: 'encadenar-skill', skill: k.a.nombre, nombre: tit(k.a), despues: d.skill || null, texto: d.texto || '', modo: v, cambia: true });
+    }
+    poner(m); avisar((m === 'automatico' ? 'Automático: ' : 'Te lo propone: ') + 'al terminar «' + tit(k.a) + '»', function () { poner(m === 'propone' ? 'automatico' : 'propone'); });
+  }
   function modoCondicion(c, m) {
     if (enRemoto() || !puente) return sinPuente();
     if (c.modo === m) return;
@@ -2806,11 +2843,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var rs = D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; });
     var nodo = h('div', {}, [
       h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Por hora'), h('button', { class: 'btn', onclick: nuevaRutina }, [svg('mas'), 'Nueva rutina'])]),
-      h('p', { class: 'sub' }, 'Tareas que Claude lanza solo, los días de la semana y a la hora que elijas. Con ▶ la lanzas ahora, con el lápiz cambias cuándo y con el interruptor la pausas. Si una falla, el martillo se la pasa a Claude para que la arregle.')
+      h('p', { class: 'sub' }, 'Tareas que Claude lanza solo, los días de la semana y a la hora que elijas. En «Me lo propone», cuando le toca espera tu sí. Con ▶ la lanzas ahora, con el lápiz cambias cuándo y con el interruptor la pausas. Si una falla, el martillo se la pasa a Claude para que la arregle.')
     ]);
     if (!rs.length) { nodo.appendChild(h('div', { class: 'vacio' }, 'Aún no hay rutinas. Pulsa «Nueva rutina» o, en Skills, «Programar».')); return nodo; }
     rs = rs.filter(function (r) { return fallosDe(r).length; }).concat(rs.filter(function (r) { return !fallosDe(r).length; }));
-    nodo.appendChild(h('div', { class: 'cabeza-cond hora' }, [h('span', {}, 'Cuándo'), h('span', {}, 'Lanza'), h('span'), h('span'), h('span')]));
+    nodo.appendChild(h('div', { class: 'cabeza-cond hora' }, [h('span', {}, 'Cuándo'), h('span', {}, 'Lanza'), h('span', {}, 'Cómo'), h('span'), h('span'), h('span')]));
     nodo.appendChild(h('div', { class: 'tarjeta lista' }, rs.map(function (r) {
       var d = r.disparador || {}, tp = d.tipo || 'hora', fr = fallosDe(r)[0], s = r.skill ? skillPorNombre(r.skill) : null;
       var sub = [{ hora: '', correo: 'Cuando llega un correo', skill: 'Al terminar otra skill' }[tp] === undefined ? 'Cuando pasa algo' : { hora: '', correo: 'Cuando llega un correo', skill: 'Al terminar otra skill' }[tp],
@@ -2820,6 +2857,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         h('div', { class: 'hace' }, [h('b', {}, r.nombre), r.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : r.skill }, r.skill) : null, r.que && r.que !== r.nombre ? h('span', {}, r.que) : null,
           r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «Copiar a Claude» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
           fr ? bloqueFallo(fr) : null]),
+        puedeProponer(r) ? botonesModo(modoDe(r), function (m) { modoRutina(r, m); }) : h('span', { class: 'modo-fijo', title: 'Esta solo puede ir en automático' }, 'Automático'),
         h('div', { class: 'acc-hora' }, [fr ? botonMartillo(fr) : null,
           h('button', { class: 'btn-coment', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: 'Ejecutar ahora (copia el texto para Claude)', onclick: function () { ejecutarAhora(r); } }, svg('play'))]),
         h('button', { class: 'interruptor' + (r.activa ? ' on' : ''), role: 'switch', 'aria-checked': r.activa ? 'true' : 'false', 'aria-label': (r.activa ? 'Pausar ' : 'Activar ') + r.nombre, onclick: function () { pausarRutina(r); } }),
@@ -2934,18 +2972,10 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     nodo.appendChild(h('div', { class: 'cabeza-cond' }, [h('span', {}, 'Cuando'), h('span', {}, 'Lanza'), h('span', {}, 'Cómo'), h('span'), h('span')]));
     nodo.appendChild(h('div', { class: 'tarjeta lista' }, cs.map(function (c) {
       var s = c.skill ? skillPorNombre(c.skill) : null;
-      function ponerModo(m) {
-        if (enRemoto() || !puente) return sinPuente();
-        if (c.modo === m) return;
-        var antes = c.modo; c.modo = m; guardar(); pintar();
-        avisar((m === 'automatico' ? 'Automático: ' : 'Te lo propone: ') + c.condicion, function () { c.modo = antes; guardar(); pintar(); });
-      }
       return h('div', { class: 'cond' + (c.activa ? '' : ' apagada') }, [
         h('div', { class: 'si' }, [c.condicion, c.mira ? h('small', {}, 'Lo mira en ' + c.mira) : null]),
         h('div', { class: 'hace' }, [c.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : c.skill }, c.skill) : null, c.accion ? h('span', {}, c.accion) : null, c.nota ? h('span', { class: 'nota' }, c.nota) : null]),
-        h('div', { class: 'modo', role: 'group', 'aria-label': 'Cómo se lanza' }, [['propone', 'Me lo propone'], ['automatico', 'Automático']].map(function (o) {
-          return h('button', { class: c.modo === o[0] ? 'on' : '', 'aria-pressed': c.modo === o[0] ? 'true' : 'false', onclick: function () { ponerModo(o[0]); } }, o[1]);
-        })),
+        botonesModo(c.modo, function (m) { modoCondicion(c, m); }),
         h('button', { class: 'interruptor' + (c.activa ? ' on' : ''), role: 'switch', 'aria-checked': c.activa ? 'true' : 'false', 'aria-label': (c.activa ? 'Pausar ' : 'Activar ') + c.condicion, onclick: function () {
           if (enRemoto() || !puente) return sinPuente();
           var v = !c.activa; function poner(val) { c.activa = val; guardar(); pintar(); }
