@@ -342,6 +342,15 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .conf-lista { max-height: 58vh; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
 .fila-conf b { flex: 1; font-weight: 500; }
 .dialogo .conf-puente { margin-top: 12px; }
+.con-arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; }
+.con-arriba .estado-frase { margin: 0; }
+.caja-ia { display: flex; flex-direction: column; gap: 14px; }
+.ia-si { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--tinta-2); }
+.ia-prueba { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ia-puede { display: flex; flex-direction: column; gap: 9px; padding: 14px; border: 1px solid var(--linea); border-radius: 14px; font-size: 13.5px; color: var(--tinta-2); }
+.ia-puede > div { display: flex; gap: 10px; align-items: flex-start; }
+.ia-puede svg { width: 17px; height: 17px; flex: none; margin-top: 1px; }
+.ia-puede b { font-weight: 600; color: var(--tinta); }
 .fila-conf .ico { width: 20px; height: 20px; flex: none; }
 .horario { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--linea); border-radius: 14px; }
 .quitar-h { position: absolute; top: 8px; right: 8px; border: 0; background: none; padding: 4px; color: var(--tinta-2); }
@@ -2247,9 +2256,39 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function reconfigurar(s, c) { copiarAClaude(promptReconfigurar(s, c), 'Copiado. Pégalo en un chat de tu IA y te ayuda a conectar ' + s.servicio); }
 
+  // «Conectar mi IA» (mcp.mjs): con un clic, Claude o Codex leen y apuntan en esta plataforma desde cualquier chat.
+  function botonIA() { return puente ? h('button', { class: 'btn suave conecta-ia', onclick: conectarIA }, [svg('chispa'), 'Conectar mi IA']) : null; }
+  function conectarIA() {
+    var caja = h('div', { class: 'caja-ia' }, h('p', {}, 'Mirando…')), mirar = null, cierra = null, PRUEBA = '¿Qué tengo hoy en mi plataforma?';
+    function pinta(j, haciendo) {
+      var lee = j.puede.filter(function (x) { return !x.escribe; }), escribe = j.puede.filter(function (x) { return x.escribe; });
+      function fila(id, nombre) {
+        var si = j.con.indexOf(id) >= 0;
+        return h('div', { class: 'fila-conf' }, [svg(id === 'claude' ? 'chispa' : 'codigo', 'ico'), h('b', {}, nombre), si ? h('span', { class: 'ia-si' }, [h('i', { class: 'punto ok' }), 'Conectado']) :
+          h('button', { class: 'btn principal', disabled: haciendo ? 'disabled' : null, onclick: function () { hacer('conectar', { con: id }, id, j); } }, haciendo === id ? 'Conectando…' : 'Conectar')]);
+      }
+      caja.textContent = '';
+      [h('div', {}, [j.hay.claude || !j.hay.codex ? fila('claude', 'Claude') : null, j.hay.codex ? fila('codex', 'Codex') : null].filter(Boolean)),
+        j.encendido ? h('div', { class: 'ia-prueba' }, [h('b', {}, j.visto ? 'Tu IA ha entrado ' + hace(new Date(j.visto.en).toISOString()) : 'Abre un chat nuevo y pregunta:'),
+          h('button', { class: 'btn suave', onclick: function () { copiarAClaude(PRUEBA, 'Copiado. Pégalo en un chat nuevo'); } }, [svg('copiar'), '«' + PRUEBA + '»'])]) : null,
+        h('div', { class: 'ia-puede' }, [h('div', {}, [svg('ojo'), h('span', {}, [h('b', {}, 'Ve '), lee.map(function (x) { return x.titulo.replace(/^Ver /, '').replace(/^Cómo viene el día$/, 'tu día'); }).join(', ') || 'nada: no hay pestañas encendidas'])]),
+          escribe.length ? h('div', {}, [svg('lapiz'), h('span', {}, [h('b', {}, 'Hace '), escribe.map(function (x) { return x.titulo.charAt(0).toLowerCase() + x.titulo.slice(1); }).join(', ')])]) : null,
+          h('div', { class: 'no' }, [svg('candado'), h('span', {}, [h('b', {}, 'Solo tú, aquí: '), 'enviar, decidir, borrar y lanzar rutinas'])])].filter(Boolean)),
+        h('div', { class: 'acciones' }, [j.encendido ? h('button', { class: 'btn suave', style: 'margin-right:auto', disabled: haciendo ? 'disabled' : null, onclick: function () { hacer('desconectar', {}, 'fuera', j); } }, haciendo === 'fuera' ? 'Desconectando…' : 'Desconectar') : null, h('button', { class: 'btn suave', onclick: function () { cierra(); } }, 'Cerrar')].filter(Boolean))
+      ].forEach(function (x) { if (x) caja.appendChild(x); });
+    }
+    function hacer(que, b, cual, antes) {
+      clearTimeout(mirar); pinta(antes, cual);
+      api('/api/mcp/' + que, b).then(function (j) { pinta(j); avisar(j.encendido ? 'Conectado. Abre un chat nuevo para usarlo' : 'Desconectado'); seguir(); }, function (e) { pinta(antes); avisar(e.message); seguir(); });
+    }
+    function seguir() { mirar = setTimeout(function () { if (!caja.isConnected) return; api('/api/mcp').then(function (j) { if (caja.isConnected && !caja.contains(document.activeElement)) pinta(j); seguir(); }, seguir); }, 5000); }
+    dialogo(function (cerrar) { cierra = cerrar; return [h('h3', {}, 'Conectar mi IA'), h('p', {}, 'Desde cualquier chat, tu IA verá esta plataforma y apuntará en ella.'), caja]; });
+    api('/api/mcp').then(function (j) { pinta(j); seguir(); }, function (e) { caja.textContent = e.message; });
+  }
+
   function vistaConectores() {
     var ss = D.conectores;
-    if (!ss.length) return h('div', { class: 'vacio' }, 'Todavía no hay conectores. Pídele a Claude que revise los que tienes y los añada.');
+    if (!ss.length) return h('div', {}, [h('div', { class: 'vacio' }, 'Todavía no hay conectores. Pídele a Claude que revise los que tienes y los añada.'), h('p', { style: 'text-align:center' }, botonIA())]);
     var cuentas = [].concat.apply([], ss.map(function (s) { return s.cuentas; }));
     var mal = cuentas.filter(function (c) { return c.estado !== 'ok'; }).length;
     var etq = { ok: 'Funciona', falla: 'Falla', pendiente: 'Sin comprobar' };
@@ -2263,7 +2302,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var estado = h('p', { class: 'estado-frase' + (mal ? ' mal' : '') }, [h('i'), mal ? mal + (mal === 1 ? ' cuenta por revisar' : ' cuentas por revisar') + ' · ' + (cuentas.length - mal) + ' funcionan' : 'Todo funciona: ' + cuentas.length + (cuentas.length === 1 ? ' cuenta en ' : ' cuentas en ') + ss.length + (ss.length === 1 ? ' servicio.' : ' servicios.')]);
     var orden = vis.filter(conMal).concat(vis.filter(function (s) { return !conMal(s); }));
     return h('div', {}, [
-      estado,
+      h('div', { class: 'con-arriba' }, [estado, botonIA()]),
       h('div', { class: 'barra barra-con' }, [h('div', { class: 'segmento' }, [['todos', 'Todos'], ['varias', 'Con varias cuentas'], ['problemas', 'Por revisar']].map(function (o) {
         return h('button', { class: filtroCon === o[0] ? 'on' : '', onclick: function () { filtroCon = o[0]; pintar(); } }, o[1]);
       }))].concat(filtrosSitio(cuentas))),
@@ -2378,7 +2417,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       dibujar();
       menuArrastre(lista, function (m) { if (!m) dibujar(); else if (m.seccion) poner(moverSeccion(menuDe(), m.seccion, m.antesDe)); else poner(moverMenu(menuDe(), m.id, m.grupo, m.antesDe)); },
         { fila: '.fila-conf[data-id]', grupo: '.conf-grupo[data-grupo]', asa: '.asa', secciones: true, scroll: lista });
-      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaPuente(cerrar), [pie]);
+      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(puente ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], filaPuente(cerrar), [pie]);
     });
   }
   // En «Configuración», el interruptor del puente web: solo si está encendido o si hay una web publicada con la que usarlo.

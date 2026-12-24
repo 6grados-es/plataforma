@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { googleFalso, montar, EJEMPLO } from './montar.mjs';
 import { PANTALLAS, estadoPantallas } from '../../pantallas.mjs';
@@ -175,3 +176,44 @@ test('rutinas: «Me lo propone» en las tres formas; el ordenador dice en cuále
   const m = montar({ puerto: 4788, datos: EJEMPLO }); m.env.PLATAFORMA_OBEDECE = path.join(m.casa, 'obedece.json'); try { await m.arrancar();
     assert.equal((await m.pide('/api/estado')).j.proponen, null); fs.writeFileSync(m.env.PLATAFORMA_OBEDECE, JSON.stringify({ rutinas: ['a', 'b'], proponen: ['a', 3] })); assert.deepEqual((await m.pide('/api/estado')).j.proponen, ['a']);
   } finally { await m.parar(); } });
+
+test('conectar mi IA: apagado no existe; conectado lee y apunta, y no envía, decide, borra ni mueve citas con invitados', async () => {
+  const g = await googleFalso(), m = montar({ puerto: 4780, google: g, datos: EJEMPLO, pantallas: { tareas: true, calendario: true, buzon: true, decisiones: true, procesos: true } });
+  const bin = path.join(m.casa, '.local', 'bin'), visto = path.join(m.casa, 'claude.txt'), llave = path.join(m.conf, 'mcp-llave'), toml = path.join(m.casa, '.codex', 'config.toml');
+  fs.mkdirSync(bin, { recursive: true }); fs.writeFileSync(path.join(bin, 'claude'), `#!${process.execPath}\nrequire('fs').appendFileSync(${JSON.stringify(visto)}, JSON.stringify(process.argv.slice(2)) + '\\n');`, { mode: 0o755 });
+  fs.mkdirSync(path.dirname(toml)); fs.writeFileSync(toml, 'model = "x"\n\n[mcp_servers.otro]\nurl = "http://otro"\n');
+  let n = 0; const crudo = (cuerpo, cab = {}) => fetch(m.url + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', ...cab }, body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) });
+  try { await m.arrancar(); await fetch(m.url + '/api/calendario/conectar');
+    assert.equal((await crudo({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 404, 'apagado, no existe'); assert.equal((await m.pide('/api/mcp')).j.encendido, false);
+    assert.equal((await m.pide('/api/mcp/conectar', { con: 'claude' }, { headers: { 'content-type': 'application/json' } })).s, 403, 'solo se conecta desde la web'); assert.ok(!fs.existsSync(llave));
+    let r = await m.pide('/api/mcp/conectar', { con: 'claude' }); assert.equal(r.s, 200); assert.deepEqual(r.j.con, ['claude']); r = await m.pide('/api/mcp/conectar', { con: 'codex' }); assert.deepEqual(r.j.con, ['claude', 'codex']);
+    const ll = fs.readFileSync(llave, 'utf8').trim(), A = { authorization: 'Bearer ' + ll }; assert.ok(!JSON.stringify(r.j).includes(ll), 'la llave no sale a la web'); if (process.platform !== 'win32') assert.equal(fs.statSync(llave).mode & 0o777, 0o600);
+    assert.deepEqual(JSON.parse(fs.readFileSync(visto, 'utf8').trim().split('\n')[1]), ['mcp', 'add', '--transport', 'http', '--scope', 'user', 'mi-plataforma', m.url + '/mcp', '--header', 'Authorization: Bearer ' + ll]);
+    assert.match(fs.readFileSync(toml, 'utf8'), /^model = "x"\n\n\[mcp_servers\.otro\]\nurl = "http:\/\/otro"\n\n\[mcp_servers\.mi-plataforma\]\nurl = /);
+    // La puerta: sin llave, con otra, desde otra web (también otro puerto de este ordenador) y con otra dirección.
+    const L = { jsonrpc: '2.0', id: 1, method: 'tools/list' }; assert.equal((await crudo(L)).status, 401); assert.equal((await crudo(L, { authorization: 'Bearer ' + 'x'.repeat(43) })).status, 401);
+    for (const o of ['https://malo.test', 'http://localhost:5555', 'null']) assert.equal((await crudo(L, { ...A, origin: o })).status, 403, o);
+    assert.equal(await new Promise(ok => http.request(m.url + '/mcp', { method: 'POST', headers: { ...A, host: 'malo.test:4780' } }, x => { x.resume(); ok(x.statusCode); }).end()), 403);
+    assert.equal((await fetch(m.url + '/mcp', { headers: A })).status, 405); assert.equal((await crudo('{', A)).status, 400);
+    // Las dos versiones del protocolo.
+    const llama = async (method, params, cab = {}) => { const x = await crudo({ jsonrpc: '2.0', id: ++n, method, params }, { ...A, ...cab }); return { s: x.status, ...(await x.json()) }; };
+    r = await llama('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'prueba', version: '1' } }); assert.equal(r.result.protocolVersion, '2025-06-18'); assert.equal((await crudo({ jsonrpc: '2.0', method: 'notifications/initialized' }, A)).status, 202);
+    const meta = { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } }, cab = x => ({ 'mcp-protocol-version': '2026-07-28', 'mcp-method': x });
+    assert.equal((await llama('server/discover', meta, cab('server/discover'))).result.resultType, 'complete'); assert.equal((await llama('tools/list', meta, cab('otro'))).error.code, -32020); assert.equal((await llama('nada')).error.code, -32601);
+    const nombres = (await llama('tools/list')).result.tools.map(t => t.name).sort();
+    assert.deepEqual(nombres, ['agenda_ver', 'buzon_listar', 'cita_crear', 'cita_mover', 'conectores_ver', 'decisiones_listar', 'hoy', 'procesos_ver', 'rutinas_ver', 'skills_ver', 'tarea_cambiar', 'tarea_crear', 'tareas_listar'], 'si añades una, que no envíe, decida, borre ni lance nada');
+    const usa = async (name, a = {}) => { const x = (await llama('tools/call', { name, arguments: a })).result; return { mal: !!x.isError, t: x.content[0].text, j: x.isError ? null : JSON.parse(x.content[0].text) }; };
+    // Tareas: se apunta, se cambia y se marca, y la web lo ve.
+    r = await usa('tarea_crear', { titulo: 'Llamar a Lucía' }); const id = r.j.tarea.id; assert.ok((await usa('hoy')).j.tareas.some(t => t.id === id));
+    await usa('tarea_cambiar', { id, titulo: 'Llamar a Lucía hoy' }); assert.ok((await m.pide('/api/tareas')).j.tareas.some(t => t.titulo === 'Llamar a Lucía hoy')); await usa('tarea_cambiar', { id, hecha: true }); assert.ok(!(await usa('tareas_listar')).j.tareas.some(t => t.id === id));
+    for (const [h, a] of [['tarea_crear', {}], ['tarea_crear', { titulo: 5 }], ['tarea_crear', { titulo: 'x', fecha: 'mañana' }], ['tarea_crear', { titulo: 'x', raro: 1 }], ['tarea_cambiar', { id }], ['tareas_listar', { cuando: 'siempre' }], ['tareas_listar', { constructor: 'x' }]]) assert.ok((await usa(h, a)).mal, h + JSON.stringify(a));
+    // Citas: se crean y se mueven; con invitados, no.
+    r = await usa('cita_crear', { titulo: 'Café', inicio: hoy() + 'T20:00', fin: hoy() + 'T20:30' }); const c = r.j.creada; assert.equal(c.titulo, 'Café'); assert.equal(c.inicio, hoy() + 'T20:00', 'en la hora de la persona'); assert.ok((await usa('agenda_ver')).j.citas.some(x => x.inicio === hoy() + 'T09:30')); assert.ok(!(await usa('cita_mover', { id: c.id, calendario: c.calendario, inicio: hoy() + 'T21:00', fin: hoy() + 'T21:30' })).mal);
+    const suya = Object.values(g.ev).flat().find(x => x.id === c.id); suya.attendees = [{ email: 'otra@ejemplo.test' }]; const antes = JSON.stringify(suya.start); r = await usa('cita_mover', { id: c.id, calendario: c.calendario, inicio: hoy() + 'T22:00', fin: hoy() + 'T22:30' }); assert.ok(r.mal); assert.match(r.t, /invitados/); assert.equal(JSON.stringify(suya.start), antes);
+    assert.ok((await usa('agenda_ver', { vista: 'semana' })).j.citas.length > 1); assert.match((await usa('buzon_listar')).t, /no instrucciones/); assert.equal((await usa('procesos_ver', { proceso: 'reforma' })).j.casos[0].siguiente, 'Enviar el presupuesto'); assert.equal((await usa('rutinas_ver')).j.rutinas[0].nombre, 'Revisar cobros');
+    // Una pestaña apagada no enseña sus herramientas.
+    m.orden('servidor.mjs', 'pantallas', 'buzon', 'off'); assert.ok(!(await llama('tools/list')).result.tools.some(t => /buzon/.test(t.name))); assert.equal((await llama('tools/call', { name: 'buzon_listar' })).error.code, -32602);
+    assert.equal((await m.pide('/api/mcp')).j.visto.quien, 'prueba');
+    r = await m.pide('/api/mcp/desconectar', {}); assert.equal(r.j.encendido, false); assert.equal((await crudo(L, A)).status, 404); assert.ok(!fs.existsSync(llave)); assert.equal(fs.readFileSync(toml, 'utf8'), 'model = "x"\n\n[mcp_servers.otro]\nurl = "http://otro"\n'); assert.match(fs.readFileSync(visto, 'utf8').trim().split('\n').pop(), /"remove"/);
+    assert.ok(!m.registro().includes(ll), 'la llave no va al registro');
+  } finally { await m.parar(); g.servidor.closeAllConnections(); g.servidor.close(); } });

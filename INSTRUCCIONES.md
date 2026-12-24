@@ -121,6 +121,14 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 - Lo que crea va a su calendario principal. Mover, alargar, renombrar y borrar cambia Google de verdad, y a los invitados no se les manda ningún aviso.
 - El permiso se guarda en `~/.config/plataforma/calendario/`. «Desconectar», en el mismo desplegable, lo borra.
 
+### Conectar mi IA (MCP)
+
+- Convierte la plataforma en un conector (`mi-plataforma`) para que Claude Code, la pestaña Code de la app o Codex la lean y apunten en ella desde cualquier chat. Viene apagado. Se enciende con el botón «Conectar mi IA» (pestaña Conectores o Configuración) o con `node servidor.mjs conectar-ia` (`conectar-ia codex` para Codex); `node servidor.mjs desconectar-ia` lo quita. Hay que abrir un chat nuevo después de conectar.
+- Solo salen las herramientas de las pestañas encendidas: ver el día, las tareas, el calendario, el buzón, las decisiones, las rutinas, los procesos, las skills y los conectores; apuntar y cambiar tareas; crear citas y mover las que no tienen invitados.
+- **Enviar, contestar decisiones, borrar y lanzar rutinas o skills no se puede por aquí, y no lo añadas**: `mcp.mjs` no pasa por los filtros de `/api`, así que su lista de herramientas es la única frontera.
+- La llave vive en `~/.config/plataforma/mcp-llave`. No la enseñes, no la copies en un chat y no la cambies a mano: «Desconectar» y «Conectar» hacen otra.
+- Solo funciona en este ordenador y con la plataforma encendida (`node servidor.mjs arranque` la deja siempre en marcha). El chat normal de Claude, el móvil y ChatGPT en la web no llegan hasta aquí.
+
 ### Buzón
 - Los WhatsApp y correos que esperan respuesta **llegan solos** y sin gastar créditos. **No se contesta nada solo**: ni la plataforma ni tú. La persona escribe y pulsa.
 - Enciéndelo con `node servidor.mjs pantallas buzon on`. De dónde llegan lo dice `~/.6grados/buzon/entrante.json`; sin ese archivo no se mira nada:

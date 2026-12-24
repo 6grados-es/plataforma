@@ -6,6 +6,7 @@
 //
 //   node servidor.mjs                  arranca (o doble clic en «Abrir plataforma»)
 //   node servidor.mjs pantallas        qué pestañas hay; «pantallas tareas on» la enciende y «pantallas tareas off» la apaga
+//   node servidor.mjs conectar-ia      tu IA (claude o codex) lee y apunta en la plataforma desde cualquier chat; «desconectar-ia», lo contrario
 //   node servidor.mjs desemparejar     borra la llave del puente web, si quedó una de antes
 //   node servidor.mjs arranque         que arranque solo al encender el ordenador y siga siempre en marcha (Mac y Windows)
 //   node servidor.mjs quitar-arranque  lo contrario
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
 import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
 import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
+import { crearMcp } from './mcp.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -70,6 +72,8 @@ async function lasDecisiones() {
   if (!abierta('decisiones')) return null;
   return decisiones || (decisiones = await import('./decisiones.mjs'));
 }
+// «Conectar mi IA»: tu plataforma como conector de Claude o Codex (mcp.mjs, con lo que puede hacer y lo que no). Apagado hasta que se conecta.
+const mcp = crearMcp({ carpeta: CONFIG, puerto: PUERTO, piezas: { abierta, tareas: lasTareas, calendario: elCalendario, buzon: elBuzon, decisiones: lasDecisiones, datos: leerDatos, fallos: () => rutinasFallos(leerDatos()) } });
 // El rayo de «Qué toca ahora»: un paso con skill o guion se manda a Claude para que lo haga ya. Viene APAGADO: solo se
 // enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en los clientes, `rayo-capturador.mjs` de esta
 // carpeta: se lo deja a su chat Capturador). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué
@@ -308,6 +312,7 @@ function claudeSinSesion() {
 
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/mcp') return mcp.manejar(req, res).catch(e => { console.error('mcp:', e.message); if (!res.headersSent) res.writeHead(500); res.end(); });
   // Solo esta misma web: el Host tiene que ser localhost (frena el «DNS rebinding») y, si no es GET, el origen también.
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, { error: 'host' });
   if (req.method !== 'GET') {
@@ -400,6 +405,12 @@ const servidor = http.createServer(async (req, res) => {
     }
     // Rutinas que han fallado, con su causa: la web las pinta en rojo en la propia rutina, no como tarea.
     if (req.method === 'GET' && url.pathname === '/api/rutinas-fallos') return json(res, 200, rutinasFallos(leerDatos()));
+    if (req.method === 'GET' && url.pathname === '/api/mcp') return json(res, 200, mcp.estado());
+    if (req.method === 'POST' && (url.pathname === '/api/mcp/conectar' || url.pathname === '/api/mcp/desconectar')) {
+      if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+      const { con } = await cuerpo(req);
+      return json(res, 200, url.pathname.endsWith('/desconectar') ? await mcp.desconectar() : await mcp.conectar(con));
+    }
     if (url.pathname === '/api/datos') return json(res, 200, { datos: leerDatos(), version: version() });
     if (req.method === 'POST' && url.pathname === '/api/guardar') {
       const { datos, version: suya } = await cuerpo(req);
@@ -628,6 +639,10 @@ if (orden === 'emparejar') {
 } else if (orden === 'pantallas') {
   try { console.log(ordenPantallas({ leer: leerDatos, escribir: escribirDatos, ajustes: ajustes(), args: process.argv.slice(3) })); }
   catch (e) { console.error('  ✘ ' + e.message); process.exit(1); }
+} else if (orden === 'conectar-ia' || orden === 'desconectar-ia') {
+  (orden === 'conectar-ia' ? mcp.conectar(process.argv[3] || 'claude') : mcp.desconectar())
+    .then(e => console.log(e.encendido ? '  ✔ Conectada a ' + e.con.join(' y ') + '. Abre un chat nuevo y pregunta: «¿Qué tengo hoy?»' : '  ✔ Desconectada: tu IA ya no entra en la plataforma.'))
+    .catch(e => { console.error('  ✘ ' + e.message); process.exit(1); });
 } else if (orden === 'arranque') { arranque(); }
 else if (orden === 'quitar-arranque') { quitarArranque(); }
 else {

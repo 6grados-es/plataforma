@@ -181,6 +181,7 @@ function crearCalendario(opciones = {}) {
     const ruta = c => `/calendars/${encodeURIComponent(c.id)}/events/${encodeURIComponent(b.id)}`;
     const e = await google(correo, 'GET', ruta(cal));
     if (!sePuede(e, cal, lista)) throw err(403, `«${e.summary || 'Evento'}» lo organiza ${e.organizer?.displayName || e.organizer?.email || 'otra persona'}: no se puede cambiar desde aquí`);
+    if (b.sinInvitados && (e.attendees || []).some(a => !a.self && !a.resource)) throw err(403, `«${e.summary || 'Evento'}» tiene invitados: muévela tú en tu plataforma o en Google Calendar`);
     if (!e.organizer?.self && !e.guestsCanModify) cal = lista.find(c => c.escribe && c.id === e.organizer.email);
     if (b.accion === 'borrar') { await google(correo, 'DELETE', ruta(cal) + q); return { borrado: b.id }; }
     const cuerpo = b.accion === 'mover' ? horas() : { summary: titulo() };
@@ -256,13 +257,13 @@ function crearCalendario(opciones = {}) {
     }
     return true;
   }
-  return { manejar, carpeta: CARPETA };
+  return { manejar, leer, cambiar, carpeta: CARPETA };
 }
 
 // El de la plataforma: una sola persona, en su ordenador. `google` (JSON con autorizar, token y api) es solo para las pruebas.
 export function calendarioDePlataforma({ carpeta, puerto, google }) {
   const f = path.join(carpeta, 'google-calendario.json');
-  return crearCalendario({
+  const c = crearCalendario({
     usuario: () => 'yo@local', mismaCuenta: false, volverA: '/#calendario',
     urls: ['http://localhost:' + puerto, 'http://127.0.0.1:' + puerto],
     zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid',
@@ -270,4 +271,5 @@ export function calendarioDePlataforma({ carpeta, puerto, google }) {
     cliente: () => { try { const j = JSON.parse(fs.readFileSync(f, 'utf8')), g = j.web || j.installed || j; return { id: g.id || g.client_id, secreto: g.secreto || g.client_secret }; } catch { return null; } },
     google: google ? JSON.parse(google) : undefined
   });
+  return { ...c, leer: q => c.leer('yo@local', q), cambiar: b => c.cambiar('yo@local', b) };   // sin web de por medio, para mcp.mjs
 }
