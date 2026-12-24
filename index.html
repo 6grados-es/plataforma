@@ -273,7 +273,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .bloqueo h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
 .bloqueo p { margin: 0; color: var(--tinta-2); max-width: 46ch; }
 .prompt-nombre { font-family: var(--f-mono); font-size: 14px; border: 1px solid var(--linea-fuerte); border-radius: 10px; padding: 8px 14px; background: var(--hueco); }
-.pp-texto { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; border: 1px solid var(--linea-fuerte); border-radius: 8px; padding: 8px 10px; background: var(--fondo, transparent); color: var(--tinta); resize: vertical; }
+.pp-texto { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; border: 1px solid var(--linea-fuerte); border-radius: 8px; padding: 8px 10px; background: var(--fondo, transparent); color: var(--tinta); line-height: 1.5; resize: none; overflow: hidden; field-sizing: content; }
 /* Decisiones . Lo elegido va en negro; el rojo es solo «Copiar a IA». */
 .dc-vistas { margin: 0 0 18px; }
 .dc-tarjeta { padding: 18px; margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -781,7 +781,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .modo button { border: 0; background: none; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; color: var(--tinta-2); white-space: nowrap; }
 .modo button.on { background: var(--tinta); color: var(--pagina); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 500; }
 .cabeza-cond { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto 44px 32px; gap: 16px; padding: 0 18px 8px; font-family: var(--f-ceja); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
-.dialogo textarea { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; font: inherit; resize: vertical; }
+.dialogo textarea { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; font: inherit; resize: none; overflow: hidden; field-sizing: content; }
 /* Mis procesos */
   .tabla-ejec td.fuera { opacity: .25; }
 .ps { display: grid; grid-template-columns: 26px 30px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--linea); }
@@ -2785,7 +2785,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (enRemoto() || !puente) return sinPuente();
     var nueva = !c, x = Object.assign({ condicion: '', skill: skillPrevia || '', accion: '', modo: 'propone', activa: true }, c || {});
     dialogo(function (cerrar) {
-      var si = h('textarea', { rows: 2, placeholder: 'Acaba una reunión de equipo', oninput: function () { x.condicion = this.value; } }); si.value = x.condicion;
+      var si = h('textarea', { rows: 1, placeholder: 'Acaba una reunión de equipo', oninput: function () { x.condicion = this.value; } }); si.value = x.condicion;
       var sel = h('select', { onchange: function () { x.skill = this.value; } }, [h('option', { value: '' }, 'Ninguna (Claude hace lo que diga la condición)')].concat(D.skills.map(function (o) {
         return h('option', { value: o.nombre, selected: o.nombre === x.skill }, tit(o));
       })));
@@ -4188,7 +4188,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         return h('button', { type: 'button', class: 'dc-op' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-dc': d.id + '/' + o.id, title: o.recomendada && o.porque ? o.porque : null, onclick: function () { dcMarcar(d, o); } },
           [h('i', { class: d.varias ? 'cuadro' : '' }, svg('bien')), h('span', { class: 'txt' }, o.texto), o.recomendada ? h('span', { class: 'dc-rec' }, 'Recomiendo') : null]);
       })),
-      h('textarea', { class: 'pp-texto', rows: 2, placeholder: 'Comentario…', 'aria-label': 'Comentario sobre ' + d.titulo,
+      h('textarea', { class: 'pp-texto', rows: 1, placeholder: 'Comentario…', 'aria-label': 'Comentario sobre ' + d.titulo,
         oninput: function (e) { dcEscribir(d, e.target.value); }, onblur: function () { dcSoltarComentario(d); } }, d.comentario || ''),
       hayDetalle || enlaces.length ? h('div', { class: 'dc-pie' }, [
         hayDetalle ? h('button', { type: 'button', class: 'btn suave dc-mas', 'aria-expanded': abierta ? 'true' : 'false', onclick: function () {
@@ -4712,9 +4712,12 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   document.addEventListener('focusout', function (ev) { if (ev.target === bzEmo.caja) setTimeout(function () { if (document.activeElement !== bzEmo.caja) bzEmoCerrar(); }, 0); });
   window.addEventListener('scroll', function (ev) { if (bzEmo.menu && ev.target !== bzEmo.caja) bzEmoCerrar(); }, true);
   // Las cajas del buzón empiezan en una línea y crecen con lo que escribes.
-  function bzAjustar(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
-  document.addEventListener('input', function (ev) { var t = ev.target; if (t && t.classList && t.classList.contains('bz-texto')) bzAjustar(t); });
-  function bzAjustarTodas() { document.querySelectorAll('textarea.bz-texto').forEach(bzAjustar); }
+  // 24-dic: vale para todas (Buzón, Decisiones, Propuestas y ventanas): una caja nueva entra en BZ_CRECE.
+  var BZ_CRECE = 'textarea.bz-texto, textarea.pp-texto, .dialogo textarea';
+  function bzAjustar(t) { if (!t.getClientRects().length) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  document.addEventListener('input', function (ev) { var t = ev.target; if (t && t.matches && t.matches(BZ_CRECE)) bzAjustar(t); });
+  document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.matches && t.matches(BZ_CRECE)) bzAjustar(t); });
+  function bzAjustarTodas() { document.querySelectorAll(BZ_CRECE).forEach(bzAjustar); }
   window.addEventListener('resize', bzAjustarTodas);
   // ---------- «Nuevo mensaje»: buscar a alguien (nombre, teléfono o correo) y escribirle por WhatsApp o por correo ----------
   // Y pueda enviar un mensaje desde ahí también». «Llamar»: con el móvil enganchado por depuración, llama él solo; si no,
@@ -5014,7 +5017,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     raiz.appendChild(h('div', { class: 'app' }, [menu, h('main', { class: 'contenido' + (ancho ? ' ancho' : '') }, ancho ? [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), h('span', { class: 'pp-fila-der' }, [chip, botonLeer(p)])]), apagado, cuerpo] : enPagina ? [apagado, cuerpo] : [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), h('span', { class: 'pp-fila-der' }, [chip, botonLeer(p)])]), h('h1', {}, p.h1), h('p', { class: 'sub corto' }, p.corto || p.sub), apagado, cuerpo])]));
     if (ancho && window.innerWidth <= 860) document.documentElement.style.setProperty('--alto-menu', menu.offsetHeight + 'px');
     if (leer.abierto) pintarLeer(p);
-    if (p.id === 'buzon') bzAjustarTodas();
+    bzAjustarTodas();
     if (at.clave || Object.keys(at.saltadas).length) atPintar();
     window.scrollTo(0, y);
     var activa = document.querySelector('.navs .item.activo');
