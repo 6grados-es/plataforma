@@ -39,6 +39,9 @@ test('cerebro: fichas, búsqueda y archivo, y nada de fuera de su carpeta', asyn
     assert.equal((await m.pide('/api/estado')).j.pantallas.cerebro, true);
     assert.match(JSON.stringify((await m.pide('/api/cerebro/fichas')).j), /"obra"/); assert.match(JSON.stringify((await m.pide('/api/cerebro/ficha?id=obra')).j), /Se mide dos veces/); assert.match(JSON.stringify((await m.pide('/api/cerebro/buscar?q=azulejos')).j), /azulejos/);
     for (const r of ['../permiso.json', '/etc/hosts', '../.config/plataforma/ajustes.json']) for (const x of ['crudo', 'archivo']) assert.ok((await m.pide('/api/cerebro/' + x + '?ruta=' + encodeURIComponent(r)).catch(() => ({ s: 400 }))).s >= 400, r);
+    // Desde un chat (mcp.mjs) se lee por la misma puerta.
+    fs.writeFileSync(path.join(m.conf, 'mcp-llave'), 'a'.repeat(43)); const usa = async (name, a) => (await (await fetch(m.url + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + 'a'.repeat(43) }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }) })).json()).result;
+    assert.ok(JSON.parse((await usa('cerebro_buscar', { que: 'azulejos' })).content[0].text).fichas.length); assert.match((await usa('cerebro_ficha', { id: 'obra' })).content[0].text, /Se mide dos veces/); assert.ok((await usa('cerebro_ficha', { id: '../permiso' })).isError); assert.ok((await usa('cerebro_ficha', { id: 'no-existe' })).isError);
     const d = (await m.pide('/api/dia')).j; assert.equal(d.fecha, hoy()); assert.match(JSON.stringify(d), /"tipo":"pulso"/);
   } finally { await m.parar(); } });
 
