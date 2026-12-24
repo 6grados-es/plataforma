@@ -40,6 +40,7 @@ export function estadoPantallas(datos = {}, ajustes = {}) {
   const r = {};
   for (const id of IDS) if (id !== 'hoy') r[id] = VALE(P[id]) ? P[id] : antes[id];
   if (r.procesos === true && !Array.isArray(datos.procesos)) r.procesos = 'bloqueada';
+  if (ajustes.cerebro === true) r.cerebro = true;   // no está en la lista de arriba: solo existe para quien la enciende en ajustes.json
   r.hoy = P.hoy === false ? false : r.tareas === true || r.calendario === true;
   return r;
 }

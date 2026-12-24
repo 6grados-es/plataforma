@@ -955,6 +955,169 @@ button.act-chip:hover, button.fl-ir:hover { border-color: var(--tinta); }
   .item { flex: 1 0 auto; width: auto; }
   .item .txt b { white-space: nowrap; }
 }
+/* Cerebro: fichas, su historial (git) y la búsqueda en fichas, resultados y fuentes. Solo se mira. */
+.cb { max-width: 900px; }
+.cb.cb-ancho { max-width: 1120px; }
+.cb-puertas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 16px; }
+.cb-puerta { padding: 18px 18px 12px; display: flex; flex-direction: column; }
+.cb-puerta-cab { display: flex; align-items: center; gap: 10px; text-decoration: none !important; color: inherit; }
+.cb-puerta-cab svg { width: 20px; height: 20px; }
+.cb-puerta-cab b { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.cb-puerta-cab .n, .cb-fila-n .n { margin-left: auto; font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); white-space: nowrap; }
+.cb-puerta-txt { color: var(--tinta-2); font-size: 14px; margin: 8px 0 10px; }
+.cb-puerta .cb-lista { border-top: 1px solid var(--linea); }
+.cb-puerta .cb-fila { padding: 10px 2px; }
+.cb-puerta-pie { margin: 10px 0 0; }
+.cb-fila-n { display: flex !important; align-items: baseline; gap: 12px; }
+.cb-con-icono { display: inline-flex; align-items: center; gap: 8px; }
+.cb-con-icono svg { width: 16px; height: 16px; color: var(--tinta-3); }
+.cb-larga { display: flex; align-items: center; gap: 14px; padding: 18px 20px; margin: 0 0 12px; text-decoration: none !important; color: inherit; }
+.cb-larga:hover { background: var(--gris); }
+.cb-larga > svg { width: 22px; height: 22px; flex: none; }
+.cb-larga .txt { flex: 1; min-width: 0; }
+.cb-larga .txt b { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.cb-larga .txt p { margin: 2px 0 0; color: var(--tinta-2); font-size: 14px; }
+.cb-larga .n { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); white-space: nowrap; }
+.cb-larga > svg:last-child { width: 18px; height: 18px; color: var(--tinta-3); }
+@media (max-width: 860px) { .cb-larga { flex-wrap: wrap; } .cb-larga .n { order: 3; width: 100%; padding-left: 36px; } .cb-larga > svg:last-child { display: none; } }
+.cb-uso-entrada { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; margin: 0 0 8px; text-decoration: none !important; color: inherit; }
+.cb-uso-entrada:hover { background: var(--gris); }
+.cb-uso-entrada svg { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.cb-uso-entrada b { font-weight: 500; font-size: 16px; }
+.cb-uso-entrada p { margin: 2px 0 0; color: var(--tinta-2); font-size: 14px; }
+.cb-migas { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); margin: -10px 0 18px; word-break: break-all; }
+.cb-uso-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
+.cb-leyenda { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 12.5px; color: var(--tinta-2); max-width: 640px; line-height: 1.6; }
+.cb-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.cb-uso .mapa i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; }
+.cb-uso { overflow: hidden; }
+.cb-uso-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; padding: 8px 16px; text-decoration: none !important; color: inherit; font-size: 14px; }
+.cb-uso-fila + .cb-uso-fila { border-top: 1px solid var(--linea); }
+a.cb-uso-fila:hover { background: var(--gris); }
+.cb-uso-fila .pos, .cb-uso-fila .num, .cb-uso-fila .ult { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3);  white-space: nowrap; }
+.cb-uso-fila .num { text-align: right; color: var(--tinta); }
+.cb-uso-fila .grupo { display: flex; align-items: center; gap: 12px; justify-content: flex-start; width: calc(var(--n) * 15px - 2px + 76px); border-left: 1px solid var(--linea); padding: 8px 0 8px 16px; margin: -8px 0; align-self: stretch; }
+.cb-uso-cab .grupo { padding: 10px 0 6px 16px; margin: -10px 0 -6px; }
+.cb-uso-fila .grupo .num { min-width: 52px; text-align: left; font-size: 14px; font-weight: 500; color: var(--tinta); }
+.cb-uso-cab .grupo { font-family: var(--f-mono); font-size: 11px; color: var(--tinta-3); padding-right: 0; }
+.cb-uso-cab .grupo.sel { color: var(--tinta); font-weight: 600; }
+.cb-uso-fila .limp { width: 64px; text-align: right; }
+.cb-uso-cab .limp { font-family: var(--f-mono); font-size: 11px; color: var(--tinta-3); }
+.cb-uso-cab .limp.sel { color: var(--tinta); font-weight: 600; }
+.cb-orden-uso { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--tinta-2); }
+.cb-orden-uso .cb-modo { margin: 0; }
+.cb-modo { display: inline-flex; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 3px; gap: 2px; margin: 0 0 22px; }
+.cb-modo a { padding: 6px 16px; border-radius: 999px; font-size: 14px; text-decoration: none !important; color: var(--tinta); }
+.cb-modo a[aria-current] { background: var(--acento); color: var(--acento-texto); }
+.cb-uso-fila .nom b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-uso-fila .nom small { display: block; color: var(--tinta-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-uso-fila.cero .nom b { color: var(--tinta-2); font-weight: 400; }
+.cb-uso .mapa { display: flex; gap: 2px; }
+.cb-uso-cab { font-family: var(--f-mono); font-size: 11px; color: var(--tinta-3); padding-top: 10px; padding-bottom: 6px; }
+.cb-uso-cab .mapa-cab { display: flex; justify-content: space-between; font-size: 11px; border-bottom: 1px solid var(--linea-fuerte); padding-bottom: 2px; }
+.cb-uso-cab .num { color: var(--tinta-3); font-size: 11px; }
+.c0 { background: var(--hueco); }
+.c1 { background: color-mix(in srgb, var(--tinta) 22%, var(--hueco)); }
+.c2 { background: color-mix(in srgb, var(--tinta) 45%, var(--hueco)); }
+.c3 { background: color-mix(in srgb, var(--tinta) 70%, var(--hueco)); }
+.c4 { background: var(--tinta); }
+@media (min-width: 861px) and (max-width: 1240px) {
+  .cb-uso .mapa i { width: 10px; height: 10px; }
+  .cb-uso-fila .grupo { width: calc(var(--n) * 12px - 2px + 76px); }
+  .cb-uso { --n: 7 !important; }
+  .cb-uso .mapa i:nth-last-child(n+8) { display: none; }
+}
+@media (max-width: 860px) {
+  .cb-puertas { grid-template-columns: 1fr; }
+  .cb-uso-fila { grid-template-columns: 26px minmax(0, 1fr) auto auto auto; gap: 4px 8px; padding: 9px 12px; }
+  .cb-uso-fila .limp { width: 48px; }
+  .cb-uso-fila .mapa { display: none; }
+  .cb-uso-barra .cb-leyenda { display: none; }
+  .cb-uso-fila .grupo, .cb-uso-cab .grupo { width: 50px; padding-left: 8px; }
+  .cb-uso-fila .grupo .num { font-size: 13px; }
+  .cb-uso-fila .grupo .num { min-width: 0; }
+}
+.cb-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; }
+.cb-barra .buscar { flex: 1 1 320px; max-width: 460px; }
+.cb-barra .buscar input { padding: 9px 0; font-size: 15px; }
+.cb-cargando, .cb-error { color: var(--tinta-3); padding: 18px 0; }
+.cb-error { color: var(--mal); }
+.cb a { text-decoration: underline; text-decoration-color: var(--linea-fuerte); text-underline-offset: 3px; }
+.cb a:hover { text-decoration-color: var(--tinta); }
+.cb code { font-family: var(--f-mono); font-size: .88em; background: var(--hueco); border-radius: 5px; padding: 0 4px; }
+.cb-lista { overflow: hidden; }
+.cb-fila { display: block; padding: 13px 18px; text-decoration: none !important; color: inherit; }
+.cb-fila + .cb-fila { border-top: 1px solid var(--linea); }
+a.cb-fila:hover { background: var(--gris); }
+.cb-fila b { display: block; font-weight: 500; }
+.cb-fila p { margin: 2px 0 0; color: var(--tinta-2); font-size: 14px; line-height: 1.45; }
+.cb-fila .ruta { font-family: var(--f-mono); font-size: 12px; color: var(--tinta-3); word-break: break-all; }
+.cb-fila .recorte { color: var(--tinta-3); font-size: 13px; }
+.cb-partes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.cb-partes a { font-size: 12.5px; }
+.cb-grupo { margin: 30px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+.cb-grupo h2 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; margin: 0; }
+.cb-grupo span, .cb-cuenta { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); }
+/* ficha */
+.cb-tambien { color: var(--tinta-3); font-size: 13.5px; margin: -14px 0 18px; }
+.cb-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 6px; }
+.cb-meta { color: var(--tinta-3); font-size: 13px; }
+.cb-seccion { margin: 30px 0 0; }
+.cb-seccion > h2 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; margin: 0 0 8px; display: flex; gap: 10px; align-items: baseline; }
+.cb-lineas { overflow: hidden; }
+.cb-linea { padding: 12px 18px; font-size: 15px; line-height: 1.55; position: relative; }
+.cb-linea + .cb-linea { border-top: 1px solid var(--linea); }
+.cb-linea .pie { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 6px 0 0; }
+.cb-linea .mes { font-family: var(--f-mono); font-size: 12px; color: var(--tinta-3); }
+.cb-linea .detalle { margin: 6px 0 0; color: var(--tinta-2); font-size: 14px; white-space: pre-wrap; }
+.cb-linea .etq.falta { border-color: var(--tinta); color: var(--tinta); font-weight: 500; }
+.cb-vacia { color: var(--tinta-3); font-size: 14px; padding: 4px 0; }
+/* historial */
+.cb-hist-cab { padding: 20px 22px; margin: 0 0 6px; }
+.cb-hist-cab .cuando { font-size: 15px; margin: 0 0 4px; }
+.cb-hist-cab .cuando b { font-weight: 500; }
+.cb-hist-cab .msg { color: var(--tinta-2); margin: 0 0 4px; }
+.cb-hist-cab .cifras-cambio { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); margin: 0 0 14px; }
+.cb-pasos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cb-pasos .btn[disabled] { opacity: .35; pointer-events: none; }
+.cb-pasos .pista { font-size: 12.5px; color: var(--tinta-3); margin-left: 4px; }
+.cb-cuerpo.cargando-v { opacity: .45; transition: opacity .15s; }
+.cb-marca { display: inline-block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 0 7px; margin-right: 8px; color: var(--tinta-2); vertical-align: 1px; }
+.cb-linea.nueva, .cb-linea.cambiada { box-shadow: inset 3px 0 0 var(--tinta); background: var(--gris); }
+.cb-linea.nueva .cb-marca, .cb-linea.cambiada .cb-marca { background: var(--tinta); color: var(--pagina); border-color: var(--tinta); }
+.cb-linea.quitada { color: var(--tinta-3); }
+.cb-linea.quitada .txt, .cb-linea.quitada .txt a { text-decoration: line-through; text-decoration-color: var(--tinta-3); }
+.cb-cambio { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: var(--hueco); font-size: 13px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 3px; }
+.cb-cambio b { font-weight: 600; color: var(--tinta); }
+.cb-cambio s { color: var(--tinta-3); }
+.cb-frase-cab { padding: 10px 18px; font-size: 14.5px; }
+.cb-texto { overflow: hidden; font-size: 14.5px; line-height: 1.55; }
+.cb-tl { padding: 2px 18px; white-space: pre-wrap; word-break: break-word; min-height: 1.55em; }
+.cb-tl.h { font-weight: 600; padding-top: 10px; }
+.cb-tl.nueva { box-shadow: inset 3px 0 0 var(--tinta); background: var(--gris); }
+.cb-tl.quitada { color: var(--tinta-3); text-decoration: line-through; }
+.cb-plegado { display: block; width: 100%; border: 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); background: none; color: var(--tinta-3); font-size: 12.5px; padding: 6px 18px; text-align: left; }
+.cb-plegado:hover { color: var(--tinta); background: var(--gris); }
+.cb-cambios { overflow: hidden; margin-top: 8px; }
+.cb-cambios a { display: grid; grid-template-columns: 46px 150px minmax(0, 1fr) 78px; gap: 12px; align-items: baseline; padding: 9px 18px; text-decoration: none !important; color: inherit; font-size: 14px; }
+.cb-cambios a + a { border-top: 1px solid var(--linea); }
+.cb-cambios a:hover { background: var(--gris); }
+.cb-cambios a[aria-current] { background: var(--acento); color: var(--acento-texto); }
+.cb-cambios a[aria-current] .n, .cb-cambios a[aria-current] .num, .cb-cambios a[aria-current] .f { color: inherit; }
+.cb-cambios .n, .cb-cambios .num { font-family: var(--f-mono); font-size: 12.5px; color: var(--tinta-3); }
+.cb-cambios .num { text-align: right; }
+.cb-cambios .f { color: var(--tinta-2); }
+.cb-cambios .m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 860px) {
+  .cb-cambios a { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 14px; }
+  .cb-cambios .f { grid-row: 1; }
+  .cb-cambios .num { grid-column: 3; grid-row: 1; }
+  .cb-cambios .m { grid-column: 2 / 4; grid-row: 2; white-space: normal; }
+  .cb-linea { padding: 12px 14px; }
+  .cb-tl { padding: 2px 14px; }
+  .cb-hist-cab { padding: 16px; }
+  .cb-pasos .pista { display: none; }
+}
 .bz-barra { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--pagina); border-bottom: 1px solid var(--linea); margin-bottom: 8px; }
 .bz-cat { background: none; border: 1px solid var(--linea-fuerte); color: var(--tinta-2); }
 .bz-barra .hora { font-size: 13px; color: var(--tinta-3); }
@@ -1260,10 +1423,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     { id: 'conectores', grupo: 'sistema', corto: 'Lo que tu IA puede usar por ti.', nivel: 'Nivel 1', titulo: 'Conectores', icono: 'enchufe', h1: 'Tus conectores', sub: 'Lo que tu IA puede usar por ti. Cada servicio, con sus cuentas: cuál funciona, de qué tipo es y con qué cuenta entra.' },
     { id: 'skills', grupo: 'sistema', corto: 'Lo que tu IA sabe hacer como tú.', nivel: 'Nivel 2', titulo: 'Skills', icono: 'rayo', h1: 'Tus skills', sub: 'Lo que tu IA sabe hacer como tú lo haces. El rayo de cada una se la pasa para que la lance ya; y se programa de tres formas: a una hora, cuando pasa algo o después de otra skill.' },
     { id: 'rutinas', grupo: 'sistema', corto: 'Lo que tu IA lanza sola.', nivel: 'Nivel 3', titulo: 'Rutinas', icono: 'reloj', h1: 'Tus rutinas', sub: 'Lo que tu IA lanza sola, de tres formas: a una hora, cuando se cumple una condición o en secuencia, cuando una skill termina y llama a la siguiente.' },
-    { id: 'apps', grupo: 'sistema', corto: 'Tus herramientas con pantalla.', nivel: 'Nivel 4', titulo: 'Apps', icono: 'rejilla', h1: 'Tus apps', sub: 'Las herramientas con pantalla que tienes. Los artefactos que vaya creando tu IA también se guardan aquí.' }
+    { id: 'apps', grupo: 'sistema', corto: 'Tus herramientas con pantalla.', nivel: 'Nivel 4', titulo: 'Apps', icono: 'rejilla', h1: 'Tus apps', sub: 'Las herramientas con pantalla que tienes. Los artefactos que vaya creando tu IA también se guardan aquí.' },
+    { id: 'cerebro', grupo: 'sistema', corto: 'Lo que Claude sabe de ti. Solo se mira.', titulo: 'Cerebro', icono: 'cerebro', h1: 'Tu cerebro', sub: 'Lo que Claude sabe de ti y de tu trabajo. Abre una ficha para leerla y pulsa «Ver historial» para ir hacia atrás y hacia delante por cada cambio que ha tenido. El buscador mira en fichas, resultados y fuentes. Aquí solo se mira.' }
   ];
   // Cómo está cada pestaña: true, 'bloqueada' (con candado) o false. Lo dice el servidor; sin él, la misma cuenta desde datos.js.
-  var pant = null, previa = null, DE_AQUI = { hoy: 1, tareas: 1, calendario: 1, buzon: 1, decisiones: 1 };
+  var pant = null, previa = null, DE_AQUI = { hoy: 1, tareas: 1, calendario: 1, buzon: 1, decisiones: 1, cerebro: 1 };
   function pantalla(id) {
     if (previa && previa[id] !== undefined) return previa[id];
     if (pant) return pant[id];
@@ -1275,6 +1439,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function abierta(id) { return pantalla(id) === true; }
   function existe(p) { return !!pantalla(p.id) && (!DE_AQUI[p.id] || !!puente); }
   var ICONOS = {
+    cerebro: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/>',
     posponer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3"/>',
     puerta: '<path d="M5 21V4a1 1 0 0 1 1-1h9l3 2v16M3 21h18M14.5 12.5v.01"/>',
     tareas: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6.5"/>',
@@ -1545,7 +1710,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // quitan secciones. `D.menu` = { secciones: [{ id, nombre, items: [ids] }] }; el de antes, { hoy: [ids], sistema: [ids] }, se sigue leyendo;
   // lo que no esté ahí (una pestaña nueva) sale al final de su categoría de siempre.
   // El orden de fábrica:
-  var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['rutinas', 'procesos', 'skills', 'apps', 'conectores'] }];
+  var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['rutinas', 'procesos', 'skills', 'apps', 'conectores', 'cerebro'] }];
   var miMenu = D.menu || null;
   if (!miMenu) { try { miMenu = JSON.parse(localStorage.getItem('plataforma-menu') || 'null'); } catch (e) {} }
   function ordenMenu(grupos, guardado) {
@@ -1723,7 +1888,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       if (actual === 'hoy') { if (decidirOn) dcCargar(); if (Date.now() - hy.en > 60000) hyCargar(); return; }
       if (decidirOn) dcCargar();
       if (actual === 'decisiones') return;
-      pintar();
+      if (actual !== 'cerebro') pintar();   // en Cerebro no hay nada de datos.js y se perdería lo que se está leyendo
     }).catch(function () {});
   }
   function recargarDatos() {
@@ -3653,8 +3818,385 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     ]);
   }
 
+  // ---------- Cerebro: fichas, su historial y la búsqueda (solo con el puente local: el cerebro no sale de este ordenador) ----------
+  // Dirección: #cerebro · #cerebro/ficha/<id> · #cerebro/archivo/<ruta> · #cerebro/historial/<ruta>@<cambio> · #cerebro/buscar/<texto>
+  var cer = leerRutaCerebro(location.hash);
+  var cerCache = {}, cerAbiertos = {}, cerEnfocar = false;
+  function leerRutaCerebro(hash) {
+    var x = String(hash || '').replace(/^#/, '');
+    if (x !== 'cerebro' && x.indexOf('cerebro/') !== 0) return { vista: 'portada' };
+    var resto = x.slice(8), i = resto.indexOf('/'), vista = i < 0 ? resto : resto.slice(0, i), arg = i < 0 ? '' : resto.slice(i + 1);
+    try { arg = decodeURIComponent(arg); } catch (e) { arg = ''; }
+    if (vista === 'historial') { var k = arg.lastIndexOf('@'); return { vista: 'historial', ruta: k > 0 ? arg.slice(0, k) : arg, v: k > 0 ? arg.slice(k + 1) : '' }; }
+    if (vista === 'ficha' || vista === 'archivo') return { vista: vista, ruta: arg };
+    if (vista === 'buscar') return { vista: 'buscar', q: arg };
+    if (vista === 'carpeta') return { vista: 'carpeta', ruta: arg };
+    if (vista === 'uso') return { vista: 'uso', ruta: arg === 'lectura' || arg === 'limpieza' ? arg : 'cambios' };
+    if (vista === 'indice') return { vista: 'indice' };
+    return { vista: 'portada' };
+  }
+  function hashCerebro(vista, arg, v) {
+    if (vista === 'portada') return '#cerebro';
+    if (vista === 'uso') return '#cerebro/uso' + (arg === 'lectura' || arg === 'limpieza' ? '/' + arg : '');
+    if (vista === 'indice') return '#cerebro/indice';
+    if (vista === 'historial') return '#cerebro/historial/' + encodeURI(arg) + (v ? '@' + v : '');
+    return '#cerebro/' + vista + '/' + (vista === 'buscar' ? encodeURIComponent(arg) : encodeURI(arg));
+  }
+  function cerPedir(ruta) {
+    if (!cerCache[ruta]) {
+      cerCache[ruta] = api(ruta).then(function (d) { cerCache[ruta].datos = d; return d; }, function (e) { cerCache[ruta].error = e.message || 'error'; throw e; });
+      cerCache[ruta].catch(function () {});
+      var ks = Object.keys(cerCache); if (ks.length > 400) delete cerCache[ks[0]];
+    }
+    return cerCache[ruta];
+  }
+  // Pide y pinta: si ya está, lo da; si no, lo pide y vuelve a pintar cuando llegue (si sigue en esa pantalla).
+  function cerDatos(ruta) {
+    var p = cerPedir(ruta);
+    if (p.datos || p.error) return p;
+    var donde = location.hash;
+    p.then(function () { if (location.hash === donde && actual === 'cerebro') pintar(); }, function () { if (location.hash === donde && actual === 'cerebro') pintar(); });
+    return p;
+  }
+  function cerEspera(p) { return p.error ? h('p', { class: 'cb-error' }, 'No se ha podido leer: ' + p.error) : h('p', { class: 'cb-cargando' }, 'Leyendo tu cerebro…'); }
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+  function cuando(iso) {
+    var d = new Date(iso); if (isNaN(d)) return '';
+    var hoy = new Date(), ayer = new Date(Date.now() - 864e5), hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === hoy.toDateString()) return 'hoy, ' + hora;
+    if (d.toDateString() === ayer.toDateString()) return 'ayer, ' + hora;
+    return DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()] + (d.getFullYear() !== hoy.getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + hora;
+  }
+  // Texto de una línea con sus enlaces: [[ficha]], rutas de fuentes/ y resultados/, **negrita** y `código`.
+  function cerTexto(texto, enlaces) {
+    var out = [], re = /\[\[([^\]\n]+)\]\]|\*\*([^*\n]+)\*\*|`([^`\n]+)`|\b((?:fichas|resultados|fuentes)\/[\w./-]*\w)/g, i = 0, m;
+    texto = String(texto || '');
+    while ((m = re.exec(texto))) {
+      if (m.index > i) out.push(texto.slice(i, m.index));
+      if (m[1] !== undefined) { var dest = m[1].split('|')[0].split('#')[0].trim(), ver = m[1].split('|')[1] || dest; out.push(cerEnlace(dest, ver.trim(), enlaces)); }
+      else if (m[2] !== undefined) out.push(h('b', {}, m[2]));
+      else if (m[3] !== undefined) out.push(h('code', {}, m[3]));
+      else out.push(cerEnlace(m[4], m[4], enlaces));
+      i = re.lastIndex;
+    }
+    if (i < texto.length) out.push(texto.slice(i));
+    return out;
+  }
+  function cerEnlace(dest, texto, enlaces) {
+    var e = enlaces && enlaces[dest];
+    if (!e) return texto;
+    if (e.tipo === 'ficha') return h('a', { href: hashCerebro('ficha', e.id) }, texto);
+    if (e.tipo === 'archivo' && e.abre) return h('a', { href: hashCerebro('archivo', e.ruta) }, texto);
+    return texto;
+  }
+  function cerBuscador(valor) {
+    var t = null;
+    var inp = h('input', { id: 'cb-q', type: 'search', value: valor || '', placeholder: 'Buscar en fichas, resultados y fuentes', 'aria-label': 'Buscar en el cerebro', oninput: function () {
+      var q = this.value; clearTimeout(t);
+      t = setTimeout(function () {
+        if (!q.trim()) { location.replace(hashCerebro('portada')); return; }
+        var donde = hashCerebro('buscar', q);
+        if (cer.vista === 'buscar') { try { history.replaceState(null, '', location.pathname + location.search + donde); } catch (e) {} cer = leerRutaCerebro(donde); pintarResultados(); }
+        else { cerEnfocar = true; location.hash = donde; }
+      }, 220);
+    } });
+    return h('div', { class: 'cb-barra' }, [h('label', { class: 'buscar' }, [svg('lupa'), inp])]);
+  }
+  function vistaCerebro() {
+    var c = cer;
+    if (c.vista === 'ficha') return h('div', { class: 'cb' }, fichaCerebro(c.ruta));
+    if (c.vista === 'archivo') return h('div', { class: 'cb' }, archivoCerebro(c.ruta));
+    if (c.vista === 'historial') return h('div', { class: 'cb' }, historialCerebro(c.ruta, c.v));
+    if (c.vista === 'buscar') { var hueco = h('div', { id: 'cb-resultados' }); setTimeout(pintarResultados, 0); return h('div', { class: 'cb' }, [cerBuscador(c.q), hueco]); }
+    if (c.vista === 'carpeta') return h('div', { class: 'cb' }, carpetaCerebro(c.ruta));
+    if (c.vista === 'uso') return h('div', { class: 'cb cb-ancho' }, usoCerebro(c.ruta));
+    if (c.vista === 'indice') return h('div', { class: 'cb' }, indiceCerebro());
+    var p = cerDatos('/api/cerebro/fichas'), pz = cerDatos('/api/cerebro/zonas');
+    if (!p.datos || !pz.datos) return h('div', { class: 'cb' }, [cerBuscador(''), cerEspera(p.error ? p : pz)]);
+    var d = p.datos, z = pz.datos;
+    function puerta(nombre, zona, txt) {
+      var filas = zona.carpetas.map(function (k) { return h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('carpeta', k.ruta) }, [h('b', {}, k.nombre), h('span', { class: 'n' }, k.n + (k.n === 1 ? ' archivo' : ' archivos'))]); });
+      if (zona.sueltos) filas.push(h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('carpeta', nombre.toLowerCase()) }, [h('b', {}, 'Sueltos'), h('span', { class: 'n' }, zona.sueltos + (zona.sueltos === 1 ? ' archivo' : ' archivos'))]));
+      return h('div', { class: 'tarjeta cb-puerta' }, [
+        h('a', { class: 'cb-puerta-cab', href: hashCerebro('carpeta', nombre.toLowerCase()) }, [svg('carpeta'), h('b', {}, nombre), h('span', { class: 'n' }, zona.total + ' archivos')]),
+        h('p', { class: 'cb-puerta-txt' }, txt),
+        h('div', { class: 'cb-lista' }, filas),
+        zona.mtime ? h('p', { class: 'cb-meta cb-puerta-pie' }, 'Último cambio: ' + cuando(zona.mtime)) : null]);
+    }
+    return h('div', { class: 'cb cb-ancho' }, [
+      cerBuscador(''),   // TDAH (10-dic): el buscador primero; las cuentas, en una línea gris
+      h('p', { class: 'estado-frase' }, [h('i'), d.principales + ' fichas · ' + (d.total - d.principales) + ' partes · ' + z.resultados.total + ' resultados · ' + z.fuentes.total + ' fuentes']),
+      h('a', { class: 'tarjeta cb-larga', href: hashCerebro('indice') }, [svg('cerebro'), h('div', { class: 'txt' }, [h('b', {}, 'Índice'), h('p', {}, 'Lo que el cerebro sabe, un tema por ficha. Pulsa para ver todas.')]), h('span', { class: 'n' }, d.principales + ' fichas · ' + (d.total - d.principales) + ' partes'), svg('sigue')]),
+      h('a', { class: 'tarjeta cb-larga', href: hashCerebro('uso') }, [svg('reloj'), h('div', { class: 'txt' }, [h('b', {}, 'Ver uso de las fichas')]), h('span', { class: 'n' }, 'mapa de calor y ranking'), svg('sigue')]),
+      h('div', { class: 'cb-puertas' }, [
+        puerta('Resultados', z.resultados, 'Lo entregado, por área y fecha: informes, páginas y datos.'),
+        puerta('Fuentes', z.fuentes, 'De dónde sale lo que dicen las fichas: sesiones, grabaciones de Plaud y material.')]),
+    ]);
+  }
+  function pintarResultados() {
+    var hueco = document.getElementById('cb-resultados'); if (!hueco) return;
+    var q = cer.q || '', ruta = '/api/cerebro/buscar?q=' + encodeURIComponent(q);
+    var p = cerPedir(ruta);
+    var poner = function () {
+      if (cer.vista !== 'buscar' || cer.q !== q) return;
+      hueco.textContent = '';
+      if (!p.datos) { hueco.appendChild(cerEspera(p)); return; }
+      var d = p.datos, total = d.fichas.length + d.resultados.length + d.fuentes.length;
+      if (!total) { hueco.appendChild(h('div', { class: 'vacio' }, 'Nada en tu cerebro con «' + q + '».')); return; }
+      hueco.appendChild(grupo('Fichas', d.fichas, function (f) { return h('a', { class: 'cb-fila', href: hashCerebro('ficha', f.id) }, [h('b', {}, f.titulo), f.parte ? h('span', { class: 'ruta' }, 'Parte de ' + f.parte) : null, f.frase ? h('p', {}, cerTexto(f.frase)) : null, f.recorte ? h('p', { class: 'recorte' }, cerTexto(f.recorte)) : null]); }));
+      [['Resultados', d.resultados], ['Fuentes', d.fuentes]].forEach(function (g) {
+        hueco.appendChild(grupo(g[0], g[1], function (a) {
+          var hijos = [h('b', {}, a.titulo || a.nombre), h('span', { class: 'ruta' }, a.ruta), a.recorte ? h('p', { class: 'recorte' }, cerTexto(a.recorte)) : null];
+          return cerRutaArchivo(a, hijos, 'cb-fila');
+        }));
+      });
+    };
+    if (p.datos || p.error) poner(); else { hueco.textContent = ''; hueco.appendChild(cerEspera(p)); p.then(poner, poner); }
+    function grupo(nombre, lista, fila) {
+      if (!lista.length) return h('div', {}, [h('div', { class: 'cb-grupo' }, [h('h2', {}, nombre), h('span', {}, '0')]), h('p', { class: 'cb-vacia' }, 'Nada con «' + q + '».')]);
+      return h('div', {}, [h('div', { class: 'cb-grupo' }, [h('h2', {}, nombre), h('span', {}, lista.length >= 40 ? '40 o más' : String(lista.length))]), h('div', { class: 'tarjeta cb-lista' }, lista.map(fila))]);
+    }
+  }
+  var CRUDO = /\.(html?|pdf|png|jpe?g|gif|webp|svg|txt|csv|mp4|mp3|m4a)$/i;
+  function cerRutaArchivo(a, hijos, clase) {
+    if (/\.(md|json)$/i.test(a.ruta)) return h('a', { class: clase, href: hashCerebro('archivo', a.ruta) }, hijos);
+    if (CRUDO.test(a.ruta)) return h('a', { class: clase, href: '/api/cerebro/crudo?ruta=' + encodeURIComponent(a.ruta), target: '_blank', rel: 'noopener' }, hijos);
+    return h('div', { class: clase }, hijos);
+  }
+  function cerMigas(ruta) {
+    var partes = ruta.split('/'), out = [h('a', { href: '#cerebro' }, 'Cerebro')];
+    partes.forEach(function (x, i) { out.push(' / '); out.push(i === partes.length - 1 ? h('span', {}, x) : h('a', { href: hashCerebro('carpeta', partes.slice(0, i + 1).join('/')) }, x)); });
+    return h('p', { class: 'cb-migas' }, out);
+  }
+  function carpetaCerebro(ruta) {
+    var p = cerDatos('/api/cerebro/carpeta?ruta=' + encodeURIComponent(ruta));
+    var arriba = ruta.indexOf('/') > 0 ? ruta.slice(0, ruta.lastIndexOf('/')) : '';
+    var volver = cerVolver(arriba ? arriba.split('/').pop() : 'Cerebro', arriba ? hashCerebro('carpeta', arriba) : '#cerebro');
+    var zona = ruta.split('/')[0] === 'resultados' ? 'Resultados' : 'Fuentes';
+    if (!p.datos) return [volver, cerEspera(p)];
+    var d = p.datos;
+    return [volver, h('p', { class: 'ceja' }, zona), h('h1', {}, ruta.indexOf('/') > 0 ? ruta.split('/').pop() : zona), cerMigas(ruta),
+      d.carpetas.length ? h('div', { class: 'tarjeta cb-lista', style: 'margin-bottom:18px' }, d.carpetas.map(function (k) {
+        return h('a', { class: 'cb-fila cb-fila-n', href: hashCerebro('carpeta', k.ruta) }, [h('span', { class: 'cb-con-icono' }, [svg('carpeta'), h('b', {}, k.nombre)]), h('span', { class: 'n' }, k.n + (k.n === 1 ? ' archivo' : ' archivos'))]);
+      })) : null,
+      d.archivos.length ? h('div', { class: 'tarjeta cb-lista' }, d.archivos.map(function (a) {
+        return cerRutaArchivo(a, [h('b', {}, a.titulo || a.nombre), a.titulo ? h('span', { class: 'ruta' }, a.nombre) : null, h('p', { class: 'recorte' }, cuando(a.mtime))], 'cb-fila');
+      })) : (d.carpetas.length ? null : h('div', { class: 'vacio' }, 'Carpeta vacía.'))];
+  }
+  // Uso: cuántas veces ha abierto Claude cada ficha. Mapa de calor de los últimos días y ranking.
+  function indiceCerebro() {
+    var p = cerDatos('/api/cerebro/fichas'), volver = cerVolver('Cerebro', '#cerebro');
+    if (!p.datos) return [volver, cerEspera(p)];
+    var d = p.datos;
+    return [volver, h('p', { class: 'ceja' }, 'Cerebro'), h('h1', {}, 'Índice'), h('p', { class: 'sub' }, d.principales + ' fichas y ' + (d.total - d.principales) + ' partes. Pulsa una para leerla.'),
+      h('div', { class: 'tarjeta cb-lista' }, d.fichas.map(function (f) {
+        return h('div', { class: 'cb-fila' }, [
+          h('a', { href: hashCerebro('ficha', f.id), style: 'text-decoration:none;color:inherit' }, [h('b', {}, f.titulo), f.frase ? h('p', {}, cerTexto(f.frase)) : null]),
+          f.partes.length ? h('div', { class: 'cb-partes' }, f.partes.map(function (x) { return h('a', { class: 'etq', href: hashCerebro('ficha', x.id), style: 'text-decoration:none' }, x.titulo); })) : null
+        ]);
+      }))];
+  }
+  function fechaCorta(d) { return +d.slice(8) + ' ' + MESES[+d.slice(5, 7) - 1]; }
+  function usoCerebro(modo) {
+    var porLect = modo === 'lectura', porLimp = modo === 'limpieza';
+    var p = cerDatos('/api/cerebro/uso');
+    var volver = cerVolver('Cerebro', '#cerebro');
+    if (!p.datos) return [volver, cerEspera(p)];
+    var u = p.datos;
+    if (!u.hay && !u.hayEscr) return [volver, h('h1', {}, 'Uso de las fichas'), h('div', { class: 'vacio' }, 'Este ordenador no tiene registro de uso de las fichas.')];
+    var nivel = function (n) { return !n ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 7 ? 3 : 4; };
+    var N = Math.min(14, u.dias.length), dias = u.dias.slice(-N);
+    var lect = function (f) { return f.siempre ? 1e9 : f.total; };
+    var sucia = function (f) { return f.limpieza ? f.limpieza.puntos : 0; };
+    var hayLimp = !!u.higiene;
+    var lista = u.fichas.slice().sort(porLimp ? function (a, b) { return sucia(b) - sucia(a) || b.cambios - a.cambios; } : porLect
+      ? function (a, b) { return lect(b) - lect(a) || b.chats - a.chats || b.cambios - a.cambios; }
+      : function (a, b) { return b.cambios - a.cambios || lect(b) - lect(a) || a.titulo.localeCompare(b.titulo, 'es'); });
+    var sinLeer = u.fichas.filter(function (f) { return !f.total && !f.siempre; }).length;
+    var sinCambios = u.fichas.filter(function (f) { return !f.cambios; }).length;
+    var desde = fechaCorta(dias[0]);
+    var mapa = function (serie, palabra) { return h('span', { class: 'mapa' }, serie.slice(-N).map(function (n, k) { return h('i', { class: 'c' + nivel(n), title: fechaCorta(dias[k]) + ': ' + n + ' ' + palabra[n === 1 ? 0 : 1] }); })); };
+    var cab = h('div', { class: 'cb-uso-fila cb-uso-cab' }, [h('span', { class: 'pos' }, '#'), h('span', { class: 'nom' }, 'Ficha'),
+      h('span', { class: 'grupo' + (porLect || porLimp ? '' : ' sel') }, 'Cambios'), h('span', { class: 'grupo' + (porLect ? ' sel' : '') }, 'Lecturas'),
+      hayLimp ? h('span', { class: 'limp' + (porLimp ? ' sel' : '') }, 'Limpieza') : null]);
+    var filas = lista.map(function (f, i) {
+      var cero = !f.cambios && !(f.total || f.siempre);
+      return h('a', { class: 'cb-uso-fila' + (cero ? ' cero' : ''), href: hashCerebro('ficha', f.id) }, [
+        h('span', { class: 'pos' }, String(i + 1)),
+        h('span', { class: 'nom' }, [h('b', {}, f.titulo), f.siempre ? h('small', {}, 'Se carga sola al empezar cada chat') : f.parteDe ? h('small', {}, 'Parte de ' + f.parteDe) : null]),
+        h('span', { class: 'grupo', title: f.ultimoCambio ? 'Último cambio ' + hace(f.ultimoCambio) : 'Sin cambios' }, [h('span', { class: 'num' }, String(f.cambios)), mapa(f.porDiaCambios, ['cambio', 'cambios'])]),
+        h('span', { class: 'grupo', title: f.siempre ? 'Se lee en cada chat' : f.ultimo ? 'Última lectura ' + hace(f.ultimo) : 'Nunca leída' }, [h('span', { class: 'num' }, f.siempre ? 'siempre' : String(f.total)), mapa(f.porDia, ['vez', 'veces'])]),
+        hayLimp ? h('span', { class: 'limp num', title: limpiezaTexto(f.limpieza) }, sucia(f) ? String(sucia(f)) : 'limpia') : null]);
+    });
+    var orden = function (m, txt) { var on = m === (porLimp ? 'limpieza' : porLect ? 'lectura' : 'cambios'); return h('a', { href: hashCerebro('uso', m), 'aria-current': on ? 'page' : null, onclick: function (e) { e.preventDefault(); location.replace(hashCerebro('uso', m)); } }, txt); };
+    return [volver, h('p', { class: 'ceja' }, 'Cerebro'), h('h1', {}, 'Uso de las fichas'),
+      h('p', { class: 'sub' }, 'Cuántas veces se ha cambiado cada ficha (' + u.cambios + ' cambios, sacados de su historial) y cuántas la ha abierto Claude para leerla (' + u.lecturas + ' lecturas; cada chat cuenta una vez al día), desde el ' + fechaCorta(u.dias[0]) + '.' + (hayLimp ? ' Limpieza: lo que le queda por arreglar a cada ficha según la última pasada semanal (' + fechaCorta(u.higiene.slice(0, 10)) + '); 0 es limpia.' : '')),
+      h('div', { class: 'cifras' }, [
+        h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinCambios), h('span', {}, 'fichas cambiadas')]),
+        h('div', { class: 'cifra' }, [h('b', {}, sinCambios), h('span', {}, 'sin ningún cambio')]),
+        h('div', { class: 'cifra' }, [h('b', {}, u.fichas.length - sinLeer), h('span', {}, 'fichas leídas')]),
+        h('div', { class: 'cifra' }, [h('b', {}, sinLeer), h('span', {}, 'nunca leídas')]),
+        hayLimp ? h('div', { class: 'cifra' }, [h('b', {}, u.fichas.filter(function (f) { return sucia(f); }).length), h('span', {}, 'por limpiar')]) : null]),
+      h('div', { class: 'cb-uso-barra' }, [
+        h('span', { class: 'cb-orden-uso' }, [h('span', {}, 'Ordenar por'), h('span', { class: 'cb-modo' }, [orden('cambios', 'Cambios'), orden('lectura', 'Lecturas'), hayLimp ? orden('limpieza', 'Limpieza') : null])]),
+        h('span', { class: 'cb-leyenda' }, ['Cada cuadrito es un día y el de la derecha es hoy; cuanto más oscuro, más veces ese día: ', h('i', { class: 'c0' }), ' ninguna ', h('i', { class: 'c1' }), ' 1 ', h('i', { class: 'c2' }), ' 2-3 ', h('i', { class: 'c3' }), ' 4-7 ', h('i', { class: 'c4' }), ' 8 o más'])]),
+      h('div', { class: 'tarjeta cb-uso', style: '--n:' + N }, [cab].concat(filas))];
+  }
+
+
+  var LIMPIEZA = { tope: 'líneas por encima del tope', larga: 'líneas demasiado largas', falta: 'pendientes viejos', ahora: 'planes con la fecha pasada', creo: '«(creo)» sin confirmar', bitacora: 'líneas de bitácora dentro', parte: 'parte que nadie lee', escrita: 'se escribe y no se lee' };
+  function limpiezaTexto(l) {
+    if (!l || !l.puntos) return 'Limpia';
+    return Object.keys(LIMPIEZA).filter(function (k) { return l[k]; }).map(function (k) { return (k === 'parte' || k === 'escrita' ? '' : l[k] + ' ') + LIMPIEZA[k]; }).join(' · ');
+  }
+  function cerVolver(texto, href) { return h('a', { class: 'volver', href: href, style: 'text-decoration:none' }, [svg('atras'), texto]); }
+  function cerLinea(l, enlaces, marca) {
+    var pie = [];
+    if (l.creo) pie.push(h('span', { class: 'etq', title: 'Lo dedujo Claude; nadie lo ha confirmado' }, 'creo'));
+    (l.refs || []).forEach(function (r) { var e = enlaces && enlaces[r]; var nombre = r.split('/').pop(); pie.push(e && e.abre ? h('a', { class: 'etq mono', href: hashCerebro('archivo', e.ruta), style: 'text-decoration:none' }, [svg('documento'), nombre]) : h('span', { class: 'etq mono' }, [svg('documento'), nombre])); });
+    if (l.mes) pie.push(h('span', { class: 'mes' }, l.mes));
+    var cuerpo = [];
+    if (marca) cuerpo.push(h('span', { class: 'cb-marca' }, marca));
+    if (l.etiqueta) cuerpo.push(h('span', { class: 'etq falta' }, l.etiqueta), ' ');
+    var txt = h('span', { class: 'txt' }, l.parrafo ? cerTexto(l.detalle, enlaces) : cerTexto(l.texto, enlaces));
+    cuerpo.push(txt);
+    return [h('div', {}, cuerpo), !l.parrafo && l.detalle ? h('div', { class: 'detalle' }, cerTexto(l.detalle, enlaces)) : null, pie.length ? h('div', { class: 'pie' }, pie) : null];
+  }
+  function fichaCerebro(id) {
+    var p = cerDatos('/api/cerebro/ficha?id=' + encodeURIComponent(id));
+    var volver = cerVolver('Índice', hashCerebro('indice'));
+    if (!p.datos) return [volver, cerEspera(p)];
+    var f = p.datos;
+    return [volver,
+      f.principal ? h('p', { class: 'ceja' }, ['Parte de ', h('a', { href: hashCerebro('ficha', f.principal.id) }, f.principal.titulo)]) : h('p', { class: 'ceja' }, 'Ficha'),
+      h('h1', {}, f.titulo),
+      f.frase ? h('p', { class: 'sub' }, cerTexto(f.frase, f.enlaces)) : null,
+      f.tambien.length ? h('p', { class: 'cb-tambien' }, 'También: ' + f.tambien.join(', ')) : null,
+      h('div', { class: 'cb-acciones' }, [h('a', { class: 'btn', href: hashCerebro('historial', 'fichas/' + f.id + '.md'), style: 'text-decoration:none' }, [svg('reloj'), 'Ver historial']), h('span', { class: 'cb-meta' }, 'Último cambio: ' + cuando(f.mtime) + ' (' + hace(f.mtime) + ')')]),
+      f.partes.length ? h('div', { class: 'cb-partes', style: 'margin-top:14px' }, [h('span', { class: 'cb-meta' }, 'Sus partes:')].concat(f.partes.map(function (x) { return h('a', { class: 'etq', href: hashCerebro('ficha', x.id), style: 'text-decoration:none' }, x.titulo); }))) : null
+    ].concat(f.secciones.map(function (s) {
+      var n = s.lineas.length;
+      return h('section', { class: 'cb-seccion' }, [h('h2', {}, [s.titulo, n ? h('span', { class: 'cb-cuenta' }, String(n)) : null]),
+        n ? h('div', { class: 'tarjeta cb-lineas' }, s.lineas.map(function (l) { return h('div', { class: 'cb-linea' }, cerLinea(l, f.enlaces)); })) : h('p', { class: 'cb-vacia' }, 'Vacía.')]);
+    }));
+  }
+  function archivoCerebro(ruta) {
+    var p = cerDatos('/api/cerebro/archivo?ruta=' + encodeURIComponent(ruta));
+    var suCarpeta = ruta.indexOf('/') > 0 ? ruta.slice(0, ruta.lastIndexOf('/')) : '';
+    var volver = suCarpeta ? cerVolver(suCarpeta.split('/').pop(), hashCerebro('carpeta', suCarpeta)) : cerVolver('Cerebro', '#cerebro');
+    if (!p.datos) return [volver, cerEspera(p)];
+    var a = p.datos;
+    return [volver, h('p', { class: 'ceja' }, ruta.split('/')[0] === 'resultados' ? 'Resultado' : ruta === 'INDICE.md' ? 'Índice' : 'Fuente'), h('h1', {}, a.titulo),
+      suCarpeta ? cerMigas(a.ruta) : null,
+      h('div', { class: 'cb-acciones', style: 'margin-bottom:18px' }, [a.ruta.indexOf('fuentes/') === 0 ? null : h('a', { class: 'btn', href: hashCerebro('historial', a.ruta), style: 'text-decoration:none' }, [svg('reloj'), 'Ver historial']), h('span', { class: 'cb-meta' }, 'Último cambio: ' + cuando(a.mtime) + ' (' + hace(a.mtime) + ')')]),
+      h('div', { class: 'tarjeta cb-texto', style: 'padding:10px 0' }, a.texto.split('\n').map(function (t) { return h('div', { class: 'cb-tl' + (/^#{1,6}\s/.test(t) ? ' h' : '') }, cerTexto(t.replace(/^#{1,6}\s+/, ''), a.enlaces)); }))];
+  }
+  // El historial: se va hacia atrás y hacia delante por cada cambio que ha tenido el archivo, con lo que entró y salió.
+  function historialCerebro(ruta, v) {
+    var esFicha = /^(fichas|fuentes\/fichas-archivadas)\/[a-z0-9-]+\.md$/.test(ruta);
+    var deDonde = /^fichas\//.test(ruta) ? hashCerebro('ficha', ruta.slice(7, -3)) : hashCerebro('archivo', ruta);
+    var ph = cerDatos('/api/cerebro/historial?ruta=' + encodeURIComponent(ruta));
+    if (!ph.datos) return [cerVolver('Cerebro', '#cerebro'), cerEspera(ph)];
+    var H = ph.datos, volver = cerVolver(H.titulo, deDonde);
+    if (!H.total) return [volver, h('h1', {}, H.titulo), h('div', { class: 'vacio' }, 'Este archivo aún no tiene cambios guardados.')];
+    var idx = 0;
+    if (v) { for (var k = 0; k < H.cambios.length; k++) if (H.cambios[k].v.indexOf(v) === 0) { idx = k; break; } }
+    var c = H.cambios[idx];
+    var rutaV = function (x) { return '/api/cerebro/version?ruta=' + encodeURIComponent(ruta) + '&v=' + x.v; };
+    var pv = cerDatos(rutaV(c));
+    if (H.cambios[idx + 1]) cerPedir(rutaV(H.cambios[idx + 1]));
+    if (H.cambios[idx - 1]) cerPedir(rutaV(H.cambios[idx - 1]));
+    var ir = function (i) { if (H.cambios[i]) location.replace(hashCerebro('historial', ruta, H.cambios[i].v)); };
+    cerTeclas = { ant: function () { ir(idx + 1); }, sig: function () { ir(idx - 1); } };
+    var n = H.total - idx;
+    var resumen = c.estado === 'A' ? 'Primera versión' : c.estado === 'D' ? 'Se borró' : c.movidoDe ? 'Se movió desde ' + c.movidoDe : c.binario ? '' : c.mas + (c.mas === 1 ? ' línea nueva' : ' líneas nuevas') + ' · ' + c.menos + (c.menos === 1 ? ' quitada' : ' quitadas');
+    var cab = h('div', { class: 'tarjeta cb-hist-cab' }, [
+      h('p', { class: 'cuando' }, [h('b', {}, 'Cambio ' + n + ' de ' + H.total), ' · ' + cuando(c.fecha) + ' (' + hace(c.fecha) + ')']),
+      h('p', { class: 'msg' }, c.auto ? 'Guardado automático' : '«' + c.mensaje + '»'),
+      resumen ? h('p', { class: 'cifras-cambio' }, resumen) : null,
+      h('div', { class: 'cb-pasos' }, [
+        h('button', { class: 'btn', disabled: idx >= H.total - 1, onclick: function () { ir(idx + 1); } }, [svg('atras'), 'Anterior']),
+        h('button', { class: 'btn', disabled: idx === 0, onclick: function () { ir(idx - 1); } }, ['Siguiente', h('span', { style: 'display:inline-flex;transform:scaleX(-1)' }, svg('atras'))]),
+        h('button', { class: 'btn suave', disabled: idx === 0, onclick: function () { ir(0); } }, 'Ver la de hoy'),
+        h('span', { class: 'pista' }, 'También con las flechas ← → del teclado')
+      ])
+    ]);
+    var cuerpo;
+    if (pv.datos) cuerpo = h('div', { class: 'cb-cuerpo' }, esFicha && pv.datos.ficha ? fichaMarcada(pv.datos) : textoMarcado(pv.datos, ruta));
+    else if (pv.error) cuerpo = cerEspera(pv);
+    else cuerpo = h('div', { class: 'cb-cuerpo cargando-v' }, cerUltimo && cerUltimo.ruta === ruta ? cerUltimo.nodo : cerEspera(pv));
+    if (pv.datos) cerUltimo = { ruta: ruta, nodo: cuerpo.cloneNode(true) };
+    var lista = h('div', { class: 'tarjeta cb-cambios' }, H.cambios.map(function (x, i) {
+      return h('a', { href: hashCerebro('historial', ruta, x.v), 'aria-current': i === idx ? 'true' : null, onclick: function (e) { e.preventDefault(); ir(i); } }, [
+        h('span', { class: 'n' }, String(H.total - i)), h('span', { class: 'f' }, cuando(x.fecha)),
+        h('span', { class: 'm' }, x.auto ? 'Guardado automático' : x.mensaje), h('span', { class: 'num' }, x.binario ? '' : '+' + x.mas + ' −' + x.menos)
+      ]);
+    }));
+    return [volver, h('p', { class: 'ceja' }, 'Historial'), h('h1', {}, H.titulo), cab, cuerpo,
+      h('div', { class: 'cb-grupo' }, [h('h2', {}, 'Todos los cambios'), h('span', {}, String(H.total))]), lista];
+  }
+  var cerTeclas = null, cerUltimo = null;
+  document.addEventListener('keydown', function (e) {
+    if (actual !== 'cerebro' || cer.vista !== 'historial' || !cerTeclas || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || document.querySelector('.velo')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); cerTeclas.ant(); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); cerTeclas.sig(); }
+  });
+  var NOMBRE_MARCA = { '+': 'nueva', '-': 'quitada', '~': 'cambiada' };
+  function fichaMarcada(V) {
+    var F = V.ficha, out = [];
+    F.cabecera.forEach(function (x) {
+      if (x.estado === '=') return;
+      out.push(h('div', { class: 'tarjeta cb-lineas', style: 'margin-top:10px' }, h('div', { class: 'cb-linea ' + NOMBRE_MARCA[x.estado] }, [h('span', { class: 'cb-marca' }, (x.tipo === 'titulo' ? 'título ' : x.tipo === 'tambien' ? '«también» ' : 'frase ') + NOMBRE_MARCA[x.estado]), h('span', { class: 'txt' }, cerTexto(x.texto, V.enlaces))])));
+    });
+    F.secciones.forEach(function (s) {
+      var cambia = s.lineas.filter(function (l) { return l.estado !== '='; }).length;
+      var cab = h('h2', {}, [s.titulo, h('span', { class: 'cb-cuenta' }, s.estado === '+' ? 'sección nueva' : s.estado === '-' ? 'sección quitada' : cambia ? cambia + (cambia === 1 ? ' cambio' : ' cambios') : 'sin cambios')]);
+      out.push(h('section', { class: 'cb-seccion' }, [cab, s.lineas.length ? h('div', { class: 'tarjeta cb-lineas' }, s.lineas.map(function (l) {
+        var m = NOMBRE_MARCA[l.estado];
+        var partes = cerLinea(l, V.enlaces, m);
+        if (l.cambio) partes.splice(1, 0, h('div', { class: 'cb-cambio' }, [h('span', {}, 'Qué cambió:')].concat(l.cambio.map(function (t) {
+          if (t.mas) return h('span', {}, 'y ' + t.mas + ' cambios más');
+          if (!t.antes) return h('span', {}, ['añade ', h('b', {}, '«' + t.despues + '»')]);
+          if (!t.despues) return h('span', {}, ['quita ', h('s', {}, '«' + t.antes + '»')]);
+          return h('span', {}, [h('s', {}, '«' + t.antes + '»'), ' → ', h('b', {}, '«' + t.despues + '»')]);
+        }))));
+        return h('div', { class: 'cb-linea' + (m ? ' ' + m : '') }, partes);
+      })) : h('p', { class: 'cb-vacia' }, 'Vacía.')]));
+    });
+    if (V.primera) out.unshift(h('p', { class: 'cb-meta', style: 'margin:14px 0 0' }, 'Es la primera versión guardada: todo lo que se ve es lo que tenía al nacer.'));
+    return out;
+  }
+  // Texto de una fuente o un resultado: lo que no cambió se pliega (se ven 3 líneas alrededor de cada cambio).
+  function textoMarcado(V, ruta) {
+    if (V.binario) return h('div', { class: 'vacio' }, 'Este cambio no se puede enseñar como texto.');
+    var L = V.lineas, caja = h('div', { class: 'tarjeta cb-texto', style: 'margin-top:14px' });
+    var hay = L.some(function (l) { return l.e !== '='; });
+    var cerca = L.map(function () { return !hay; });
+    L.forEach(function (l, i) { if (l.e !== '=') for (var k = Math.max(0, i - 3); k <= Math.min(L.length - 1, i + 3); k++) cerca[k] = true; });
+    var clave = ruta + '@' + V.v;
+    var i = 0;
+    while (i < L.length) {
+      if (cerca[i] || cerAbiertos[clave]) { var l = L[i]; caja.appendChild(h('div', { class: 'cb-tl' + (l.e === '+' ? ' nueva' : l.e === '-' ? ' quitada' : '') + (/^#{1,6}\s/.test(l.t) ? ' h' : '') }, cerTexto(l.t.replace(/^#{1,6}\s+/, ''), V.enlaces))); i++; continue; }
+      var j = i; while (j < L.length && !cerca[j]) j++;
+      caja.appendChild(h('button', { class: 'cb-plegado', onclick: function () { cerAbiertos[clave] = true; pintar(); } }, (j - i) + (j - i === 1 ? ' línea sin cambios: verla' : ' líneas sin cambios: verlas')));
+      i = j;
+    }
+    return caja;
+  }
+  function cerIr() {   // #cerebro/ficha/…, #cerebro/historial/…: cada pantalla del Cerebro tiene su dirección
+    if (!seVe('cerebro')) return;
+    var antes = cer.vista + '|' + (cer.ruta || cer.q || '');
+    cer = leerRutaCerebro(location.hash); actual = 'cerebro';
+    pintar();
+    if (antes !== cer.vista + '|' + (cer.ruta || cer.q || '')) window.scrollTo(0, 0);
+    var q = document.getElementById('cb-q');
+    if (cerEnfocar && q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    cerEnfocar = false;
+  }
   window.addEventListener('hashchange', function () {   // #skills, #apps… escrito a mano o desde un enlace
     var x = (location.hash || '').replace(/^#/, '').split('/')[0];
+    if (x === 'cerebro') return cerIr();
     if (x === 'propuestas' || x === 'revisar') x = 'decisiones';
     if (!x || !seVe(x)) return;
     actual = x; procesoAbierto = null; pintar(); window.scrollTo(0, 0);
@@ -5095,6 +5637,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     tareas: ['«Hoy» lleva también lo atrasado; «Próximos 7 días», lo que viene, por día.', 'La casilla la da por hecha y la ✕ la quita; las dos se pueden deshacer.', 'Cuando una no toca hoy: pásala de fecha con el calendario de su fila.', 'También puedes pedírselo a tu IA: «apúntame llamar a la gestoría el jueves».'],
     conectores: ['Una fila por servicio, con sus cuentas y su punto: verde funciona, rojo falla. Lo que hay que revisar sale arriba.', 'Cuando un servicio falla: pásaselo a Claude para que lo reconecte.'],
     skills: ['Una fila por skill: qué hace y cuándo se lanza sola.', 'El rayo de la derecha se la pasa al Capturador para que Claude la lance ya; debajo dice si la ha recogido y cómo acaba.', 'Pulsa una para ver qué hace, cómo se le pide y qué lanza después.', 'Las que ya no se usan van plegadas al final.'],
+    cerebro: ['Busca arriba; abajo, el índice, el uso de las fichas, los resultados y las fuentes.'],
     rutinas: ['«Todas»: qué hace cada rutina, en negrita, y cuándo, en gris.', 'El interruptor la pausa. Para quitarla, en Skills: pulsa su hora y «Eliminar».', 'Si una falla sale arriba, en rojo, con su causa. El martillo se la pasa a tu IA para que la arregle.'],
     apps: ['Tus apps en cuadrícula; los artefactos, en su filtro.', 'Las retiradas van plegadas al final.'],
     procesos: ['Retrasado: ya tendría que estar hecho; debajo dice qué falta.', 'Toca hoy: es para hoy.', 'Próximamente: aún no es su día.', 'El rayo y «Ejecutar» se lo mandan a Claude ya; la fila dice si lo ha recogido, si lo está haciendo y cómo acaba.', '«Hecho» salta al paso siguiente.', 'El despertador la pospone: no sale hasta el día que elijas. Las pospuestas están al final.', '«Pasar todo a hoy» vacía lo retrasado; se puede deshacer.', 'Dentro de un proceso, el número rojo enseña los pasos de cada skill.'],
@@ -5171,7 +5714,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         var vis = pestanasVisibles(), por = {}; vis.forEach(function (x) { por[x.id] = x; });
         var fila = function (x) {
         var bloq = !abierta(x.id);
-        return h('button', { 'data-id': x.id, class: 'item' + (x.id === actual ? ' activo' : '') + (bloq ? ' bloqueado' : ''), 'aria-current': x.id === actual ? 'page' : null, onclick: function () { actual = x.id; procesoAbierto = null; try { history.replaceState(null, '', location.pathname + '#' + x.id); } catch (e) {} pintar(); window.scrollTo(0, 0); } }, [
+        return h('button', { 'data-id': x.id, class: 'item' + (x.id === actual ? ' activo' : '') + (bloq ? ' bloqueado' : ''), 'aria-current': x.id === actual ? 'page' : null, onclick: function () { actual = x.id; procesoAbierto = null; if (x.id === 'cerebro') cer = { vista: 'portada' }; try { history.replaceState(null, '', location.pathname + '#' + x.id); } catch (e) {} pintar(); window.scrollTo(0, 0); } }, [
           svg(x.icono, 'ico'), h('span', { class: 'txt' }, [h('b', {}, x.titulo)]), bloq ? svg('candado', 'cand') : null, bloq ? null : x.id === 'tareas' ? trGlobo() : x.id === 'buzon' && !bloq ? bzGlobo() : x.id === 'decisiones' ? dcGlobo() : x.id === 'procesos' && !bloq ? prGlobo() : x.id === 'rutinas' && !bloq ? ruGlobo() : null
         ]);
         };
@@ -5189,8 +5732,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       ])
     ]);
     menuArrastre(menu.querySelector('.navs'), function (m) { if (m) guardarMenu(moverMenu(menuDe(), m.id, m.grupo, m.antesDe)); else pintar(); });
-    var cuerpo = !abierta(p.id) ? bloqueada(p) : p.id === 'hoy' ? vistaInicio() : p.id === 'tareas' ? vistaTareas() : p.id === 'calendario' ? vistaCalendario() : p.id === 'buzon' ? vistaBuzon() : p.id === 'decisiones' ? vistaDecisiones() : p.id === 'conectores' ? vistaConectores() : p.id === 'skills' ? vistaSkills() : p.id === 'rutinas' ? vistaRutinas() : p.id === 'procesos' ? vistaProcesos() : vistaApps();
-    var enPagina = p.id === 'procesos' && (D.procesos || []).some(function (x) { return x.id === procesoAbierto; });
+    var cuerpo = !abierta(p.id) ? bloqueada(p) : p.id === 'cerebro' ? vistaCerebro() : p.id === 'hoy' ? vistaInicio() : p.id === 'tareas' ? vistaTareas() : p.id === 'calendario' ? vistaCalendario() : p.id === 'buzon' ? vistaBuzon() : p.id === 'decisiones' ? vistaDecisiones() : p.id === 'conectores' ? vistaConectores() : p.id === 'skills' ? vistaSkills() : p.id === 'rutinas' ? vistaRutinas() : p.id === 'procesos' ? vistaProcesos() : vistaApps();
+    var enPagina = p.id === 'procesos' && (D.procesos || []).some(function (x) { return x.id === procesoAbierto; }) || p.id === 'cerebro' && cer.vista !== 'portada' && cer.vista !== 'buscar';
     var chip = con.corto ? h('span', { class: 'conexion ' + con.clase, title: con.largo }, [h('i'), con.corto]) : null;
     var apagado = remoto && remoto.cargado && !remoto.conectado && !puente
       ? h('div', { class: 'banda apagado' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, 'Tu ordenador está apagado o dormido.'), ' Ahora solo se puede mirar. Cuando lo enciendas, podrás volver a cambiar cosas desde aquí.'])]) : null;

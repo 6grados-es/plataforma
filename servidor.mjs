@@ -34,6 +34,13 @@ const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config
 const LLAVE = path.join(CONFIG, 'llave');
 const AJUSTES = path.join(CONFIG, 'ajustes.json');
 function ajustes() { try { return JSON.parse(fs.readFileSync(AJUSTES, 'utf8')) || {}; } catch { return {}; } }
+// «Cerebro»: las fichas de la carpeta cerebro de este ordenador. Solo se lee, y solo se enseña en esta web local.
+let cerebro = null;
+async function elCerebro() {
+  if (!abierta('cerebro')) return null;
+  if (!cerebro) { const { buscarRaiz, crearCerebro } = await import('./cerebro.mjs'); const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz); }
+  return cerebro;
+}
 // Qué pestañas tiene esta plataforma: se encienden y se apagan en un solo sitio, `pantallas` de datos.js (ver pantallas.mjs).
 let cachePantallas = { v: '', a: '', r: {} };
 function pantallas() {
@@ -324,6 +331,19 @@ const servidor = http.createServer(async (req, res) => {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
       return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion() });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/cerebro/crudo') {
+      const c = await elCerebro();
+      if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
+      const f = c.crudo(url.searchParams.get('ruta') || '');
+      res.writeHead(200, { 'Content-Type': f.tipo, 'Content-Length': f.peso, 'Content-Security-Policy': 'sandbox allow-scripts allow-popups',
+        'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return fs.createReadStream(f.real).pipe(res);
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/api/cerebro/')) {
+      const c = await elCerebro();
+      if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
+      return json(res, 200, await c.responder(url));
     }
     if (url.pathname === '/api/buzon' || url.pathname === '/api/buzon/foto' || url.pathname === '/api/buzon/audio' || url.pathname === '/api/buzon/adjunto' || url.pathname === '/api/buzon/enviar' || url.pathname === '/api/buzon/refrescar' || url.pathname === '/api/buzon/actualizar' || url.pathname === '/api/buzon/contactos' || url.pathname === '/api/buzon/nuevo' || url.pathname === '/api/buzon/llamar') {
       const b = await elBuzon();
