@@ -591,6 +591,31 @@ function deOtraCarpeta() {
   if (!p || p.trim() === PLIST) return false;
   console.error('  ✘ Ya hay una plataforma que arranca sola desde otra carpeta de usuario. No la toco.'); process.exitCode = 1; return true;
 }
+// ¿Contesta la web de esta carpeta?
+async function contesta(ms = 0) {
+  for (const fin = Date.now() + ms; ;) {
+    try { const j = await (await fetch(`http://127.0.0.1:${PUERTO}/api/estado`, { signal: AbortSignal.timeout(5000) })).json(); if (j.puente && j.carpeta === corta(DIR)) return true; } catch {}
+    if (Date.now() >= fin) return false;
+    await new Promise(s => setTimeout(s, 500));
+  }
+}
+// Windows: tarea al iniciar sesión, sin ventana. Con Register-ScheduledTask y no con schtasks /TR, que cambia las comillas (con Node en
+// «C:\Program Files» la tarea quedaba puesta y no lanzaba nada) y no admite más de 261 letras. Las rutas viajan en una variable: así valen tildes y comillas.
+async function arranqueWindows(node, script) {
+  const q = s => "'" + String(s).replace(/['‘’]/g, '$&$&') + "'", ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const env = ['PLATAFORMA_PUERTO', 'PLATAFORMA_CONFIG', 'PLATAFORMA_PUENTE'].filter(k => process.env[k]).map(k => `$env:${k}=${q(process.env[k])}; `).join('');
+  const accion = `-NoProfile -WindowStyle Hidden -Command "${env}Start-Process -WindowStyle Hidden -FilePath ${q(node)} -ArgumentList '\\"${q(script).slice(1, -1)}\\"' -WorkingDirectory ${q(DIR)}"`;
+  const crear = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; $u=$env:USERDOMAIN+'\\'+$env:USERNAME; " +
+    "try { Register-ScheduledTask -Force -TaskName 'Plataforma 6 Grados' -Action (New-ScheduledTaskAction -Execute $env:PF_PS -Argument $env:PF_ACCION) -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $u) " +
+    "-Principal (New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Limited) " +
+    "-Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)) | Out-Null } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
+  try { execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command', crear], { env: { ...process.env, PF_PS: ps, PF_ACCION: accion }, encoding: 'utf8', timeout: 60000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (e) { console.error('  ✘ Windows no me ha dejado poner la tarea de arranque: ' + (String(e.stderr || '').trim().split('\n')[0] || e.message.split('\n')[0]).slice(0, 300)); process.exitCode = 1; return; }
+  // Se lanza la misma orden que ha quedado en la tarea: el «✔» es de haberla visto funcionar.
+  if (!await contesta()) { spawn(ps, [accion], { windowsVerbatimArguments: true, windowsHide: true, detached: true, stdio: 'ignore' }).unref(); }
+  if (await contesta(30000)) return console.log('  ✔ En marcha, y arranca sola al entrar en Windows (tarea «Plataforma 6 Grados»).');
+  console.error(`  ✘ La tarea está puesta, pero la plataforma no contesta en http://localhost:${PUERTO}. Mira si otro programa usa ese puerto y arráncala con: node servidor.mjs`); process.exitCode = 1;
+}
 function arranque() {
   const node = process.execPath, script = fileURLToPath(import.meta.url);
   if (process.platform === 'darwin') {
@@ -619,11 +644,7 @@ function arranque() {
     execFileSync('launchctl', ['bootstrap', `gui/${uid}`, PLIST]);
     console.log('  ✔ Arranca sola al encender el Mac y sigue siempre en marcha (' + ETIQUETA + '). Registro: ' + corta(path.join(CONFIG, 'registro.log')));
   } else if (process.platform === 'win32') {
-    // Sin ventana: PowerShell oculto lanza node. Sin probar todavía en un Windows de verdad.
-    const orden = `powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath '${node}' -ArgumentList '\\"${script}\\"' -WorkingDirectory '${DIR}'"`;
-    execFileSync('schtasks', ['/Create', '/F', '/SC', 'ONLOGON', '/RL', 'LIMITED', '/TN', 'Plataforma 6 Grados', '/TR', orden]);
-    try { execFileSync('schtasks', ['/Run', '/TN', 'Plataforma 6 Grados']); } catch {}
-    console.log('  ✔ Arranca sola al entrar en Windows (tarea «Plataforma 6 Grados»).');
+    return arranqueWindows(node, script);
   } else console.log('  En Linux, añade «node ' + script + '» a tu inicio de sesión.');
 }
 function quitarArranque() {

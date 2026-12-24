@@ -15,6 +15,24 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test .github/pruebas/rutinas-windows.test.mjs
+      - run: node --test .github/pruebas/arranque-windows.test.mjs
+      # Como un cliente: usuario sin permisos de administrador, con tildes y un espacio en el nombre
+      - name: arranque con un usuario normal
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $u='Mar'+[char]237+'a Jos'+[char]233
+          $c=ConvertTo-SecureString ([guid]::NewGuid().ToString()+'aA1!') -AsPlainText -Force
+          New-LocalUser $u -Password $c | Out-Null
+          Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $u -ErrorAction SilentlyContinue
+          $d='C:\pr\'+$u+'\Plataforma'; New-Item -ItemType Directory $d -Force | Out-Null
+          Copy-Item *.mjs,*.js,*.html $d; Copy-Item procesos $d -Recurse
+          icacls 'C:\pr' /grant ($u+':(OI)(CI)F') /T /Q | Out-Null
+          $n=(Get-Command node).Source
+          $p=Start-Process $n 'servidor.mjs arranque' -WorkingDirectory $d -Credential (New-Object PSCredential($u,$c)) -LoadUserProfile -PassThru -Wait -RedirectStandardOutput C:\pr\sale.txt -RedirectStandardError C:\pr\error.txt
+          Get-Content C:\pr\sale.txt,C:\pr\error.txt -Encoding UTF8
+          $t=Get-ScheduledTask 'Plataforma 6 Grados'; $t.Principal.UserId; $t.Principal.RunLevel
+          if (-not (Select-String -Path C:\pr\sale.txt -Pattern 'En marcha' -Quiet)) { exit 1 }
       # «Conectar mi IA» con Claude Code de verdad, instalado como lo instala un cliente
       - shell: powershell
         run: |
