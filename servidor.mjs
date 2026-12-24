@@ -17,7 +17,7 @@ import path from 'node:path';
 import os from 'node:os';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
 import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
 import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
@@ -85,7 +85,7 @@ async function elCalendario() {
 let decisiones = null;
 async function lasDecisiones() {
   if (!abierta('decisiones')) return null;
-  return decisiones || (decisiones = await import('./decisiones.mjs'));
+  return decisiones || (decisiones = await import(typeof ajustes().decisiones === 'string' ? pathToFileURL(ajustes().decisiones).href : './decisiones.mjs'));
 }
 // «Conectar mi IA»: tu plataforma como conector de Claude o Codex (mcp.mjs, con lo que puede hacer y lo que no). Apagado hasta que se conecta.
 const mcp = crearMcp({ carpeta: CONFIG, puerto: PUERTO, piezas: { abierta, tareas: lasTareas, calendario: elCalendario, buzon: elBuzon, decisiones: lasDecisiones, datos: leerDatos, fallos: () => rutinasFallos(leerDatos()) } });
@@ -300,7 +300,12 @@ async function decisionesApi(req, res, url) {
   const que = { '/api/decisiones/responder': 'responder', '/api/decisiones/descartar': 'descartar', '/api/decisiones/entregar': 'entregar' }[url.pathname];
   if (req.method !== 'POST' || !que) return json(res, 404, { error: 'no existe' });
   if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });
-  try { return json(res, 200, { ok: true, lista: d[que](await cuerpo(req)) }); }
+  try {
+    const lista = d[que](await cuerpo(req));
+    // Un módulo propio ("decisiones" en ajustes.json) puede tener algo que poner al día cuando se descarta una: va por detrás.
+    if (que === 'descartar' && d.tarea) d.tarea(false).catch(e => console.error('Decisiones:', e.message));
+    return json(res, 200, { ok: true, lista });
+  }
   catch (e) { return json(res, 400, { error: e.message }); }
 }
 
