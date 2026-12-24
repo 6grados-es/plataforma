@@ -1861,7 +1861,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
-    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion;
+    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null;
   }
   function comprobarPuente() {
     if (location.protocol === 'file:') return arrancarRemoto();
@@ -4077,12 +4077,20 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (!puente || (actual !== 'procesos' && actual !== 'skills' && actual !== 'rutinas') || document.hidden || !rayo.lista.some(rayoVivo)) return;
     api('/api/rayo').then(function (j) { if (rayoNuevo(j) && !ocupado()) pintar(); }, function () {});
   }, 3000);
+  // Al entrar en la pestaña se pone al día la tabla (una vez, no en cada repintado); el servidor no la repite en 10 min.
+  var tablaInfo = null, tablaVista = false;
+  function tablaAlDia() {
+    if (tablaVista || !puente || enRemoto()) return;
+    tablaVista = true;
+    if (tablaInfo && tablaInfo.puede) api('/api/tabla', {}).then(function (j) { tablaInfo = j; if (!ocupado()) pintar(); }, function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) tablaVista = false; else if (actual === 'procesos') tablaAlDia(); });
   function lineaAlDia() {
-    var h0 = (D.procesos || []).map(function (p) { return p.seguimiento_al_dia || ''; }).sort().pop();
+    var h0 = (D.procesos || []).map(function (p) { return p.seguimiento_al_dia || ''; }).concat(tablaInfo && tablaInfo.hora || '').sort().pop();
     if (!h0) return null;
     var d = new Date(h0), hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     var t = diaDe(d) === diaDe(Date.now()) ? 'hoy ' + hora : DIAS[d.getDay()] + ' ' + d.getDate() + '-' + MESES_C[d.getMonth()] + ' ' + hora;
-    return h('span', { class: 'al-dia' }, 'Al día: ' + t);
+    return h('span', { class: 'al-dia', title: tablaInfo && tablaInfo.error || null }, tablaInfo && tablaInfo.en_marcha ? 'Poniendo al día…' : 'Al día: ' + t);
   }
   function bandaSinClaude() {
     if (!sinClaude) return null;
@@ -4274,7 +4282,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var seg = h('div', { class: 'barra seg-skills' }, [h('div', { class: 'segmento' }, [['toca', 'Qué toca ahora', 'reloj'], ['procesos', 'Procesos', 'pasos']].map(function (o) {
       return h('button', { class: vistaPr === o[0] ? 'on' : '', onclick: function () { vistaPr = o[0]; try { history.replaceState(null, '', location.pathname + '?pestana=procesos' + (o[0] === 'toca' ? '' : '&vista=procesos')); } catch (e) {} pintar(); } }, [svg(o[2]), o[1]]);
     }))]);
-    if (vistaPr === 'toca') return h('div', {}, [seg, vistaToca()]);
+    if (vistaPr === 'toca') { setTimeout(tablaAlDia, 0); return h('div', {}, [seg, vistaToca()]); }
     return h('div', {}, [seg,
       h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Tus procesos'), botonAnadirProceso()]),
       h('div', { class: 'rejilla' }, ps.map(function (p) {
@@ -6357,6 +6365,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (ancho && window.innerWidth <= 860) document.documentElement.style.setProperty('--alto-menu', menu.offsetHeight + 'px');
     if (leer.abierto) pintarLeer(p);
     bzAjustarTodas();
+    if (p.id !== 'procesos') tablaVista = false;
     if (at.clave || Object.keys(at.saltadas).length) atPintar();
     window.scrollTo(0, y);
     var activa = document.querySelector('.navs .item.activo');

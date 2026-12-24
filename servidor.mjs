@@ -330,6 +330,55 @@ function claudeSinSesion() {
   return v;
 }
 
+// ---------- «Mis procesos» al día al abrir la pestaña ----------
+// La tabla «En qué punto está cada uno» la puede rellenar un guion tuyo: con "tabla": "<ruta del guion>" en ajustes.json se lanza al
+// abrir la pestaña, como mucho cada 10 minutos. Trabaja sobre una copia de datos.js y aquí se pasan al de verdad solo las filas, sin
+// pisar lo que marques mientras tanto. Se le llama con «--solo-tabla --sin-cobros», y solo si el guion conoce esa opción.
+const TABLA_CADA = 10 * 60000, TABLA_HORA = path.join(CONFIG, 'tabla.json');
+const tabla = { en_marcha: false, intento: 0, error: null };
+function tablaGuion() {
+  try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).tabla; return typeof r === 'string' && fs.readFileSync(r, 'utf8').includes('--sin-cobros') ? r : null; } catch { return null; }
+}
+function estadoTabla() {
+  let hora = null; try { hora = JSON.parse(fs.readFileSync(TABLA_HORA, 'utf8')).hora; } catch {}
+  return { puede: !!tablaGuion(), en_marcha: tabla.en_marcha, hora, error: tabla.error };
+}
+function ponerTablaAlDia() {
+  const guion = tablaGuion();
+  if (!guion || tabla.en_marcha || Date.now() - tabla.intento < TABLA_CADA) return estadoTabla();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plataforma-tabla-')), copia = path.join(dir, 'datos.js');
+  fs.copyFileSync(DATOS, copia);
+  const base = leerDatos();
+  Object.assign(tabla, { en_marcha: true, intento: Date.now(), error: null });
+  // El servidor arranca con launchd, sin la carpeta de «node» en el PATH, y el guion lo llama por su nombre.
+  const PATH_ = [path.dirname(process.execPath), process.env.PATH].filter(Boolean).join(':');
+  const h = spawn(process.execPath, [guion, '--solo-tabla', '--sin-cobros'], { stdio: 'ignore', env: { ...process.env, PATH: PATH_, PLATAFORMA_DATOS: copia } });
+  const reloj = setTimeout(() => h.kill(), 5 * 60000);
+  const fin = (mal) => { clearTimeout(reloj); tabla.en_marcha = false; tabla.error = mal || null; fs.rmSync(dir, { recursive: true, force: true }); };
+  h.on('error', (e) => fin(e.message));
+  h.on('close', (cod) => {
+    if (cod !== 0) return fin('no se ha podido poner al día');
+    try {
+      const nuevo = leerDatos(copia), vivo = leerDatos();
+      let cambia = false;
+      for (const { id } of (vivo.procesos || []).filter((x) => x.ejecuciones)) {
+        const de = (D) => ((D.procesos || []).find((x) => x.id === id) || {}).ejecuciones || [];
+        const pv = (vivo.procesos || []).find((x) => x.id === id);
+        if (!pv || !(nuevo.procesos || []).some((x) => x.id === id)) continue;
+        const b = new Map(de(base).map((e) => [e.id, JSON.stringify(e)])), v = new Map(de(vivo).map((e) => [e.id, e]));
+        const tocada = (e) => e && JSON.stringify(e) !== b.get(e.id);   // la ha cambiado la persona mientras corría: se queda la suya
+        const filas = de(nuevo).map((e) => (tocada(v.get(e.id)) ? v.get(e.id) : e));
+        for (const e of de(vivo)) if (tocada(e) && !filas.some((f) => f.id === e.id)) filas.push(e);
+        if (JSON.stringify(filas) !== JSON.stringify(de(vivo))) { pv.ejecuciones = filas; pv.seguimiento_al_dia = new Date().toISOString(); cambia = true; }
+      }
+      if (cambia) escribirDatos(vivo);
+      fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(TABLA_HORA, JSON.stringify({ hora: new Date().toISOString() }));
+      fin();
+    } catch (e) { fin(e.message); }
+  });
+  return estadoTabla();
+}
+
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/mcp') return mcp.manejar(req, res).catch(e => { console.error('mcp:', e.message); if (!res.headersSent) res.writeHead(500); res.end(); });
@@ -343,13 +392,14 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, tabla: estadoTabla() });
     }
     if (req.method === 'GET' && url.pathname === '/api/dia') {
       const dia = await elDia();
       if (!dia) return json(res, 404, { error: 'la vista «Hoy» de Rutinas está apagada en este ordenador' });
       return json(res, 200, dia(url.searchParams.get('fecha') || ''));
     }
+    if (req.method === 'POST' && url.pathname === '/api/tabla') return json(res, 200, ponerTablaAlDia());
     if (req.method === 'GET' && url.pathname === '/api/cerebro/crudo') {
       const c = await elCerebro();
       if (!c) return json(res, 404, { error: 'la pestaña Cerebro está apagada o no hay cerebro en este ordenador' });
