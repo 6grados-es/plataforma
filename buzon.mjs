@@ -43,7 +43,7 @@ const LOCAL_PY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'whatsa
 // Pasar los audios a texto en este ordenador: ffmpeg, whisper-cli y un modelo. Sin ellos, el audio se escucha y ya está.
 const primero = l => l.find(f => fs.existsSync(f)) || l[0];
 const WHISPER = [primero(['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg']), primero(['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli']),
-  process.env.PLATAFORMA_WHISPER || path.join(os.homedir(), '.6grados', 'whisper', 'ggml-small.bin')];
+  process.env.PLATAFORMA_WHISPER || primero([path.join(os.homedir(), '.6grados', 'whisper', 'ggml-small.bin'), path.join(os.homedir(), '.cache', '6g-edicion', 'ggml-small.bin')])];
 // Claude de un solo uso para leer Zernio: haiku, sin los ajustes de usuario (ganchos, plugins) y sin guardar la sesión.
 const CLAUDE_RAPIDO = ['--model', 'haiku', '--setting-sources', 'project,local', '--disable-slash-commands', '--no-session-persistence'];
 // Para mandar: lo mismo, pero con el modelo de siempre (no se arriesga una errata en un texto que has escrito tú).
@@ -257,7 +257,9 @@ export function crearBuzon(dir, opciones = {}) {
   // Desde aquí no se adjuntan archivos: un correo que anuncia un adjunto no sale (vuelve con el error).
   const ANUNCIA_ADJUNTO = /adjunt|attach|\b(te|os|le|les) (paso|mando|env[ií]o|dejo) (la|el|las|los|una|un) (captura|foto|imagen|archivo|fichero|pdf|documento|factura|entrada|justificante)/i;
   function sinAdjuntoPrometido(texto) { if (ANUNCIA_ADJUNTO.test(texto)) throw err(400, 'el texto dice que lleva un adjunto y desde aquí no se pueden adjuntar archivos: ábrelo en Gmail o pídeselo a tu IA'); }
-  function puedeCorreo(x) { return x && x.canal === 'correo' && x.cuenta === (conf().correoDesde || 'personal') && /^[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+$/.test(x.para || ''); }
+  // Grupos a los que un correo nunca sale directo: se abre en Gmail y lo envías tú ("correoNo": ["Clientes"] en contactos.json).
+  function correoNo() { const l = conf().correoNo; return Array.isArray(l) ? l : []; }
+  function puedeCorreo(x) { return x && x.canal === 'correo' && x.cuenta === (conf().correoDesde || 'personal') && !correoNo().includes(x.grupo) && /^[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+$/.test(x.para || ''); }
   // Lo que haces con cada mensaje, para que la pasada aprenda: «enviado»/«abierto» (lo que Claude propuso y lo que quedó tras tus
   // cambios), «no-interesa», «descartado» y «de-acuerdo» (un «No respondería» que confirmas). Una línea por mensaje y acción.
   function aprender(x, final, como) {
@@ -336,7 +338,7 @@ export function crearBuzon(dir, opciones = {}) {
     resumen() {
       const { bandeja: b, estado: e } = juntado(), lista = b.elementos || [];
       return { hay: true, version: version(), total: lista.length, pendientes: lista.filter(x => porResponder(x, e)).length,
-        actualizar: !!comoActualizar(), mirando: mirando(), llegada: entrante.salud(), hora: (b && pintarFechas({ hora: b.hora, actualizado: b.actualizado, elementos: [] }).hora) || null, correoDirecto: correoDirecto(), correoDesde: conf().correoDesde || 'personal', enviaWa: (!!CLAUDE && fs.existsSync(ZERNIO_CONF)) || fs.existsSync(EMISOR), llamar: !!(comoLlamar() || comoAdb()) };
+        actualizar: !!comoActualizar(), mirando: mirando(), llegada: entrante.salud(), hora: (b && pintarFechas({ hora: b.hora, actualizado: b.actualizado, elementos: [] }).hora) || null, correoDirecto: correoDirecto(), correoNo: correoNo(), correoDesde: conf().correoDesde || 'personal', enviaWa: (!!CLAUDE && fs.existsSync(ZERNIO_CONF)) || fs.existsSync(EMISOR), llamar: !!(comoLlamar() || comoAdb()) };
     },
     leer() {
       return todo();

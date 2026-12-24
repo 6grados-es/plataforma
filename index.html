@@ -5788,7 +5788,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function bzTarjeta(x) {
     var e = bzEstado().items[x.id] || {};
     var wa = x.canal === 'whatsapp', env = e.envio || null, num = String(x.telefono || '').replace(/\D/g, '');
-    var porGmail = x.canal === 'correo' && !!(bzInfo && bzInfo.correoDirecto && x.cuenta === bzInfo.correoDesde);
+    var porGmail = x.canal === 'correo' && !!(bzInfo && bzInfo.correoDirecto && x.cuenta === bzInfo.correoDesde && (bzInfo.correoNo || []).indexOf(x.grupo) < 0);
     var mandar = (wa && x.conversacion && x.cuentaZernio) || porGmail ? h('button', { class: 'btn principal', disabled: env && (env.estado === 'enviando' || env.estado === 'enviado'), onclick: function () {
       var t = area.value.trim(); if (!t) return avisar('Escribe la respuesta antes de enviarla.');
       clearTimeout(bz.t[x.id + '|texto']);
