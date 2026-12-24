@@ -612,7 +612,7 @@ async function arranqueWindows(node, script) {
   try { execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command', crear], { env: { ...process.env, PF_PS: ps, PF_ACCION: accion }, encoding: 'utf8', timeout: 60000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
   catch (e) { console.error('  ✘ Windows no me ha dejado poner la tarea de arranque: ' + (String(e.stderr || '').trim().split('\n')[0] || e.message.split('\n')[0]).slice(0, 300)); process.exitCode = 1; return; }
   // Se lanza la misma orden que ha quedado en la tarea: el «✔» es de haberla visto funcionar.
-  if (!await contesta()) { spawn(ps, [accion], { windowsVerbatimArguments: true, windowsHide: true, detached: true, stdio: 'ignore' }).unref(); }
+  if (!await contesta()) { try { execFileSync(ps, [accion], { windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore', timeout: 60000 }); } catch {} }
   if (await contesta(30000)) return console.log('  ✔ En marcha, y arranca sola al entrar en Windows (tarea «Plataforma 6 Grados»).');
   console.error(`  ✘ La tarea está puesta, pero la plataforma no contesta en http://localhost:${PUERTO}. Mira si otro programa usa ese puerto y arráncala con: node servidor.mjs`); process.exitCode = 1;
 }

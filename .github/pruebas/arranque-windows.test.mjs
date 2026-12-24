@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), PUERTO = 4795;
 const ps = o => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' + o], { encoding: 'utf8' }).trim();
 const viva = async (seg = 0) => { for (let i = 0; ; i++) { try { return (await (await fetch(`http://127.0.0.1:${PUERTO}/api/estado`)).json()).carpeta; } catch {} if (i >= seg) return null; await new Promise(s => setTimeout(s, 1000)); } };
-const apagar = () => ps(`Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`);
+const apagar = () => ps(`Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0`);
 
 test('arranque en Windows', { skip: process.platform !== 'win32' || !process.env.CI }, async () => {
   const base = path.join(os.homedir(), "María José O'Neill"), web = path.join(base, 'OneDrive - Una empresa de nombre bastante largo', 'Documentos de trabajo', 'Plataforma');
