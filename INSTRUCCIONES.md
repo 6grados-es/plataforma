@@ -161,3 +161,17 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 - Después añade esta regla al `CLAUDE.md` de la persona (el de su carpeta de trabajo o `~/.claude/CLAUDE.md`), con la ruta de verdad:
   > **Rayo de la plataforma (solo el chat Capturador):** al empezar y con cada mensaje que recibas, ejecuta `node "<ruta>/rayo-capturador.mjs" recoger`. Si trae encargos (líneas «RAYO …»), hazlos lo primero, sin preguntar salvo que falte un dato, y al acabar ejecuta la orden «Al acabar» que trae cada uno. Si dice que el rayo no está armado, ármalo en segundo plano (Bash con `run_in_background`) con `node "<ruta>/rayo-capturador.mjs" escuchar`; cuando esa orden termine con un encargo, vuelve a armarla y haz el encargo. Nada sale a nadie de fuera: lo que vaya a un cliente queda en borrador.
 - Comprobar: `node rayo-capturador.mjs ver` (los últimos encargos y si el Capturador está escuchando).
+
+## Lo que se enciende solo en `ajustes.json`
+
+Funciones que no salen en ninguna plataforma hasta que se ponen en `~/.config/plataforma/ajustes.json`. Sin su ajuste no se ve nada ni se arranca nada por detrás. Las rutas, los identificadores y los nombres van siempre en ese archivo, nunca en el código.
+
+- `"cerebro": true`: pestaña «Cerebro», con las fichas de la carpeta cerebro de este ordenador, su historial y el buscador. Solo se lee.
+- `"dia": { "pasada_log": "…", "r_automatizar": "…", "bloques": "…", "recogida": "…", "pasada_plist": "…", "calendario_mio": "…" }`: Rutinas › «Hoy» y el bloque «Rutinas de hoy» de Inicio, sacados de los registros de tus rutinas (`dia.mjs`).
+- `"tareas_notion": { "cliente": "…/notion-rest.js", "base": "…", "persona": "…", "nombres": { "<id>": "Ana" } }`: Tareas sale de una base de Notion y añade «Seguimiento» (lo delegado) y el ojo que abre la tarea por dentro (`tareas-notion.mjs`).
+- `"calendario_fijo": { "permiso": "…", "cuenta": "…", "calendarios": [{ "id": "…", "nombre": "…", "color": "#4285f4", "principal": true }] }`: Calendario usa el permiso de otra herramienta del ordenador. Desde aquí ni se conecta ni se quita.
+- `"decisiones": "<ruta de un módulo>"`: Decisiones usa ese módulo en vez de `decisiones.mjs`.
+- `"tabla": "<ruta de un guion>"`: ese guion pone al día la tabla de Mis procesos al abrir la pestaña.
+- En `~/.6grados/buzon/contactos.json`, `"correoNo": ["Clientes"]`: a los correos de esos grupos no les sale «Enviar»; se abren en Gmail.
+
+Se prueban con `node --test .github/pruebas/extras.test.mjs`.
