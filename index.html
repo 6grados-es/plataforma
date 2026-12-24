@@ -1819,7 +1819,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function primera() { return (pestanasVisibles().filter(function (p) { return abierta(p.id); })[0] || pestanasVisibles()[0] || PASOS[PASOS.length - 1]).id; }
   function seVe(id) { return pestanasVisibles().some(function (p) { return p.id === id; }); }
   if (!seVe(actual)) actual = primera();
-  var vistaRu = ({ condiciones: 'condicion', condicion: 'condicion', secuencial: 'secuencial', hora: 'hora' })[params.get('vista')] || 'todas';
+  var vistaRu = ({ condiciones: 'condicion', condicion: 'condicion', secuencial: 'secuencial', hora: 'hora', todas: 'todas' })[params.get('vista')] || 'hoy';
+  function ruVista() { return vistaRu === 'hoy' && !diaOn ? 'todas' : vistaRu; }   // «Hoy» solo existe con `dia` en ajustes.json
   var procesoAbierto = params.get('proceso') || null;
   var vistaPr = params.get('vista') === 'procesos' || procesoAbierto ? 'procesos' : 'toca';
   var filtroProc = params.get('filtro') || '', filtroInst = params.get('de') || '', comentAbierto = null;
@@ -1860,7 +1861,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
-    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones');
+    tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia;
   }
   function comprobarPuente() {
     if (location.protocol === 'file:') return arrancarRemoto();
@@ -2871,11 +2872,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function segRutinas() {
     var n = { hora: D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; }).length, condicion: D.condiciones.length, secuencial: cadenas().length + porDentro().length };
     n.todas = todasRutinas().length;
-    return h('div', { class: 'barra seg-skills' }, [h('div', { class: 'segmento' }, [{ id: 'todas', titulo: 'Todas', ico: 'pasos' }].concat(FORMAS).map(function (f) {
-      return h('button', { class: vistaRu === f.id ? 'on' : '', onclick: function () { irA(f.id); } }, [svg(f.ico), f.titulo + ' · ' + n[f.id]]);
+    return h('div', { class: 'barra seg-skills' }, [h('div', { class: 'segmento' }, (diaOn ? [{ id: 'hoy', titulo: 'Hoy', ico: 'pulso' }] : []).concat([{ id: 'todas', titulo: 'Todas', ico: 'pasos' }], FORMAS).map(function (f) {
+      return h('button', { class: ruVista() === f.id ? 'on' : '', onclick: function () { irA(f.id); } }, [svg(f.ico), f.id === 'hoy' ? f.titulo : f.titulo + ' · ' + n[f.id]]);
     }))]);
   }
-  function irA(v) { vistaRu = v; try { history.replaceState(null, '', location.pathname + (v === 'todas' ? '' : '?vista=' + v) + '#rutinas'); } catch (e) {} pintar(); window.scrollTo(0, 0); }
+  function irA(v) { vistaRu = v; if (v === 'hoy') { diaDatos = null; diaError = ''; } try { history.replaceState(null, '', location.pathname + (v === (diaOn ? 'hoy' : 'todas') ? '' : '?vista=' + v) + '#rutinas'); } catch (e) {} pintar(); window.scrollTo(0, 0); }
   // Todas las rutinas juntas, sean del tipo que sean: por hora, por condición, secuenciales y las que van por dentro de otra skill.
   function todasRutinas() {
     var l = [];
@@ -2932,8 +2933,476 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var d = new Date(f + 'T12:00:00Z');
     return DIAS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getUTCMonth()];
   }
+  // ---------- Rutinas › Hoy: lo que se ha ejecutado solo en el día (servidor.mjs → dia.mjs; solo con el ajuste "dia") ----------
+  var diaOn = false, diaDatos = null, diaFecha = params.get('fecha') || '', diaCargando = false, diaError = '', diaAbiertos = {}, diaTimer = null, diaSig = '', diaPedido = '';
+  var NOMBRE_BLOQUE = { arranque: 'Bloque de arranque', tarde: 'Bloque de tarde', noche: 'Bloque de noche' };
+  function cargarDia(fecha) {
+    diaPedido = fecha || '';
+    if (diaCargando) { diaSig = fecha; return; }   // varios clics seguidos en las flechas: se acaba en el último día pedido
+    diaCargando = true;
+    api('/api/dia' + (fecha ? '?fecha=' + encodeURIComponent(fecha) : '')).then(function (j) {
+      diaDatos = j; diaFecha = j.fecha; diaError = '';
+    }).catch(function (e) { diaError = e.message || 'No se ha podido leer el día'; }).then(function () { diaCargando = false; if (diaSig) { var f = diaSig; diaSig = ''; return cargarDia(f); } diaPedido = ''; pintar(); });
+  }
+  function vigilarDia() {   // mientras se mira «Hoy», se vuelve a leer cada minuto
+    if (diaTimer) return;
+    diaTimer = setInterval(function () {
+      if (actual !== 'rutinas' || vistaRu !== 'hoy') { clearInterval(diaTimer); diaTimer = null; return; }
+      if (!ocupado() && diaDatos && diaDatos.fecha === diaDatos.hoy) cargarDia(diaDatos.fecha);
+    }, 60000);
+  }
+  function minutos(h) { return +h.slice(0, 2) * 60 + +h.slice(3, 5); }
+  function puntoEstado(ok, titulo) { return h('i', { class: 'punto ' + (ok === false ? 'falla' : ok === true ? 'ok' : ''), title: titulo || null }); }
+  function falloDe(x) {
+    if (x.tipo === 'pulso') return x.pasos.some(function (p) { return p.ok === false; }) || (x.tareas || []).some(function (t) { return t.estado === 'fallo'; });
+    if (x.tipo === 'bloque') return x.tareas.some(function (t) { return t.estado === 'fallo'; });
+    if (x.tipo === 'aviso') return x.fallos.length > 0;
+    return x.estado === 'fallo';
+  }
+  function claveDia(x) { return x.tipo + '·' + x.hora + '·' + (x.nombre || x.ficha || ''); }
+  function irAlItem(x) {
+    var k = claveDia(x); diaAbiertos[k] = true; pintar();
+    var n = document.querySelector('[data-dia="' + k.replace(/"/g, '') + '"]');
+    if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  // El texto que deja Claude al cerrar un bloque: párrafos, listas con «-» y **negritas**. Nunca HTML: solo nodos de texto.
+  function textoClaude(t) {
+    var caja = h('div', { class: 'mensaje-dia' }), lista = null;
+    function enLinea(s) {
+      return s.split(/(\*\*[^*]+\*\*)/).map(function (p) { return /^\*\*[^*]+\*\*$/.test(p) ? h('b', {}, p.slice(2, -2)) : p; });
+    }
+    t.split('\n').forEach(function (l) {
+      var m = l.match(/^\s*[-*]\s+(.*)$/);
+      if (m) { if (!lista) { lista = h('ul'); caja.appendChild(lista); } lista.appendChild(h('li', {}, enLinea(m[1]))); return; }
+      lista = null;
+      if (l.trim()) caja.appendChild(h('p', {}, enLinea(l.trim())));
+    });
+    return caja;
+  }
+  function tituloDe(x) {
+    if (x.tipo === 'pulso') return x.arranque ? 'Pulso de arranque' : 'Pulso';
+    if (x.tipo === 'bloque') return NOMBRE_BLOQUE[x.nombre] || 'Bloque de ' + String(x.nombre || '').replace(/[-_]+/g, ' ');
+    if (x.tipo === 'aviso') return x.reunion ? (x.reunion.antes === 15 ? 'Antes de ' : 'Aviso: ') + x.reunion.titulo : x.repaso ? 'Aviso con retraso' : 'Aviso';
+    return x.nombre;
+  }
+  function subDe(x) {
+    if (x.previsto) {
+      if (x.tipo === 'pulso') return 'Recogida, tareas del motor y agenda de avisos';
+      if (x.tipo === 'bloque') return x.tareas.length + (x.tareas.length === 1 ? ' tarea' : ' tareas') + ' para un Claude';
+      if (x.tipo === 'aviso') return x.reunion ? (x.reunion.antes === 15 ? '15' : '5') + ' min antes, a las ' + x.reunion.a : 'Reunión a la vista';
+      return '';
+    }
+    if (x.tipo === 'pulso') {
+      var mal = x.pasos.filter(function (p) { return p.ok === false; }).length + (x.tareas || []).filter(function (t) { return t.estado === 'fallo'; }).length;
+      var dur = x.fin ? minutos(x.fin) - minutos(x.hora) : null;
+      return x.pasos.length + ' pasos' + (mal ? ' · ' + mal + (mal > 1 ? ' fallos' : ' fallo') : ' · todo bien') + (dur !== null ? ' · ' + (dur < 1 ? 'menos de 1 min' : dur + ' min') : ' · en marcha');
+    }
+    if (x.tipo === 'bloque') return x.enMarcha ? 'En marcha' : x.tareas.length + (x.tareas.length === 1 ? ' tarea' : ' tareas') + (x.fin ? ' · hasta las ' + x.fin : '');
+    if (x.tipo === 'aviso') return x.fallos.length ? 'Falló: ' + x.fallos[0] : x.avisadas.length ? 'Avisado en el Mac y en el móvil' : x.reunion && x.reunion.antes === 15 ? 'Cuadra las horas del día antes de la daily' : 'Sin nada que avisar';
+    return x.estado === 'fallo' ? (x.error || 'Falló') : (x.resumen || 'Hecha');
+  }
+  function visualDe(x) {
+    if (x.previsto) return h('span', { class: 'etq' }, 'Por llegar');
+    if (x.tipo === 'pulso') return h('span', { class: 'puntos-dia' }, x.pasos.map(function (p) { return puntoEstado(p.ok, p.nombre + (p.detalle ? ' · ' + p.detalle : '')); })
+      .concat((x.tareas || []).map(function (t) { return puntoEstado(t.estado === 'fallo' ? false : true, t.nombre); })));
+    if (x.tipo === 'bloque') return h('span', { class: 'chips-dia' }, x.tareas.map(function (t) {
+      return h('span', { class: 'etq', title: t.nombre }, [puntoEstado(t.estado === 'fallo' ? false : true), cortoDia(t.nombre)]);
+    }));
+    return h('span', { class: 'chips-dia' }, [h('span', { class: 'etq' }, [puntoEstado(!falloDe(x)), falloDe(x) ? 'Falló' : 'Hecho'])]);
+  }
+  function cortoDia(n) { n = String(n || ''); var i = n.search(/[:·(—-]\s/); n = (i > 0 ? n.slice(0, i) : n).trim(); return n.length > 22 ? n.slice(0, 21).trim() + '…' : n; }
+  function martilloDia(t) {   // solo si esa rutina sigue en rojo: si ya se ha arreglado, no hay nada que mandar
+    var f = t.estado === 'fallo' && rutFallos ? rutFallos.lista.filter(function (y) { return y.nombre === t.nombre; })[0] : null;
+    return f ? botonMartillo(f) : null;
+  }
+  function detalleDe(x) {
+    var d = h('div', { class: 'detalle-dia' });
+    if (x.tipo === 'pulso') {
+      d.appendChild(h('div', {}, [h('h4', {}, 'Pasos'), h('div', { class: 'pasos-dia' }, x.pasos.map(function (p) {
+        return h('div', { class: 'paso-dia', title: p.largo + (p.detalle ? ' · ' + p.detalle : '') }, [puntoEstado(p.ok), h('span', {}, p.nombre), h('small', {}, p.detalle || '')]);
+      }))]));
+      if (x.recogida) d.appendChild(h('div', {}, [h('h4', {}, 'Recogida'), h('div', { class: 'pasos-dia' },
+        x.recogida.bien.map(function (f) { return h('div', { class: 'paso-dia' }, [puntoEstado(true), h('span', {}, f), h('small')]); })
+          .concat(x.recogida.mal.map(function (f) { return h('div', { class: 'paso-dia', title: f.motivo }, [puntoEstado(false), h('span', {}, f.fuente), h('small', {}, f.motivo)]); })))]));
+      if ((x.tareas || []).length) d.appendChild(h('div', {}, [h('h4', {}, 'Tareas del motor'), h('div', { class: 'pasos-dia' }, x.tareas.map(function (t) {
+        return h('div', { class: 'paso-dia ancho' }, [puntoEstado(t.estado !== 'fallo'), h('span', {}, t.nombre), h('small', {}, t.estado === 'fallo' ? t.error : t.resumen), martilloDia(t)]);
+      }))]));
+    } else if (x.tipo === 'bloque') {
+      d.appendChild(h('div', {}, [h('h4', {}, 'Tareas'), h('div', { class: 'pasos-dia' }, x.tareas.map(function (t) {
+        return h('div', { class: 'paso-dia ancho' }, [puntoEstado(t.estado !== 'fallo'), h('span', {}, t.nombre), h('small', {}, t.estado === 'fallo' && t.error ? t.error : t.resumen), martilloDia(t)]);
+      }))]));
+      if (x.mensaje) d.appendChild(h('div', {}, [h('h4', {}, 'Lo que dijo Claude'), textoClaude(x.mensaje)]));
+    } else if (x.tipo === 'aviso') {
+      var l = [];
+      if (x.reunion) l.push(h('div', { class: 'paso-dia ancho' }, [puntoEstado(null), h('span', {}, x.reunion.titulo), h('small', {}, 'a las ' + x.reunion.a + ' · aviso ' + x.reunion.antes + ' min antes')]));
+      x.avisadas.forEach(function (a) { l.push(h('div', { class: 'paso-dia ancho' }, [puntoEstado(true), h('span', {}, 'Avisado'), h('small', {}, a)])); });
+      x.fallos.forEach(function (f) { l.push(h('div', { class: 'paso-dia ancho' }, [puntoEstado(false), h('span', {}, 'Fallo'), h('small', {}, f)])); });
+      d.appendChild(h('div', { class: 'pasos-dia' }, l));
+    } else {
+      d.appendChild(h('div', { class: 'pasos-dia' }, [h('div', { class: 'paso-dia ancho' }, [puntoEstado(x.estado !== 'fallo'), h('span', {}, x.estado === 'fallo' ? 'Falló' : 'Hecha'), h('small', {}, x.error || x.resumen || ''), martilloDia(x)])]));
+    }
+    return d;
+  }
+  function filaDia(x) {
+    var k = claveDia(x), abierto = !!diaAbiertos[k] && !x.previsto;
+    var ico = x.tipo === 'pulso' ? 'pulso' : x.tipo === 'bloque' ? 'capas' : x.tipo === 'aviso' ? 'campana' : 'codigo';
+    return h('div', { class: 'item-dia' + (x.previsto ? ' previsto' : ''), 'data-dia': k.replace(/"/g, '') }, [
+      h('button', { type: 'button', class: 'fila-dia', 'aria-expanded': x.previsto ? null : String(abierto), onclick: x.previsto ? null : function () { diaAbiertos[k] = !abierto; pintar(); } }, [
+        h('span', { class: 'hora-dia' }, x.hora),
+        h('span', { class: 'logo' }, svg(ico)),
+        h('span', { class: 'que-dia' }, [h('b', {}, tituloDe(x)), h('small', { title: subDe(x) }, subDe(x))]),
+        visualDe(x)
+      ]),
+      abierto ? detalleDe(x) : null
+    ]);
+  }
+  // ---------- Cartel de la franja del día ----------
+  // Un solo cartel propio (no el `title` del navegador, que tarda), colgado de <body> y sin recibir el ratón. Textos para una
+  // persona: lo que llega crudo de los registros (códigos, JSON, rutas, identificadores) se traduce o se omite, nunca se enseña.
+  var cartelEl = null, cartelAncla = null;
+  function cartel() {
+    if (cartelEl) return cartelEl;
+    cartelEl = h('div', { class: 'cartel-franja', role: 'tooltip', hidden: true });
+    document.body.appendChild(cartelEl);
+    window.addEventListener('scroll', function () {
+      var a = document.activeElement;
+      if (a && a.hasAttribute && a.hasAttribute('data-marca') && cartelEl && !cartelEl.hidden && cartelAncla) colocarCartel(cartelEl, cartelAncla); else ocultarCartel();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ocultarCartel(); });
+    document.addEventListener('pointerdown', function (e) { if (!(e.target.closest && e.target.closest('.franja'))) ocultarCartel(); }, true);
+    return cartelEl;
+  }
+  function ocultarCartel() { cartelAncla = null; if (cartelEl) { cartelEl.hidden = true; cartelEl.removeAttribute('data-clave'); } }
+  // La página se repinta entera cada 8 s (refrescarLocal) y la franja se rehace: si el cartel estaba a la vista, se espera a que el pintado
+  // acabe y se vuelve a sacar si el ratón sigue sobre una marca; si no, se quita. Así no parpadea ni se queda colgado ni desaparece con el ratón quieto.
+  // Con el teclado, la marca enfocada desaparece con el repintado y el foco se perdería: se devuelve a la marca que estaba en la misma posición.
+  var ratonX = -1, ratonY = -1, refoco = false;
+  function cartelRepinta() {
+    var a = document.activeElement, idx = a && a.hasAttribute && a.hasAttribute('data-marca') ? [].slice.call(document.querySelectorAll('.franja [data-marca]')).indexOf(a) : -1;
+    var visible = !!(cartelEl && !cartelEl.hidden);
+    if (!visible && idx < 0) return;
+    setTimeout(function () {
+      if (idx >= 0) {
+        var n = document.querySelectorAll('.franja [data-marca]')[idx];
+        if (n) { refoco = !visible; n.focus({ preventScroll: true }); refoco = false; return; }   // si el cartel no se veía (Escape), el foco vuelve sin sacarlo
+      }
+      if (!visible) return;
+      var e = ratonX < 0 ? null : document.elementFromPoint(ratonX, ratonY), f = e && e.closest ? e.closest('.franja') : null;
+      if (!(f && f.__mover && f.__mover(ratonX, ratonY))) ocultarCartel();
+    }, 0);
+  }
+  function colocarCartel(c, ancla) {
+    var cr = ancla.carril.getBoundingClientRect(), xs = ancla.els.map(function (e) { var r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
+    var ax = xs.reduce(function (a, b) { return a + b; }, 0) / xs.length;
+    c.style.visibility = 'hidden'; c.hidden = false; c.style.left = '0px'; c.style.top = '0px';
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var arriba = cr.top - 14, abajo = vh - cr.bottom - 14;   // sitio libre encima y debajo de la fila (6 px de aire + 8 de margen)
+    c.style.maxHeight = Math.round(Math.max(120, Math.min(480, Math.max(arriba, abajo)))) + 'px';   // el cartel se recorta al lado con más sitio: nunca tapa su marca
+    ajustarCartel(c);
+    var w = c.offsetWidth, hh = c.offsetHeight;
+    var left = Math.max(8, Math.min(ax - w / 2, vw - w - 8));
+    var top = hh <= arriba ? cr.top - hh - 6 : hh <= abajo ? cr.bottom + 6 : abajo > arriba ? cr.bottom + 6 : cr.top - hh - 6;   // encima si cabe; si no, debajo
+    top = Math.max(8, top);
+    if (top + hh > vh - 8) top = Math.max(8, vh - hh - 8);   // solo si ni encima ni debajo cabe (ventana minúscula)
+    c.style.left = Math.round(left) + 'px'; c.style.top = Math.round(top) + 'px'; c.style.visibility = '';
+  }
+  function mayus(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  var JERGA = /[{}\[\]]|\/Users\/|https?:|\.(?:json|log|py|mjs)\b|\bMCP\b|Node\.js|fatal:|código\s*\d|fetch failed|\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b/i, JERGA_ERR = /\b[A-Z][A-Za-z]*Error\b|\bError:/;
+  // El porqué de un fallo, en una línea y en cristiano. Si no se puede decir sin jerga: «Terminó con un error» (o nada, si `silencio`).
+  function motivoLegible(t, silencio) {
+    var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    s = s.replace(/^código \d+\s*·\s*/i, '').replace(/\[[^\]]*\d{2}:\d{2}[^\]]*\]\s*/g, '')
+      .replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?Z?)?\s*/g, '').replace(/\d{1,2}\/\d{1,2}\/\d{4},? \d{1,2}:\d{2}(?::\d{2})?\s*/g, '')
+      .replace(/^(?:[A-Z][A-Za-z]*)?Error:\s*/, '').replace(/\s*\(código \d+\)/gi, '').replace(/\s+con código \d+/gi, '')
+      .replace(/\S+\.resultado\.json/g, 'el resultado').replace(/^la ficha devolvió error:\s*/i, '').replace(/^-\s+/, '').replace(/^pasó de (\d+) min/i, 'Tardó más de $1 min');
+    if (/ABORTO|CANARIO/.test(s)) return 'Se detuvo por precaución, sin cambiar nada';
+    if (/no trae el calendario/i.test(s)) return 'No pudo leer el calendario';
+    if (/Node\.js v/.test(s)) return 'El programa se cerró con un error';
+    if (/\.log\b/.test(s)) return 'Terminó con un error; el detalle está en el registro del Mac';
+    if (/could not resolve host|unable to access|connection reset|fetch failed|transporterror|getaddrinfo|enotfound|timed? ?out|timeout/i.test(s)) return 'No hubo conexión con el servicio en ese momento';
+    s = s.split(' · ').filter(function (g) { return g && !/^(?:fin|hoy \d{4}-\d{2}-\d{2}|activas \d+|creadas \d+|.*: error)$/i.test(g.trim()); })
+      .map(function (g) { var m = g.match(/^avisos\/errores (\d+)$/i); return m ? m[1] + (m[1] === '1' ? ' aviso o error' : ' avisos o errores') : g; }).join(' · ').trim();
+    if (!s) return silencio ? '' : 'Terminó con un error';
+    if (JERGA.test(s) || JERGA_ERR.test(s)) return silencio ? '' : 'Terminó con un error';
+    if (s.length > 110) s = s.slice(0, 110).replace(/\s+\S*$/, '') + '…';
+    return s;
+  }
+  // Nombre de una ficha del motor para una persona: el que dejó alguna ejecución del día, el de su rutina en datos.js o el identificador en limpio.
+  function nombreFicha(f, j) {
+    var m = {};
+    (j.hechos || []).forEach(function (x) { (x.tipo === 'tarea' ? [x] : x.tareas || []).forEach(function (t) { if (t.ficha && t.nombre && t.nombre !== t.ficha) m[t.ficha] = t.nombre; }); });
+    if (m[f]) return m[f];
+    var r = (D.rutinas || []).filter(function (r) { return r.nombre && (r.id === f || (r.ids && r.ids.length === 1 && r.ids[0] === f)); })[0];
+    return r ? r.nombre : mayus(String(f || '').replace(/[-_]+/g, ' ').trim());
+  }
+  function nombreTarea(t, j) { return t.nombre && t.nombre !== t.ficha ? t.nombre : nombreFicha(t.ficha || t.nombre, j); }
+  function estadoDe(x) {
+    if (x.previsto) return 'previsto';
+    if (falloDe(x)) return 'fallo';
+    if ((x.tipo === 'bloque' && x.enMarcha) || (x.tipo === 'pulso' && !x.fin)) return 'marcha';
+    return 'hecho';
+  }
+  function cuentaMal(x) {
+    if (x.tipo === 'pulso') return x.pasos.filter(function (p) { return p.ok === false; }).length + (x.tareas || []).filter(function (t) { return t.estado === 'fallo'; }).length;
+    if (x.tipo === 'bloque') return x.tareas.filter(function (t) { return t.estado === 'fallo'; }).length;
+    return falloDe(x) ? 1 : 0;
+  }
+  function textoEstado(x, est) {
+    if (est === 'previsto') return 'Por llegar';
+    if (est === 'marcha') return 'En marcha';
+    var n = x.tipo === 'pulso' ? x.pasos.length + (x.tareas || []).length : x.tipo === 'bloque' ? x.tareas.length : 0;
+    var un = x.tipo === 'pulso' ? [' paso', ' pasos'] : [' tarea', ' tareas'];
+    if (est === 'fallo') return 'Con fallo' + (n ? ' · ' + cuentaMal(x) + ' de ' + n + un[n === 1 ? 0 : 1] : '');
+    if (x.tipo === 'pulso') return 'Hecho · ' + x.pasos.length + (x.pasos.length === 1 ? ' paso' : ' pasos') + (x.recogida && (x.recogida.mal || []).length ? ' · alguna fuente sin leer' : ', todo bien');
+    if (x.tipo === 'bloque' && n) return 'Hecho · ' + n + un[n === 1 ? 0 : 1];
+    return x.tipo === 'tarea' ? 'Hecha' : 'Hecho';
+  }
+  function tituloCartel(x) {
+    if (x.tipo === 'aviso') return x.reunion ? x.reunion.titulo : x.repaso ? 'Aviso con retraso' : 'Aviso';
+    return tituloDe(x);
+  }
+  function horaCartel(x, est) {
+    if (x.previsto || x.tipo === 'aviso') return 'A las ' + x.hora;
+    if (est === 'marcha') return 'Desde las ' + x.hora + ' · aún en marcha';
+    return x.fin && x.fin !== x.hora ? x.hora + ' – ' + x.fin : x.hora;
+  }
+  var QUE_ES = { pulso: 'La recogida de cada 2 horas', bloque: 'Bloque de trabajo de Claude', tarea: 'Tarea programada', aviso: 'Aviso de reunión' };
+  // Las líneas de dentro: qué hizo, qué falló y por qué. Los fallos, primero.
+  function lineasDe(x, j) {
+    var l = [];
+    function add(ok, texto, sub, plano) { l.push({ ok: ok, texto: texto, sub: mayus(sub), plano: !!plano, i: l.length }); }
+    function malDe(e) { return motivoLegible(e) || 'Terminó con un error'; }
+    if (x.tipo === 'pulso') {
+      if (x.previsto) add(null, 'Recogida de datos, tareas del motor y agenda de avisos', '', true);
+      else {
+        if (x.recogida && (x.recogida.mal || []).length) {   // `fuente` puede traer el resto del texto crudo si el registro no se parte bien: solo se queda con los nombres
+          var fuentes = [];
+          x.recogida.mal.forEach(function (f) {
+            var d = 0, cur = '', trozos = [];
+            String(f.fuente || '').split('').forEach(function (ch) { if (ch === '(') d++; if (ch === ')') d--; if ((ch === ',' || ch === ';') && d <= 0) { trozos.push(cur); cur = ''; } else cur += ch; });
+            trozos.push(cur);
+            trozos.forEach(function (t, k) {   // un nombre cortado al final del texto (sin paréntesis detrás) no cuenta
+              var m = t.trim().match(/^([A-Za-zÁÉÍÓÚáéíóúñÑ_-]{3,})\s*(\(|$)/);
+              if (m && (m[2] === '(' || trozos.length === 1 || k < trozos.length - 1) && fuentes.indexOf(m[1]) < 0) fuentes.push(m[1]);
+            });
+          });
+          if (fuentes.length) add(false, 'No se pudo leer: ' + fuentes.join(', '), x.recogida.mal.length === 1 ? motivoLegible(x.recogida.mal[0].motivo, true) : '');
+        }
+        x.pasos.forEach(function (p) {
+          add(p.ok === false ? false : p.ok === true ? true : null, p.nombre === 'Bloque' ? 'Lanzó el bloque de ' + String(p.largo || '').replace(/^bloque /i, '') : mayus(p.largo || p.nombre), p.ok === false ? malDe(p.detalle) : '');
+        });
+        (x.tareas || []).forEach(function (t) { add(t.estado !== 'fallo', nombreTarea(t, j), t.estado === 'fallo' ? malDe(t.error) : ''); });
+      }
+    } else if (x.tipo === 'bloque') {
+      if (x.previsto) {
+        x.tareas.forEach(function (t) { add(null, nombreTarea(t, j)); });
+        if ((x.despues || []).length) add(null, 'Después, sin Claude: ' + x.despues.map(function (f) { return nombreFicha(f, j); }).join(', '), '', true);
+      } else if (!x.tareas.length) add(null, x.enMarcha ? 'Aún no ha terminado ninguna tarea' : 'Sin tareas apuntadas', '', true);
+      else x.tareas.forEach(function (t) { add(t.estado !== 'fallo', nombreTarea(t, j), t.estado === 'fallo' ? malDe(t.error) : ''); });
+    } else if (x.tipo === 'aviso') {
+      if (x.reunion) add(null, 'Reunión a las ' + x.reunion.a, 'Aviso ' + x.reunion.antes + ' min antes');
+      else if (x.previsto) add(null, subDe(x), '', true);
+      if (!x.previsto) {
+        x.avisadas.forEach(function (a) { add(true, mayus(motivoLegible(a, true) || 'Avisado')); });
+        x.fallos.forEach(function (f) { add(false, malDe(f)); });
+        if (!x.avisadas.length && !x.fallos.length) add(null, subDe(x), '', true);
+      }
+    } else {
+      if (x.estado === 'fallo') add(false, malDe(x.error));
+      else if (x.resumen) { var r = motivoLegible(x.resumen, true); if (r) add(true, r); }
+    }
+    var rango = function (e) { return e.ok === false ? 0 : e.ok === true ? 2 : 1; };
+    return l.sort(function (a, b) { return (rango(a) - rango(b)) || a.i - b.i; });
+  }
+  function itemCartel(x, j, max) {
+    var est = estadoDe(x), ls = lineasDe(x, j), cont = null, comun = '';
+    var conSub = ls.filter(function (e) { return e.sub; });   // el mismo motivo en todas las líneas con motivo (3 o más) se dice una sola vez
+    if (conSub.length >= 3 && conSub.every(function (e) { return e.sub === conSub[0].sub; })) { comun = conSub[0].sub; ls.forEach(function (e) { e.sub = ''; }); }
+    if (ls.length) {
+      cont = h('div', { class: 'cf-lineas' }, ls.slice(0, max).map(function (e) {
+        var el = h('div', { class: 'cf-linea' + (e.plano ? ' plano' : '') + (e.ok === false ? ' mal' : '') },
+          [e.plano ? null : puntoEstado(e.ok), h('span', {}, e.texto), e.sub ? h('small', {}, e.sub) : null]);
+        el.__ok = e.ok; return el;
+      }));
+      cont.__resto = ls.slice(max).map(function (e) { return e.ok; });   // lo que no se enseña, para el «y N más»
+      ponMas(cont);
+    }
+    return h('div', { class: 'cf-item' }, [
+      h('div', { class: 'cf-tipo' }, QUE_ES[x.tipo] || ''),
+      h('div', { class: 'cf-titulo' }, tituloCartel(x)),
+      h('div', { class: 'cf-hora' }, horaCartel(x, est)),
+      h('div', { class: 'cf-estado' + (est === 'fallo' ? ' mal' : '') }, [h('i', { class: 'punto ' + (est === 'fallo' ? 'falla' : est === 'hecho' ? 'ok' : est === 'previsto' ? 'por-llegar' : '') }), textoEstado(x, est)]),
+      comun ? h('div', { class: 'cf-comun' }, 'En todas: ' + comun.charAt(0).toLowerCase() + comun.slice(1)) : null,
+      cont
+    ]);
+  }
+  function ponMas(cont) {   // la línea «y N más» al pie de una lista de líneas del cartel
+    var v = cont.querySelector('.cf-mas'); if (v) cont.removeChild(v);
+    if (cont.__resto.length) cont.appendChild(h('div', { class: 'cf-mas' }, 'y ' + cont.__resto.length + ' más' + (cont.__resto.every(function (o) { return o === true; }) ? ', todo bien' : '')));
+  }
+  // Si el cartel no cabe en su alto máximo, quita líneas del final (de la lista más larga) en vez de dejar una cortada a medias.
+  function ajustarCartel(c) {
+    c.style.visibility = 'hidden'; c.hidden = false;
+    for (var n = 0; n < 60 && c.scrollHeight > c.clientHeight + 1; n++) {
+      var mejor = null, nm = 1;
+      [].slice.call(c.querySelectorAll('.cf-lineas')).forEach(function (cl) { var k = cl.querySelectorAll('.cf-linea').length; if (k >= nm && k > 1) { nm = k; mejor = cl; } });
+      if (!mejor) break;
+      var ls = mejor.querySelectorAll('.cf-linea'), ult = ls[ls.length - 1];
+      mejor.removeChild(ult); mejor.__resto.unshift(ult.__ok); ponMas(mejor);
+    }
+  }
+  function itemAhora(j) {
+    return h('div', { class: 'cf-item' }, [h('div', { class: 'cf-tipo' }, 'La raya roja'), h('div', { class: 'cf-titulo' }, 'Ahora · ' + j.ahora),
+      h('div', { class: 'cf-lineas' }, h('div', { class: 'cf-linea plano' }, h('span', {}, 'A su derecha, lo que aún no ha llegado.')))]);
+  }
+  // La franja del día: de 6 a 23 h, un carril por tipo; lo que aún no ha llegado va a trazos. Pulsar una marca abre su fila.
+  // Pasar el ratón (o enfocar con el teclado) por una marca, o por la raya roja de ahora, saca su cartel; si varias se tapan, salen todas las de debajo.
+  // En Inicio va compacta: sin leyenda, el clic es de la caja entera (lleva a Rutinas › Hoy) y el cartel sale solo con el ratón.
+  function franjaDia(j, compacta) {
+    var marcas = [];
+    var ini = 6 * 60, fin = 23 * 60, pos = function (hh) { return Math.max(0, Math.min(100, (minutos(hh) - ini) / (fin - ini) * 100)); };
+    function carril(nombre, cosas, pinta) {
+      return h('div', { class: 'carril' }, [h('span', { class: 'nom' }, nombre), h('div', { class: 'pista' }, cosas.map(pinta))]);
+    }
+    var todo = j.hechos.concat(j.proximos);
+    function de(t) { return todo.filter(function (x) { return x.tipo === t; }); }
+    // Sin `title` (saldría el del navegador encima del cartel): el nombre accesible va en aria-label y el clic se reparte por geometría (abajo).
+    function marca(x, cls, extra) {
+      var est = estadoDe(x);
+      var el = h('span', { class: cls + (x.previsto ? ' previsto' : falloDe(x) ? ' mal' : ''), style: 'left:' + pos(x.hora) + '%;' + (extra || ''), 'data-marca': '1',
+        role: compacta ? null : x.previsto ? 'img' : 'button', tabindex: compacta ? null : '0',
+        'aria-label': compacta ? null : x.hora + ' · ' + tituloCartel(x) + ' · ' + textoEstado(x, est),
+        onkeydown: compacta || x.previsto ? null : function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); irAlItem(x); } } });
+      marcas.push({ el: el, x: x, fina: cls === 'marca-p', i: marcas.length });
+      return el;
+    }
+    var horas = []; for (var t = 6; t <= 23; t += 2) horas.push(h('span', { style: 'left:' + ((t * 60 - ini) / (fin - ini) * 100) + '%' }, String(t).padStart(2, '0')));
+    var pistas = [
+      carril('Pulsos', de('pulso'), function (x) { return marca(x, 'marca-p'); }),
+      carril('Bloques', de('bloque'), function (x) {
+        var a = pos(x.hora), b = x.fin ? pos(x.fin) : a + 2; return marca(x, 'marca-b', 'width:' + Math.max(0.8, b - a) + '%');
+      }),
+      carril('Tareas', de('tarea'), function (x) { return marca(x, 'marca-a'); }),
+      carril('Avisos', de('aviso'), function (x) { return marca(x, 'marca-a'); })
+    ].filter(function (c, i) { return i !== 2 || de('tarea').length; });
+    var caja = h('div', { class: (compacta ? '' : 'tarjeta ') + 'franja' }, pistas.concat([h('div', { class: 'horas' }, horas),
+      compacta ? '' : h('p', { class: 'leyenda' }, 'Relleno: hecho · rojo: con algún fallo · a trazos: lo que aún no ha llegado · la raya roja es ahora. Pasa el ratón por una marca para ver qué es; púlsala para ver su detalle.')]));
+    if (j.fecha === j.hoy) {
+      var p = pos(j.ahora);
+      pistas.forEach(function (c) { c.lastChild.appendChild(h('span', { class: 'ahora', style: 'left:' + p + '%' })); });
+    }
+    // El cartel se busca por geometría, no por elemento: así se alcanzan las marcas pegadas, las muy finas (pulsos) y la raya de ahora.
+    // Con varias marcas bajo el ratón salen todas; si no hay ninguna justo debajo, la más cercana a menos de 6 px.
+    function bajoRaton(px, py) {
+      var cr = null;
+      [].slice.call(caja.querySelectorAll('.carril')).forEach(function (c) { var r = c.getBoundingClientRect(); if (py >= r.top && py <= r.bottom && px >= r.left && px <= r.right) cr = c; });
+      if (!cr) return null;
+      var exactas = [], cerca = null, dc = 1e9;
+      marcas.forEach(function (m) {
+        if (m.el.parentNode.parentNode !== cr) return;
+        var r = m.el.getBoundingClientRect(), pad = m.fina ? 6 : 0;
+        var d = px < r.left - pad ? r.left - pad - px : px > r.right + pad ? px - r.right - pad : 0;
+        if (d === 0) exactas.push(m); else if (d <= 6 && d < dc) { dc = d; cerca = m; }
+      });
+      var las = (exactas.length ? exactas : cerca ? [cerca] : []).sort(function (a, b) { return a.x.hora < b.x.hora ? -1 : a.x.hora > b.x.hora ? 1 : a.i - b.i; });
+      var ah = cr.querySelector('.ahora'), enAhora = false;
+      if (ah) { var ar = ah.getBoundingClientRect(); enAhora = Math.abs(px - (ar.left + ar.right) / 2) <= 5; }
+      return las.length || enAhora ? { carril: cr, marcas: las, ahora: enAhora ? ah : null } : null;
+    }
+    function mostrar(b) {
+      var c = cartel(), clave = b.marcas.map(function (m) { return m.i; }).join(',') + (b.ahora ? '|ahora' : '');
+      if (!c.hidden && c.getAttribute('data-clave') === clave) return;
+      var multi = b.marcas.length + (b.ahora ? 1 : 0) > 1;
+      c.textContent = '';
+      b.marcas.slice(0, 4).forEach(function (m) { c.appendChild(itemCartel(m.x, j, multi ? 3 : 8)); });
+      if (b.marcas.length > 4) c.appendChild(h('div', { class: 'cf-mas', style: 'margin-top:8px' }, 'y ' + (b.marcas.length - 4) + ' más aquí'));
+      if (b.ahora) c.appendChild(itemAhora(j));
+      c.setAttribute('data-clave', clave);
+      cartelAncla = { carril: b.carril, els: b.marcas.length ? b.marcas.map(function (m) { return m.el; }) : [b.ahora] };
+      colocarCartel(c, cartelAncla);
+    }
+    caja.__mover = function (px, py) {   // lo usa cartelRepinta con la franja nueva: vuelve a pintar el cartel (los datos pueden haber cambiado)
+      var b = bajoRaton(px, py);
+      if (!b) return false;
+      if (cartelEl) cartelEl.removeAttribute('data-clave');
+      mostrar(b); return true;
+    };
+    caja.addEventListener('mousemove', function (e) {
+      ratonX = e.clientX; ratonY = e.clientY;
+      var b = bajoRaton(e.clientX, e.clientY);
+      if (!b) { ocultarCartel(); caja.style.cursor = ''; return; }
+      mostrar(b);
+      caja.style.cursor = !compacta && b.marcas.some(function (m) { return !m.x.previsto; }) ? 'pointer' : '';
+    });
+    caja.addEventListener('mouseleave', ocultarCartel);
+    if (!compacta) {
+      caja.addEventListener('click', function (e) {   // la marca hecha más cercana al clic abre su fila
+        var b = bajoRaton(e.clientX, e.clientY), hechas = b ? b.marcas.filter(function (m) { return !m.x.previsto; }) : [];
+        if (!hechas.length) return;
+        var dist = function (m) { var r = m.el.getBoundingClientRect(); return Math.abs(e.clientX - (r.left + r.right) / 2); };
+        hechas.sort(function (a, c) { return dist(a) - dist(c); });
+        irAlItem(hechas[0].x);
+      });
+      caja.addEventListener('focusin', function (e) {
+        var m = marcas.filter(function (k) { return k.el === e.target; })[0];
+        if (m && !refoco) mostrar({ carril: m.el.parentNode.parentNode, marcas: [m], ahora: null });
+      });
+      caja.addEventListener('focusout', ocultarCartel);
+    }
+    return caja;
+  }
+  function cifrasDia(r) {
+    function cifra(n, txt, malos, txtMal) {
+      return h('div', { class: 'cifra' + (malos ? ' mal' : '') }, [h('b', {}, String(n)), h('span', {}, txt + (malos ? ' · ' + malos + ' ' + txtMal : ''))]);
+    }
+    return h('div', { class: 'cifras' }, [
+      cifra(r.pulsos, r.pulsos === 1 ? 'pulso' : 'pulsos', r.pulsosFallo, r.pulsosFallo === 1 ? 'con fallo' : 'con fallos'),
+      cifra(r.bloques + (r.bloquesPrevistos ? ' de ' + (r.bloques + r.bloquesPrevistos) : ''), r.bloques + r.bloquesPrevistos === 1 ? 'bloque' : 'bloques', 0),
+      cifra(r.tareas, r.tareas === 1 ? 'tarea' : 'tareas', r.tareasFallo, r.tareasFallo === 1 ? 'falló' : 'fallaron'),
+      cifra(r.avisos, r.avisos === 1 ? 'aviso' : 'avisos', r.avisosFallo, r.avisosFallo === 1 ? 'falló' : 'fallaron')
+    ]);
+  }
+  // Siempre hoy, aunque en Rutinas se mire otro día.
+  var hyDia = { d: null, en: 0 };
+  function hyRutinas() {
+    if (!diaOn || !visible('rutinas')) return null;
+    if (Date.now() - hyDia.en > 60000) {
+      hyDia.en = Date.now();
+      api('/api/dia').then(function (j) { var igual = JSON.stringify(hyDia.d) === JSON.stringify(j); hyDia.d = j; if (!igual && actual === 'hoy' && !ocupado()) pintar(); }, function () {});
+    }
+    var ir = function () { vistaRu = 'hoy'; diaAbiertos = {}; diaDatos = null; diaFecha = ''; hyIr('rutinas')(); };
+    return hyBloque('Rutinas de hoy', null, ir, !hyDia.d ? h('div', { class: 'tr-vacia' }, 'Leyendo…')
+      : h('div', { class: 'hoy-rut', role: 'button', tabindex: 0, 'aria-label': 'Abrir Rutinas › Hoy', onclick: ir, onkeydown: function (e) { if (e.key === 'Enter') ir(); } }, [cifrasDia(hyDia.d.resumen), franjaDia(hyDia.d, true)]));
+  }
+  function vistaHoy() {
+    vigilarDia();
+    if (!diaDatos && !diaCargando && !diaError) cargarDia(diaFecha);
+    var j = diaDatos;
+    if (!j) return h('div', { class: 'vacio' }, diaError || 'Leyendo el día…');
+    // Las flechas van de día en día, del primero con registro a hoy; un día sin nada también se abre.
+    var r = j.resumen, vacio = !j.hechos.length && !j.proximos.length;
+    function mover(n) { var f = trMasDias(diaPedido || j.fecha, n); if (f >= j.dias[0] && f <= j.hoy) { diaAbiertos = {}; cargarDia(f); try { history.replaceState(null, '', location.pathname + '?vista=hoy' + (f === j.hoy ? '' : '&fecha=' + f) + '#rutinas'); } catch (e) {} } }
+    var cab = h('div', { class: 'hoy-cab' }, [
+      h('h2', {}, j.fecha === j.hoy ? 'Hoy' : 'Ese día'),
+      h('span', { class: 'fecha-hoy' }, fechaLarga(j.fecha) + (j.fecha === j.hoy ? ' · ' + j.ahora : '')),
+      h('span', { class: 'nav-dia' }, [
+        h('button', { type: 'button', class: 'mas', title: 'Día anterior', 'aria-label': 'Día anterior', disabled: j.fecha <= j.dias[0] ? true : null, onclick: function () { mover(-1); } }, svg('atras')),
+        h('button', { type: 'button', class: 'mas', title: 'Día siguiente', 'aria-label': 'Día siguiente', disabled: j.fecha >= j.hoy ? true : null, onclick: function () { mover(1); } }, svg('sigue'))
+      ])
+    ]);
+    if (vacio) return h('div', {}, [cab, h('div', { class: 'vacio' }, j.fecha === j.hoy ? 'Hoy no se ha ejecutado nada.' : 'Ese día no se ejecutó nada.')]);
+    var nodo = h('div', {}, [cab, h('p', { class: 'sub' }, 'Lo que se ha ejecutado solo en tu ordenador: cada pulso (la recogida de cada 2 horas), cada bloque de trabajo de Claude, sus tareas y los avisos de reunión. Pulsa una fila para ver qué hizo.'), cifrasDia(r), franjaDia(j)]);
+    var hechos = j.hechos.slice().reverse();   // lo último, arriba
+    nodo.appendChild(hechos.length ? h('div', { class: 'tarjeta linea-dia' }, hechos.map(filaDia)) : h('div', { class: 'vacio' }, 'Ese día no se ejecutó nada.'));
+    if (j.proximos.length) {
+      nodo.appendChild(h('p', { class: 'titulo-falta' }, 'Lo que falta hoy'));
+      nodo.appendChild(h('div', { class: 'tarjeta linea-dia' }, j.proximos.map(filaDia)));
+    }
+    return nodo;
+  }
   function vistaRutinas() {
-    var vr = vistaRu, cuerpo = vr === 'todas' ? vistaTodas() : vr === 'condicion' ? vistaCondiciones() : vr === 'secuencial' ? vistaSecuencial() : vistaPorHora();
+    var vr = ruVista(), cuerpo = vr === 'hoy' ? vistaHoy() : vr === 'todas' ? vistaTodas() : vr === 'condicion' ? vistaCondiciones() : vr === 'secuencial' ? vistaSecuencial() : vistaPorHora();
     var avisos = [bandaSinClaude() || bandaFallos(), bandaReales(), bandaPendientes()].filter(Boolean);
     return h('div', {}, [segRutinas(), avisos[0] || null, avisos[1] ? h('details', { class: 'plegado', style: 'margin:-10px 0 18px' }, [h('summary', {}, '1 aviso más'), avisos[1]]) : null, cuerpo]);
   }
@@ -4497,7 +4966,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return h('div', { class: 'hoy' }, [
       foco,
       otros.length ? h('div', { class: 'hoy-otros' }, [h('span', { class: 't' }, 'También espera:')].concat(otros)) : null,
-      h('div', { class: 'hoy-rejilla' + (agenda && (tareas || decisiones) ? '' : ' una') }, [agenda ? h('div', { class: 'hoy-col' }, [agenda]) : null, tareas || decisiones ? h('div', { class: 'hoy-col' }, [tareas, decisiones]) : null])
+      h('div', { class: 'hoy-rejilla' + (agenda && (tareas || decisiones) ? '' : ' una') }, [agenda ? h('div', { class: 'hoy-col' }, [agenda]) : null, tareas || decisiones ? h('div', { class: 'hoy-col' }, [tareas, decisiones]) : null]),
+      hyRutinas()
     ]);
   }
 
@@ -5650,6 +6120,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function pintarLeer(p) {
     var viejo = document.querySelector('.leer-panel'); if (viejo) viejo.remove();
     var lineas = LEE[p.id] || [];
+    if (p.id === 'rutinas' && diaOn) lineas = ['«Hoy»: lo que ha corrido hoy y lo que falta, con su hora. Con las flechas, los días de antes.'].concat(lineas);
     document.body.appendChild(h('aside', { class: 'leer-panel', role: 'dialog', 'aria-label': 'Cómo se lee' }, [
       h('div', { class: 'leer-cab' }, [h('p', { class: 'ceja' }, 'Cómo se lee'), h('button', { type: 'button', class: 'tr-icono', 'aria-label': 'Cerrar', onclick: function () { leer.abierto = false; pintar(); } }, svg('cerrar'))]),
       h('h2', {}, p.h1), h('p', { class: 'leer-sub' }, p.sub),
@@ -5690,6 +6161,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   });
   function pintar() {
     if (menuCogido) return;   // con una pestaña cogida no se repinta: al soltarla se pinta
+    cartelRepinta();   // el cartel de la franja del día cuelga de <body>
     if (!leer.abierto) { var lp = document.querySelector('.leer-panel'); if (lp) lp.remove(); }
     if (!seVe(actual)) actual = primera();   // la han apagado o escondido mientras se miraba
     var raiz = document.getElementById('app');

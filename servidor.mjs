@@ -41,6 +41,14 @@ async function elCerebro() {
   if (!cerebro) { const { buscarRaiz, crearCerebro } = await import('./cerebro.mjs'); const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz); }
   return cerebro;
 }
+// Rutinas › «Hoy» y su bloque en Inicio: lo que se ha ejecutado solo ese día (dia.mjs). Solo con {"dia": {…rutas…}} en ajustes.json.
+let modDia = null;
+async function elDia() {
+  const { diaConfig, diaDeRutinas } = modDia || (modDia = await import('./dia.mjs'));
+  const cfg = diaConfig();
+  return cfg ? fecha => diaDeRutinas(cfg, fecha) : null;
+}
+function diaEncendido() { const d = ajustes().dia; return !!(d && typeof d === 'object'); }
 // Qué pestañas tiene esta plataforma: se encienden y se apagan en un solo sitio, `pantallas` de datos.js (ver pantallas.mjs).
 let cachePantallas = { v: '', a: '', r: {} };
 function pantallas() {
@@ -330,7 +338,12 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido() });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/dia') {
+      const dia = await elDia();
+      if (!dia) return json(res, 404, { error: 'la vista «Hoy» de Rutinas está apagada en este ordenador' });
+      return json(res, 200, dia(url.searchParams.get('fecha') || ''));
     }
     if (req.method === 'GET' && url.pathname === '/api/cerebro/crudo') {
       const c = await elCerebro();
