@@ -147,11 +147,15 @@ function crearCalendario(opciones = {}) {
     const leidos = await Promise.all(pedidos.map(c => todas(correo, `/calendars/${encodeURIComponent(c.id)}/events`, q)
       .then(items => ({ c, items }), e => { if (e.extra) throw e; ultimo = e; fallos.push(c.nombre); return { c, items: [] }; })));
     if (pedidos.length && fallos.length === pedidos.length) throw ultimo;
-    const eventos = [], vistos = new Map();
+    const eventos = [], vistos = new Map(), porHora = new Map();
     for (const { c, items } of leidos) for (const e of items) {
       if (e.status === 'cancelled' || !e.start) continue;
-      const x = normal(e, c, lista), clave = (e.iCalUID || e.id) + '|' + x.inicio, ya = vistos.get(clave);
-      if (!ya) { vistos.set(clave, x); eventos.push(x); continue; }
+      const x = normal(e, c, lista), clave = (e.iCalUID || e.id) + '|' + x.inicio;
+      // Apuntada a mano en dos calendarios (mismo nombre y misma hora de empezar): Google las da como citas distintas, y es una.
+      // Las que no tienen nombre no se juntan: dos «Ocupado» a la vez son de dos personas.
+      const igual = e.summary ? e.summary.trim().toLowerCase() + '|' + Date.parse(x.inicio) + '|' + x.todoElDia : null, otra = igual && porHora.get(igual);
+      const ya = vistos.get(clave) || (otra && !otra.cals.includes(c.id) ? otra : null);
+      if (!ya) { vistos.set(clave, x); if (igual && !otra) porHora.set(igual, x); eventos.push(x); continue; }
       // La misma cita en dos calendarios sale una vez, y se cambia desde el que se deje.
       const cs = ya.cals.concat(c.id);
       if (!ya.editable && x.editable) Object.assign(ya, x);

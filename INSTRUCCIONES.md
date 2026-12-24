@@ -130,7 +130,8 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 - **Gmail**: con el cliente de «Conectar Google», `node permiso-gmail.mjs personal` abre Google, la persona da permiso y queda apuntado en `entrante.json`. Es de **solo lectura**. Para otra cuenta, la misma orden con otro nombre (`trabajo`). Entra lo de la bandeja de entrada de los últimos `dias`; no entran Promociones, Social ni Foros.
 - **Contestar**: sin configurar nada más, se abre su WhatsApp o su Gmail con el texto puesto y envía ella. Para que el botón «Enviar» mande desde aquí hace falta su propio conector (ver la cabecera de `buzon.mjs`); no lo montes si no lo pide.
 - **Respuestas propuestas** (opcional): si quiere que tú le propongas la respuesta, una rutina suya escribe `~/.6grados/buzon/bandeja.json` (el formato, en la cabecera de `buzon.mjs`). Solo propone; nunca envía.
-- **Orden**: por hora de llegada, lo último arriba. La categoría (`grupo` en `bandeja.json`) es solo un filtro y sale cuando hay más de una.
+- **Clientes, trabajo y personal** (opcional, y hace falta si usa una intranet de equipo conectada a esta plataforma): añade a `entrante.json` `"grupos": "~/.6grados/buzon/contactos.md"` y haz esa tabla con ella, una fila por contacto: `| Nombre | Grupo | Teléfono | Correo |`, su línea `|---|---|---|---|` y debajo cada uno, con `Clientes`, `Trabajo` o `Personal` en «Grupo». Quien no esté sale «Sin clasificar». A la intranet solo viaja el texto de Clientes y Trabajo; de lo demás, quién y cuándo.
+- **Orden**: por hora de llegada, lo último arriba. La categoría (la de esa tabla, o `grupo` en `bandeja.json`) es solo un filtro y sale cuando hay más de una.
 - Los mensajes se quedan en `~/.6grados/buzon/`. No los copies a `datos.js`, a la carpeta de la plataforma ni a ningún otro sitio.
 
 ### Decisiones

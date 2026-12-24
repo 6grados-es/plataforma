@@ -5,7 +5,7 @@
 //             cerrada no entra nada, y el Buzón lo dice.
 //   Correo    las cuentas de Gmail de `entrante.json`, por la API, cada 2 minutos. Solo se bajan los hilos que han cambiado.
 // Configuración, en la carpeta del buzón (~/.6grados/buzon/entrante.json). Sin ese archivo no se mira nada:
-//   { "whatsapp": true, "dias": 7, "grupos": "<tabla .md con Grupo y Teléfono, opcional>",
+//   { "whatsapp": true, "dias": 7, "grupos": "<tabla .md con Grupo, Teléfono y Correo, opcional>",
 //     "correo": [ { "cuenta": "personal", "permiso": "<lo que guarda permiso-gmail.mjs>", "etiqueta": "Marta" (opcional) } ] }
 //   Con `etiqueta`, de esa cuenta entran solo los hilos sin etiqueta propia o con esa (buzón compartido por varias personas).
 // Lo que encuentra va a `entrante-visto.json`. bandeja.json no se toca: el Buzón junta los dos al leer (`mezclar`), así que una
@@ -93,7 +93,7 @@ export function mezclar(bandeja, visto, estado, chats = {}) {
   for (const [k, h] of porHilo) {
     if (hayTarjeta.has('c:' + k) || h.mio || ms(h.fecha) <= mirada) continue;
     const cuenta = k.slice(0, k.indexOf(':')), clave = 'correo:' + cuenta + ':' + h.para, y = chats['c:' + clave] || {};
-    nuevos.push({ id: ['correo', cuenta, h.hilo, h.msg].join(':'), clave, canal: 'correo', cuenta, grupo: y.grupo || 'Sin clasificar', tipo: h.automatico ? 'otra' : 'mensaje',
+    nuevos.push({ id: ['correo', cuenta, h.hilo, h.msg].join(':'), clave, canal: 'correo', cuenta, grupo: y.grupo || h.grupo || 'Sin clasificar', tipo: h.automatico ? 'otra' : 'mensaje',
       titulo: y.titulo || h.nombre || h.para, correo: visto.correo[cuenta].direccion || '', para: h.para, asunto: h.asunto, fecha: h.fecha, mensajes: [h.texto], entrante: true,
       enlace: 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(visto.correo[cuenta].direccion || '') + '#all/' + h.hilo,
       nota: h.automatico ? 'Correo automático o boletín.' : 'Acaba de llegar.' });
@@ -188,10 +188,15 @@ export function crearEntrante(carpeta, { encendido = () => true, alCambiar = () 
   const conf = () => leer(CONF, null);
   const NO_CUENTA = ['leido', 'faltan', 'rev', 'ultimo', 'app']; // cambian en cada lectura sin que haya nada nuevo que enseñar
   const poner = f => { const antes = JSON.stringify(visto, (k, v) => NO_CUENTA.includes(k) ? undefined : v); visto = f(visto || {}); const cambia = JSON.stringify(visto, (k, v) => NO_CUENTA.includes(k) ? undefined : v) !== antes; if (cambia) visto.rev = Date.now(); guardar(VISTO, visto); if (cambia) alCambiar(); };
-  function grupos(c) { // «| … | Clientes | … | +34 600… |»: de quién es cada teléfono
+  // De quién es cada contacto, por su teléfono o su correo: «| Nombre | Grupo | Teléfono | Correo |». Vale con una de las dos últimas.
+  function grupos(c) {
     const f = casa(c.grupos); let m = 0; try { m = fs.statSync(f).mtimeMs; } catch { return new Map(); }
-    if (m !== gruposDe.m) { const t = new Map(), l = fs.readFileSync(f, 'utf8').split('\n').filter(x => x.startsWith('|')), cabe = (l[0] || '').split('|').map(x => x.trim().toLowerCase()), g = cabe.indexOf('grupo'), n = cabe.findIndex(x => /^tel[eé]fono/.test(x));
-      if (g > 0 && n > 0) for (const x of l.slice(2)) { const cel = x.split('|'), tel = (cel[n] || '').replace(/\D/g, ''); if (tel.length >= 9) t.set(tel.length === 9 ? '34' + tel : tel, /clientes/i.test(cel[g]) ? 'Clientes' : 'Trabajo'); }
+    if (m !== gruposDe.m) { const t = new Map(), l = fs.readFileSync(f, 'utf8').split('\n').filter(x => x.startsWith('|')), cabe = (l[0] || '').split('|').map(x => x.trim().toLowerCase());
+      const g = cabe.indexOf('grupo'), n = cabe.findIndex(x => /^tel[eé]fono/.test(x)), k = cabe.findIndex(x => /^(correo|e-?mail)/.test(x));
+      if (g > 0) for (const x of l.slice(2)) { const cel = x.split('|'), de = cel[g] || '', tel = n > 0 ? (cel[n] || '').replace(/\D/g, '') : '';
+        const grupo = /clientes/i.test(de) ? 'Clientes' : /personal|familia|amig/i.test(de) ? 'Personal' : 'Trabajo';   // lo personal nunca pasa por trabajo
+        if (tel.length >= 9) t.set(tel.length === 9 ? '34' + tel : tel, grupo);
+        for (const d of (k > 0 && (cel[k] || '').toLowerCase().match(/[^\s<>",;|()[\]]+@[^\s<>",;|()[\]]+/g)) || []) t.set(d.replace(/^mailto:/, ''), grupo); }
       gruposDe = { m, t }; }
     return gruposDe.t;
   }
@@ -213,6 +218,7 @@ export function crearEntrante(carpeta, { encendido = () => true, alCambiar = () 
       if (!x || !/^[a-z0-9_-]{1,30}$/i.test(x.cuenta || '') || !x.permiso) return;
       const antes = (visto && visto.correo && visto.correo[x.cuenta]) || {};
       let r; try { r = await mirarCorreo(x, Object.assign({}, antes), c.dias || 7); } catch (e) { r = Object.assign({}, antes, { error: /fetch|abort|timeout/i.test(String(e.name) + e.message) ? 'sin conexión' : String(e.message).slice(0, 80) }); }
+      const g = grupos(c); for (const h of r.hilos || []) { if (g.has(h.para)) h.grupo = g.get(h.para); else delete h.grupo; }
       if (r.faltan && !r.error) setTimeout(correo, 60000).unref();
       poner(v => Object.assign({}, v, { correo: Object.assign({}, v.correo, { [x.cuenta]: r }) }));
     })); } finally { mirandoCorreo = false; }

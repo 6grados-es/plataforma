@@ -80,6 +80,12 @@ test('calendario: sin configurar, sin conectar, conectado, crear, mover, borrar 
     assert.equal((await m.pide('/api/calendario?vista=dia')).j.eventos.length, 4);
     assert.equal((await m.pide('/api/calendario?vista=dia&cals=taller%40ejemplo.test')).j.eventos.length, 1);
     const i = new Date(hoy() + 'T18:00:00').toISOString(), f = new Date(hoy() + 'T18:30:00').toISOString(), f2 = new Date(hoy() + 'T19:00:00').toISOString();
+    // La misma cita apuntada a mano en dos calendarios sale una vez, con los dos; dos sin nombre, o dos iguales en el mismo calendario, son dos.
+    const ana = g.ev['ana@ejemplo.test'], taller = g.ev['taller@ejemplo.test'], v = ana.find(x => x.id === 'e1');
+    taller.push({ ...v, id: 'copia', summary: 'visita a una obra ', end: { dateTime: new Date(Date.parse(v.end.dateTime) + 9e5).toISOString() } }, { ...v, id: 'o1', summary: undefined }); ana.push({ ...v, id: 'o2', summary: undefined }, { ...ana.find(x => x.id === 'e2'), id: 'e2b' });
+    const evs = (await m.pide('/api/calendario?vista=dia')).j.eventos, obra = evs.filter(x => /visita a una obra/i.test(x.titulo));
+    assert.equal(obra.length, 1); assert.equal(obra[0].id, 'e1'); assert.deepEqual(obra[0].cals, ['ana@ejemplo.test', 'taller@ejemplo.test']); assert.equal(evs.filter(x => /cocina/.test(x.titulo)).length, 2); assert.equal(evs.length, 7);
+    taller.splice(1); ana.splice(4);
     const e = (await m.pide('/api/calendario/cambiar', { accion: 'crear', titulo: 'Medir', inicio: i, fin: f })).j.evento; assert.equal(e.calId, 'ana@ejemplo.test');
     assert.equal(Date.parse((await m.pide('/api/calendario/cambiar', { accion: 'mover', id: e.id, calId: e.calId, inicio: i, fin: f2 })).j.evento.fin), Date.parse(f2));
     assert.equal((await m.pide('/api/calendario/cambiar', { accion: 'borrar', id: e.id, calId: e.calId })).s, 200);
@@ -102,6 +108,17 @@ test('buzón: los mensajes llegan solos, uno nuevo entra sin pulsar nada y no se
     }
     assert.ok(g.visto.filter(x => /gmail/.test(x.ruta)).every(x => x.metodo === 'GET'), 'Gmail solo se lee');
     assert.ok(!/ya29|refresh_token/.test(JSON.stringify((await m.pide('/api/buzon')).j) + m.registro()), 'el permiso no sale en la web ni en el registro');
+  } finally { await m.parar(); g.servidor.closeAllConnections(); g.servidor.close(); } });
+
+test('buzón: la tabla de contactos dice de quién es cada correo, y lo personal no pasa por trabajo', async () => {
+  const g = await googleFalso(); g.hilos.push(g.correo('h3', 'Tía Pili <pili@ejemplo.test>', 'Domingo', '¿Venís a comer?', 2), g.correo('h4', 'Alguien <nuevo@ejemplo.test>', 'Hola', '¿Me llamas?', 1));
+  const m = montar({ puerto: 4797, google: g, pantallas: { buzon: true } }), f = path.join(m.bz, 'entrante.json'), t = path.join(m.bz, 'contactos.md');
+  fs.writeFileSync(t, '| Nombre | Grupo | Teléfono | Correo |\n|---|---|---|---|\n| Marta | Clientes | | [Marta@Ejemplo.test](mailto:marta@ejemplo.test) |\n| Pili | Personal | 600 000 001 | pili@ejemplo.test |\n');
+  fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), grupos: t }));
+  try { await m.arrancar();
+    const l = await hasta(async () => { const e = (await m.pide('/api/buzon')).j.bandeja.elementos; return e.filter(x => x.canal === 'correo').length >= 4 && (!m.conWa || e.some(x => x.canal === 'whatsapp')) ? e : null; }), de = p => l.find(x => x.para === p).grupo;
+    assert.ok(l, m.registro()); assert.equal(de('marta@ejemplo.test'), 'Clientes'); assert.equal(de('pili@ejemplo.test'), 'Personal'); assert.equal(de('nuevo@ejemplo.test'), 'Sin clasificar');
+    if (m.conWa) assert.equal(l.find(x => x.canal === 'whatsapp').grupo, 'Personal');
   } finally { await m.parar(); g.servidor.closeAllConnections(); g.servidor.close(); } });
 
 test('buzón: encenderlo con la plataforma ya en marcha lo pone a mirar', async () => {
