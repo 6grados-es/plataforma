@@ -3,7 +3,7 @@ name: Rutinas en Windows
 on:
   push:
     branches: [devel]
-    paths: ['rutinas-reales.mjs', 'servidor.mjs', '.github/**']
+    paths: ['rutinas-reales.mjs', 'servidor.mjs', 'mcp.mjs', '.github/**']
 permissions:
   contents: read
 jobs:
@@ -15,3 +15,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test .github/pruebas/rutinas-windows.test.mjs
+      # «Conectar mi IA» con Claude Code de verdad, instalado como lo instala un cliente
+      - shell: powershell
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - run: node --test .github/pruebas/conectar-ia.test.mjs
+        env:
+          CLAUDE_REAL: 1
