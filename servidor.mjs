@@ -78,7 +78,7 @@ async function lasTareas() {
 let calendario = null;
 async function elCalendario() {
   if (!abierta('calendario')) return null;
-  if (!calendario) { const m = await import('./calendario.mjs'); calendario = m.calendarioDePlataforma({ carpeta: CONFIG, puerto: PUERTO, google: process.env.PLATAFORMA_GOOGLE_PRUEBA }); }
+  if (!calendario) { const m = await import('./calendario.mjs'); calendario = m.calendarioDePlataforma({ carpeta: CONFIG, puerto: PUERTO, google: process.env.PLATAFORMA_GOOGLE_PRUEBA, fijo: ajustes().calendario_fijo }); }
   return calendario;
 }
 // «Decisiones»: lo que tus rutinas dejan para que decidas (decisiones.mjs).

@@ -5135,7 +5135,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (cl.cargando || cl.escribiendo || cl.arrastre) return;
     cl.cargando = true;
     var gen = cl.gen;
-    if (!cl.lista) api('/api/calendario/lista').then(function (j) { cl.lista = j.calendarios; if (actual === 'calendario' && !clOcupado()) pintar(); }, function () {});
+    if (!cl.lista) api('/api/calendario/lista').then(function (j) { cl.lista = j.calendarios; cl.fijo = !!j.fijo; if (actual === 'calendario' && !clOcupado()) pintar(); }, function () {});
     var ruta = clRuta();
     api(ruta).then(function (j) {
       cl.cargando = false; cl.en = Date.now(); cl.error = ''; cl.falta = '';
@@ -5317,7 +5317,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         h('span', { class: 'cl-punto', style: 'background:' + (c.color || '#8a8f99') }),
         h('span', {}, c.nombre)
       ]);
-    }).concat([h('button', { type: 'button', class: 'btn suave cl-salir', onclick: function () {
+    }).concat(cl.fijo ? [] : [h('button', { type: 'button', class: 'btn suave cl-salir', onclick: function () {
       cl.menu = false;
       api('/api/calendario/desconectar', {}).then(function () { cl.datos = null; cl.lista = null; cl.falta = 'conectar'; hy.en = 0; pintar(); avisar('Google Calendar desconectado de este ordenador'); }, function (e) { avisar('No se pudo desconectar: ' + e.message); });
     } }, 'Desconectar')]));
