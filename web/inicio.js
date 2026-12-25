@@ -34,4 +34,5 @@ async function empezar() {
   if (!navigator.serviceWorker.controller) return di('Casi está', 'Vuelve a abrirla.', 'Abrir');
   location.replace('/');
 }
+addEventListener('hashchange', () => { if (/^#aparato=/.test(location.hash)) location.reload(); });   // el enlace abierto en esta misma pestaña no la recarga
 empezar().catch(() => di('No se ha podido abrir', 'Comprueba tu conexión.', 'Reintentar'));

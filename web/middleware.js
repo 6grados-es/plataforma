@@ -14,7 +14,7 @@ function pantalla(estado, titulo, texto, cookie) {
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
 <style nonce="${nonce}">:root{color-scheme:light dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fff;color:#111;font:16px/1.5 -apple-system,system-ui,sans-serif}main{width:min(320px,calc(100vw - 48px));text-align:center}img{width:64px;height:64px;border-radius:14px}h1{font-size:22px;margin:20px 0 6px}p{margin:0 0 24px;color:#666}a{display:block;padding:14px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:600}a:focus-visible{outline:3px solid #888;outline-offset:3px}@media(prefers-color-scheme:dark){body{background:#0d0d0d;color:#f2f2f2}p{color:#a0a0a0}a{background:#f2f2f2;color:#111}}</style></head>
 <body><main><img src="/favicon.svg" alt=""><h1>${titulo}</h1><p>${texto}</p><a href="${ir.replace(/&/g, '&amp;')}">Entrar con Google</a></main>
-<script nonce="${nonce}">var m=/^#aparato=(alta-[a-f0-9]{16}\\.[\\w-]{43})$/.exec(location.hash);if(m){try{sessionStorage.setItem('aparato',m[1])}catch(e){}history.replaceState(null,'',location.pathname)}</script></body></html>`, { status: estado, headers: h });
+<script nonce="${nonce}">var m=/^#aparato=(alta-[a-f0-9]{16}\\.[\\w-]{43})$/.exec(location.hash);if(m){try{sessionStorage.setItem('aparato',m[1])}catch(e){}history.replaceState(null,'',location.pathname)}addEventListener('hashchange',function(){if(/^#aparato=/.test(location.hash))location.reload()})</script></body></html>`, { status: estado, headers: h });
 }
 
 export default async function puerta(req) {
