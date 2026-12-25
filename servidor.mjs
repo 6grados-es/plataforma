@@ -23,6 +23,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
 import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
 import { crearMcp } from './mcp.mjs';
+import * as web from './web.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -411,8 +412,12 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla(),
+        ...(web.ajustesWeb() ? { web: { marcha: web.enMarcha(), aparatos: web.aparatos() } } : {}) });
     }
+    // La web (web.mjs): el código para emparejar un aparato y quitarlo. Solo desde este ordenador: el puente no deja pasar estas rutas.
+    if (req.method === 'POST' && url.pathname === '/api/web/codigo') return json(res, 200, web.codigoNuevo());
+    if (req.method === 'POST' && url.pathname === '/api/web/quitar') return json(res, 200, { aparatos: web.quitarAparato((await cuerpo(req)).id) });
     if (req.method === 'GET' && url.pathname === '/api/dia') {
       const dia = await elDia();
       if (!dia) return json(res, 404, { error: 'la vista «Hoy» de Rutinas está apagada en este ordenador' });

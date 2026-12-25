@@ -1417,7 +1417,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
 <script>
 (function () {
   'use strict';
-  var D = window.PLATAFORMA || {};
+  var D = window.PLATAFORMA || {}, WEB = window.PLATAFORMA_WEB || null;   // WEB: solo en la web (web.mjs)
   var PASOS = [
     // Qué pestañas salen lo decide `pantallas`, en datos.js (pantallas.mjs). Hoy, Tareas, Calendario, Buzón y Decisiones leen de
     // este ordenador: solo salen al abrirla con «Abrir plataforma», nunca en una copia publicada.
@@ -1862,10 +1862,12 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // ---------- puente local (servidor.mjs) ----------
   function api(ruta, cuerpo) {
     return fetch(ruta, { method: cuerpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.datos = j; throw e; } return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.datos = j; throw e; }
+        if (WEB && j.enCola) setTimeout(function () { avisar('Apuntado: se hará en cuanto enciendas el Mac'); }, 60);
+        return j; }); });
   }
   function estadoLocal(j) {
-    listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null;
+    listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null; infoWeb = j.web || null;
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
@@ -1874,7 +1876,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function comprobarPuente() {
     if (location.protocol === 'file:') return arrancarRemoto();
     api('/api/estado').then(function (j) {
-      puente = true; versionDatos = j.version || null; estadoLocal(j);
+      puente = true; versionDatos = WEB ? WEB.version : j.version || null; estadoLocal(j);
+      if (WEB && j.version && j.version !== versionDatos) recargarDatos().catch(function () {});
       actual = pedida && seVe(pedida) ? pedida : !pedida || DE_AQUI[pedida] ? primera() : seVe(actual) ? actual : primera();
       if (tareasOn) trCargar();   // para el numerito del menú, aunque no se esté en Tareas
       if (decidirOn) dcCargar();
@@ -1901,7 +1904,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }).catch(function () {});
   }
   function recargarDatos() {
-    return api('/api/datos').then(function (j) { D = j.datos; versionDatos = j.version; normalizar(); pintar(); });
+    return api('/api/datos').then(function (j) { D = j.datos; versionDatos = j.version; normalizar(); if (WEB) webBase = webFoto(); pintar(); });
   }
 
   // ---------- puente web: la plataforma publicada (también en el móvil) manda órdenes al ordenador ----------
@@ -2036,6 +2039,86 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }).catch(function (e) { avisar('No se ha podido: ' + e.message); });
   }
 
+  // ---------- también en la web (web.mjs): la misma página, con los datos pedidos a tu ordenador ----------
+  // `WEB` solo existe en la web: lo pone el navegador al abrir los datos. En tu ordenador es null y nada de esto actúa.
+  var webBase = null, webMac = { apagado: false, visto: null, de: null, apuntadas: 0, sesion: true, quitado: false }, infoWeb = null;
+  function aqui() { return !!WEB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
+  function webFoto() { return JSON.parse(JSON.stringify(D)); }
+  function webIgual(a, b) {
+    if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    var ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(function (k) { return webIgual(a[k], b[k]); });
+  }
+  // Desde la web no se guarda todo: se mandan los cambios, uno a uno y por su identificador. null: hay algo que solo se cambia en tu ordenador.
+  function webCambios(a, b) {
+    var l = [], por = function (x) { return x && (x.id || x.nombre); }, casa = function (la, lb, f) { (lb || []).forEach(function (y) { var x = (la || []).filter(function (z) { return por(z) === por(y); })[0]; if (x) f(x, y); }); };
+    var modo = function (x) { return x.modo === 'propone' ? 'propone' : 'automatico'; }, quita = function (x, ks) { ks.forEach(function (k) { delete x[k]; }); };
+    [['rutinas', 'rutina'], ['condiciones', 'condicion']].forEach(function (t) { casa(a[t[0]], b[t[0]], function (x, y) {
+      var c = { k: t[1], id: y.id }; if (!!x.activa !== !!y.activa) c.activa = !!y.activa; if (modo(x) !== modo(y)) c.modo = modo(y);
+      if (Object.keys(c).length > 2) l.push(c); [x, y].forEach(function (z) { quita(z, ['activa', 'modo', 'pendiente']); });
+    }); });
+    var pa = a.aplazados || {}, pb = b.aplazados || {}; Object.keys(Object.assign({}, pa, pb)).forEach(function (k) { if (pa[k] !== pb[k]) l.push(pb[k] ? { k: 'aplazar', clave: k, dia: pb[k] } : { k: 'aplazar', clave: k }); });
+    casa(a.procesos, b.procesos, function (p, q) { casa(p.ejecuciones, q.ejecuciones, function (x, y) {
+      var ex = x.pasos || {}, ey = y.pasos || {}, caso = String(por(y)); Object.keys(Object.assign({}, ex, ey)).forEach(function (z) {
+        if (ex[z] === ey[z]) return; var c = { k: 'paso', proceso: q.id, caso: caso, paso: z }; if (ey[z]) c.estado = ey[z]; if (typeof y.mano === 'number') c.mano = y.mano; l.push(c);
+      });
+      if (x.siguiente && y.siguiente && !!x.siguiente.hecho !== !!y.siguiente.hecho) l.push({ k: 'siguiente', proceso: q.id, caso: caso, hecho: !!y.siguiente.hecho });
+      [x, y].forEach(function (z) { quita(z, ['pasos', 'mano']); if (z.siguiente) delete z.siguiente.hecho; });
+    }); });
+    var clave = function (x) { return x.nombre + '|' + (x.url || ''); }, faltan = function (de, en) { var k = (en || []).map(clave); return (de || []).filter(function (x) { return k.indexOf(clave(x)) < 0; }); };
+    faltan(a.apps, b.apps).forEach(function (x) { l.push({ k: 'app', nombre: x.nombre, url: x.url || null, dentro: false }); });
+    faltan(b.apps, a.apps).forEach(function (x) { l.push({ k: 'app', nombre: x.nombre, url: x.url || null, dentro: true }); });
+    if (!webIgual(a.menu || null, b.menu || null)) l.push({ k: 'menu', menu: b.menu || null });
+    if (!webIgual(a.visibles || null, b.visibles || null)) l.push({ k: 'visibles', visibles: b.visibles || {} });
+    [a, b].forEach(function (z) { quita(z, ['aplazados', 'apps', 'quitadas', 'menu', 'visibles']); });
+    return webIgual(a, b) ? l : null;
+  }
+  function webGuardar() {
+    var l = webCambios(JSON.parse(JSON.stringify(webBase)), webFoto());
+    if (!l) { D = JSON.parse(JSON.stringify(webBase)); setTimeout(function () { pintar(); avisar('Eso se cambia en tu ordenador. No he cambiado nada.'); }, 60); return; }
+    if (!l.length) return; webBase = webFoto();
+    colaGuardar = colaGuardar.then(function () { return api('/api/web/cambios', { cambios: l }); }).then(function (j) { versionDatos = j.version || versionDatos; }, function (e) {
+      return recargarDatos().catch(function () {}).then(function () { avisar('No se ha podido guardar: ' + e.message); });
+    });
+  }
+  function webEscuchar() {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var m = e.data || {}, antes = JSON.stringify(webMac);
+      if (m.que === 'sesion') webMac.sesion = false; else if (m.que === 'quitado') webMac.quitado = true; else if (m.que === 'guardado') webMac.de = m.de;
+      else if (m.que === 'mac') {
+        if (m.encendido && webMac.apagado) {   // vuelve: se enseña lo de verdad, y lo apuntado ya se está haciendo
+          webMac = { apagado: false, visto: null, de: null, apuntadas: 0, sesion: true, quitado: false }; navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('recogidas');
+          setTimeout(function () { recargarDatos().catch(function () {}); if (tareasOn) trCargar(); if (decidirOn) dcCargar(); if (propOn) ppCargar(); }, 4000);
+        } else if (!m.encendido) { webMac.apagado = true; webMac.visto = m.visto || webMac.visto; webMac.apuntadas = m.apuntadas || 0; }
+      }
+      if (JSON.stringify(webMac) !== antes && !ocupado()) pintar();
+    });
+  }
+  function webBanda() {
+    if (!WEB || (!webMac.apagado && webMac.sesion && !webMac.quitado)) return null;
+    var de = webMac.de || WEB.de, n = webMac.apuntadas, hora = function (t) { var d = new Date(t); return (diaDe(t) === diaDe(Date.now()) ? '' : 'el ' + diaCorto(diaDe(t)) + ' ') + 'a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    var t = !webMac.sesion ? ['Tienes que volver a entrar.', ' Tu sesión ha caducado.'] : webMac.quitado ? ['Este aparato ya no está emparejado.', ' En tu Mac, abre Configuración y vuelve a leer el código.']
+      : ['Tu Mac está apagado.', ' Ves lo último que se vio aquí, ' + hora(de) + '.' + (n ? ' ' + (n === 1 ? 'Hay 1 encargo apuntado: se hará' : 'Hay ' + n + ' encargos apuntados: se harán') + ' en cuanto lo enciendas.' : '')];
+    return h('div', { class: 'banda apagado', role: 'status' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, t[0]), t[1]]), webMac.sesion ? null : h('button', { class: 'btn principal', onclick: function () { location.href = '/'; } }, 'Entrar')]);
+  }
+  // En tu ordenador, «Configuración»: abrirla en otro aparato con un código de un solo uso, y quitar los que ya no uses.
+  function abrirEnOtro() {
+    dialogo(function (cerrar) {
+      var caja = h('div', { class: 'qr' }, h('span', {}, 'Preparando el código…')), pie = h('p', {}, ''), lista = h('div', { class: 'conf-lista' }), enlace = '';
+      function dibujar(l) {
+        lista.textContent = ''; l.forEach(function (a) { lista.appendChild(h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, a.nombre), h('small', {}, 'Visto ' + hace(a.visto)),
+          h('button', { class: 'mas', 'aria-label': 'Quitar ' + a.nombre, title: 'Quitar: ya no podrá abrirla', onclick: function () { api('/api/web/quitar', { id: a.id }).then(function (j) { infoWeb.aparatos = j.aparatos; dibujar(j.aparatos); }, function (e) { avisar('No se ha podido: ' + e.message); }); } }, svg('papelera'))])); });
+      }
+      api('/api/web/codigo', {}).then(function (j) { enlace = j.enlace; caja.innerHTML = j.qr; pie.textContent = 'Vale una vez y ' + j.minutos + ' minutos. Después te pedirá entrar con Google.'; }, function (e) { caja.textContent = 'No se ha podido: ' + e.message; });
+      dibujar(infoWeb.aparatos || []);
+      return [h('h3', {}, 'Abrir en otro aparato'), h('p', {}, 'Apunta la cámara del móvil a este código. En otro ordenador, copia el enlace y ábrelo allí.'), caja, pie, lista,
+        h('div', { class: 'acciones' }, [h('button', { class: 'btn suave', onclick: function () { if (enlace) copiarAClaude(enlace, 'Enlace copiado'); } }, [svg('copiar'), 'Copiar el enlace']), h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])];
+    });
+  }
+  function filaWeb(cerrar) {
+    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este aparato'), h('button', { class: 'btn suave', onclick: function () { location.href = '/salir'; } }, 'Salir')])];
+    return infoWeb ? [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Abrir en otro aparato'), h('button', { class: 'btn suave', onclick: function () { cerrar(); abrirEnOtro(); } }, 'Abrir')])] : [];
+  }
+
   // ---------- copiar a Claude: lo que solo puede hacer Claude se le pasa en un texto listo para pegar ----------
   function dondeEsta() { return carpeta ? 'mi plataforma de 6 Grados (carpeta ' + carpeta + ')' : 'mi plataforma de 6 Grados (mi carpeta «Plataforma»)'; }
   function copiarAClaude(texto, aviso, hecho) {
@@ -2094,13 +2177,14 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   var colaGuardar = Promise.resolve();
   function guardar() {
     if (!puente) return;
+    if (WEB) return webGuardar();
     colaGuardar = colaGuardar.then(function () { return api('/api/guardar', { datos: D, version: versionDatos }).then(function (j) { versionDatos = j.version || versionDatos; }).catch(function (e) {
       if (/ha cambiado/.test(e.message)) return recargarDatos().then(function () { avisar('Había cambios nuevos en tu plataforma y la he puesto al día. Vuelve a hacerlo.'); });
       avisar('No se ha podido guardar: ' + e.message);
     }).catch(function () {}); });
   }
   function apuntarCambio(c) {
-    if (!puente) return;
+    if (!puente || WEB) return;   // desde la web lo apunta tu ordenador al guardar
     api('/api/cambio', { cambio: c }).then(function (j) { listaCambios = j.lista || []; pendientes = listaCambios.length; pintar(); }).catch(function () {});
   }
   function sinPuente() {
@@ -2591,7 +2675,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       dibujar();
       menuArrastre(lista, function (m) { if (!m) dibujar(); else if (m.seccion) poner(moverSeccion(menuDe(), m.seccion, m.antesDe)); else poner(moverMenu(menuDe(), m.id, m.grupo, m.antesDe)); },
         { fila: '.fila-conf[data-id]', grupo: '.conf-grupo[data-grupo]', asa: '.asa', secciones: true, scroll: lista });
-      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(puente ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], filaPuente(cerrar), [pie]);
+      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaWeb(cerrar), puente && !WEB ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], filaPuente(cerrar), [pie]);
     });
   }
   // En «Configuración», el interruptor del puente web: solo si está encendido o si hay una web publicada con la que usarlo.
@@ -2679,7 +2763,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // (rutinas-reales.mjs).
   var rutReales = null, rutRealesEn = 0;
   function cargarRutReales() {
-    if (Date.now() - rutRealesEn < 60000 || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    if (Date.now() - rutRealesEn < 60000 || !aqui()) return;
     rutRealesEn = Date.now();
     api('/api/rutinas-reales').then(function (j) { var antes = JSON.stringify(rutReales); rutReales = j; if (JSON.stringify(j) !== antes) pintar(); }).catch(function () {});
   }
@@ -2701,7 +2785,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // ir bien.
   var rutFallos = null, rutFallosEn = 0;
   function cargarFallos() {
-    if (Date.now() - rutFallosEn < 60000 || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    if (Date.now() - rutFallosEn < 60000 || !aqui()) return;
     rutFallosEn = Date.now();
     api('/api/rutinas-fallos').then(function (j) {
       var antes = JSON.stringify(rutFallos); rutFallos = j;
@@ -4467,7 +4551,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (c.vista === 'carpeta') return h('div', { class: 'cb' }, carpetaCerebro(c.ruta));
     if (c.vista === 'uso') return h('div', { class: 'cb cb-ancho' }, usoCerebro(c.ruta));
     if (c.vista === 'indice') return h('div', { class: 'cb' }, indiceCerebro());
-    var p = cerDatos('/api/cerebro/fichas'), pz = cerDatos('/api/cerebro/zonas');
+    var p = cerDatos('/api/cerebro/fichas'), pz = WEB ? { datos: { resultados: {}, fuentes: {} } } : cerDatos('/api/cerebro/zonas');   // en la web, solo las fichas
     if (!p.datos || !pz.datos) return h('div', { class: 'cb' }, [cerBuscador(''), cerEspera(p.error ? p : pz)]);
     var d = p.datos, z = pz.datos;
     function puerta(nombre, zona, txt) {
@@ -4481,10 +4565,10 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }
     return h('div', { class: 'cb cb-ancho' }, [
       cerBuscador(''),   // TDAH (10-dic): el buscador primero; las cuentas, en una línea gris
-      h('p', { class: 'estado-frase' }, [h('i'), d.principales + ' fichas · ' + (d.total - d.principales) + ' partes · ' + z.resultados.total + ' resultados · ' + z.fuentes.total + ' fuentes']),
+      h('p', { class: 'estado-frase' }, [h('i'), d.principales + ' fichas · ' + (d.total - d.principales) + ' partes' + (WEB ? '' : ' · ' + z.resultados.total + ' resultados · ' + z.fuentes.total + ' fuentes')]),
       h('a', { class: 'tarjeta cb-larga', href: hashCerebro('indice') }, [svg('cerebro'), h('div', { class: 'txt' }, [h('b', {}, 'Índice'), h('p', {}, 'Lo que el cerebro sabe, un tema por ficha. Pulsa para ver todas.')]), h('span', { class: 'n' }, d.principales + ' fichas · ' + (d.total - d.principales) + ' partes'), svg('sigue')]),
       h('a', { class: 'tarjeta cb-larga', href: hashCerebro('uso') }, [svg('reloj'), h('div', { class: 'txt' }, [h('b', {}, 'Ver uso de las fichas')]), h('span', { class: 'n' }, 'mapa de calor y ranking'), svg('sigue')]),
-      h('div', { class: 'cb-puertas' }, [
+      WEB ? null : h('div', { class: 'cb-puertas' }, [
         puerta('Resultados', z.resultados, 'Lo entregado, por área y fecha: informes, páginas y datos.'),
         puerta('Fuentes', z.fuentes, 'De dónde sale lo que dicen las fichas: sesiones, grabaciones de Plaud y material.')]),
     ]);
@@ -4500,7 +4584,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       var d = p.datos, total = d.fichas.length + d.resultados.length + d.fuentes.length;
       if (!total) { hueco.appendChild(h('div', { class: 'vacio' }, 'Nada en tu cerebro con «' + q + '».')); return; }
       hueco.appendChild(grupo('Fichas', d.fichas, function (f) { return h('a', { class: 'cb-fila', href: hashCerebro('ficha', f.id) }, [h('b', {}, f.titulo), f.parte ? h('span', { class: 'ruta' }, 'Parte de ' + f.parte) : null, f.frase ? h('p', {}, cerTexto(f.frase)) : null, f.recorte ? h('p', { class: 'recorte' }, cerTexto(f.recorte)) : null]); }));
-      [['Resultados', d.resultados], ['Fuentes', d.fuentes]].forEach(function (g) {
+      (WEB ? [] : [['Resultados', d.resultados], ['Fuentes', d.fuentes]]).forEach(function (g) {
         hueco.appendChild(grupo(g[0], g[1], function (a) {
           var hijos = [h('b', {}, a.titulo || a.nombre), h('span', { class: 'ruta' }, a.ruta), a.recorte ? h('p', { class: 'recorte' }, cerTexto(a.recorte)) : null];
           return cerRutaArchivo(a, hijos, 'cb-fila');
@@ -6401,7 +6485,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var p = PASOS.filter(function (x) { return x.id === actual; })[0];
     var M = D.marca;
     // Cómo está la conexión: local (puente en este ordenador), remota (web publicada con llave) o solo para mirar.
-    var con = puente ? { clase: 'on', largo: 'Conectada: lo que cambies se guarda', corto: '' }
+    var con = WEB ? (webMac.apagado ? { clase: 'off', largo: 'Tu Mac está apagado', corto: 'Mac apagado' } : { clase: 'on', largo: 'Conectada con tu Mac', corto: '' }) : puente ? { clase: 'on', largo: 'Conectada: lo que cambies se guarda', corto: '' }
       : remoto ? (!remoto.cargado ? { clase: '', largo: 'Conectando con tu ordenador…', corto: 'Conectando…' }
         : remoto.conectado ? { clase: 'on', largo: 'Tu ordenador está conectado: lo que cambies se hace en él', corto: 'Ordenador conectado' }
         : { clase: 'off', largo: 'Tu ordenador está apagado o dormido: ahora solo se puede mirar', corto: 'Ordenador apagado' })
@@ -6438,7 +6522,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var cuerpo = !abierta(p.id) ? bloqueada(p) : p.id === 'cerebro' ? vistaCerebro() : p.id === 'hoy' ? vistaInicio() : p.id === 'tareas' ? vistaTareas() : p.id === 'calendario' ? vistaCalendario() : p.id === 'buzon' ? vistaBuzon() : p.id === 'decisiones' ? vistaDecisiones() : p.id === 'conectores' ? vistaConectores() : p.id === 'skills' ? vistaSkills() : p.id === 'rutinas' ? vistaRutinas() : p.id === 'procesos' ? vistaProcesos() : vistaApps();
     var enPagina = p.id === 'procesos' && (D.procesos || []).some(function (x) { return x.id === procesoAbierto; }) || p.id === 'cerebro' && cer.vista !== 'portada' && cer.vista !== 'buscar';
     var chip = con.corto ? h('span', { class: 'conexion ' + con.clase, title: con.largo }, [h('i'), con.corto]) : null;
-    var apagado = remoto && remoto.cargado && !remoto.conectado && !puente
+    var apagado = webBanda() || remoto && remoto.cargado && !remoto.conectado && !puente
       ? h('div', { class: 'banda apagado' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, 'Tu ordenador está apagado o dormido.'), ' Ahora solo se puede mirar. Cuando lo enciendas, podrás volver a cambiar cosas desde aquí.'])]) : null;
     var ancho = p.id === 'calendario' && abierta(p.id);   // el calendario se queda con toda la pantalla: sin título grande y a todo el ancho
     raiz.appendChild(h('div', { class: 'app' }, [menu, h('main', { class: 'contenido' + (ancho ? ' ancho' : '') }, ancho ? [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), h('span', { class: 'pp-fila-der' }, [chip, botonLeer(p)])]), apagado, cuerpo] : enPagina ? [apagado, cuerpo] : [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), h('span', { class: 'pp-fila-der' }, [chip, botonLeer(p)])]), h('h1', {}, p.h1), h('p', { class: 'sub corto' }, p.corto || p.sub), apagado, cuerpo])]));
@@ -6451,6 +6535,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var activa = document.querySelector('.navs .item.activo');
     if (activa && activa.parentNode.scrollWidth > activa.parentNode.clientWidth) activa.parentNode.scrollLeft = activa.offsetLeft - 12;
   }
+  if (WEB) { webBase = webFoto(); webEscuchar(); }
   aplicarTema(); aplicarMarca(); pintar(); comprobarPuente();
 })();
 </script>

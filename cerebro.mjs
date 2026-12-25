@@ -245,7 +245,7 @@ export function crearCerebro(RAIZ) {
     const desde = Math.max(0, i - 60);
     return redactar((desde ? '…' : '') + texto.slice(desde, desde + 170).replace(/\s+/g, ' ').trim() + '…');
   }
-  function buscar(q) {
+  function buscar(q, soloFichas) {   // `soloFichas`: lo que pide la web (web.mjs), sin leer fuentes ni resultados
     const nq = norm(q).trim();
     const tokens = nq.split(/\s+/).filter((t) => t.length >= 2).slice(0, 8);
     if (!tokens.length) return { q, fichas: [], resultados: [], fuentes: [] };
@@ -278,8 +278,8 @@ export function crearCerebro(RAIZ) {
     return {
       q,
       fichas: fs_.sort((a, b) => b.p - a.p || COLACION.compare(a.titulo, b.titulo)).slice(0, 40).map(({ p, ...r }) => r),
-      resultados: zona('resultados', [85, 60, 25]),
-      fuentes: zona('fuentes', [50, 40, 15]),
+      resultados: soloFichas ? [] : zona('resultados', [85, 60, 25]),
+      fuentes: soloFichas ? [] : zona('fuentes', [50, 40, 15]),
     };
   }
 
@@ -533,7 +533,7 @@ export function crearCerebro(RAIZ) {
         case '/api/cerebro/fichas': return fichas();
         case '/api/cerebro/ficha': return ficha(p('id'));
         case '/api/cerebro/archivo': return archivo(p('ruta'));
-        case '/api/cerebro/buscar': return buscar(p('q').slice(0, 200));
+        case '/api/cerebro/buscar': return buscar(p('q').slice(0, 200), p('solo') === 'fichas');
         case '/api/cerebro/historial': return historial(p('ruta'));
         case '/api/cerebro/version': return version(p('ruta'), p('v'));
         case '/api/cerebro/zonas': return zonas();
