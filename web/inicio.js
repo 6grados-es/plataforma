@@ -27,7 +27,7 @@ async function empezar() {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   if (codigo && (await emparejar(codigo)) !== true) return;
   const sin = new URLSearchParams(location.search).get('sin');
-  if (!(await cosa('readonly', s => s.get('aparato')))) return di('Empareja este aparato', 'En tu Mac, abre tu plataforma › Configuración › «Abrir en otro aparato» y lee el código con este.');
+  if (!(await cosa('readonly', s => s.get('aparato')))) return di('Empareja este aparato', 'Abre tu plataforma en el Mac, entra en Configuración, pulsa «Abrir en otro aparato» y apunta con la cámara al código.');
   if (sin && !codigo) return di(sin === 'apagado' ? 'Tu Mac está apagado' : sin === 'quitado' ? 'Este aparato ya no está emparejado' : 'Tu Mac no contesta', sin === 'quitado' ? 'En tu Mac, abre Configuración y léelo otra vez.' : 'En este aparato aún no hay nada guardado para enseñarte. Enciéndelo y vuelve a intentarlo.', 'Reintentar');
   await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller) await new Promise(k => { navigator.serviceWorker.addEventListener('controllerchange', k, { once: true }); setTimeout(k, 3000); });
