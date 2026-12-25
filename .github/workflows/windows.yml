@@ -37,7 +37,7 @@ jobs:
           $t=Get-ScheduledTask 'Plataforma 6 Grados'; $t.Principal.UserId; $t.Principal.RunLevel
           if (-not (Select-String -Path C:\pr\sale.txt -Pattern 'En marcha' -Quiet)) { exit 1 }
           # Y ahora, con ese mismo usuario y la web abierta, se pone al día sola
-          $env:PLATAFORMA_RAMA='devel'
+          [Environment]::SetEnvironmentVariable('PLATAFORMA_RAMA','devel','Machine')   # el otro usuario no hereda las variables de esta sesión
           $p=Start-Process $n 'actualizar.mjs' -WorkingDirectory $d -Credential (New-Object PSCredential($u,$c)) -LoadUserProfile -PassThru -RedirectStandardOutput C:\pr\sale2.txt -RedirectStandardError C:\pr\error2.txt
           if (-not $p.WaitForExit(180000)) { 'no acaba' }
           Get-Content C:\pr\sale2.txt,C:\pr\error2.txt -Encoding UTF8
