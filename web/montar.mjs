@@ -24,7 +24,7 @@ for (const [source, value] of Object.entries(CSP)) vercel.headers.push({ source,
 
 pon('app.html', app); pon('index.html', lee(WEB, 'inicio.html')); pon('inicio.js', lee(WEB, 'inicio.js')); pon('cifra.js', cifra);
 pon('sw.js', una(una(lee(WEB, 'sw.js'), '/*CIFRA*/', cifra.replace(/^export /gm, '')), '/*COLA*/[]', JSON.stringify(COLA)));
-pon('middleware.js', lee(WEB, 'middleware.js')); for (const f of ['_sesion.js', '_base.js', 'w/pedir.js', 'w/recoger.js']) pon('api/' + f, lee(WEB, 'api', f));
+pon('middleware.js', lee(WEB, 'middleware.js')); for (const f of ['_sesion.js', '_base.js', 'w/pedir.js', 'w/recoger.js', 'w/copia.js', 'w/llave.js']) pon('api/' + f, lee(WEB, 'api', f));
 pon('vercel.json', JSON.stringify(vercel, null, 2)); pon('package.json', JSON.stringify({ private: true, type: 'module', engines: { node: '22.x' } }));
 pon('manifest.webmanifest', JSON.stringify({ name: 'Mi plataforma', short_name: 'Plataforma', start_url: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#111111', lang: 'es',
   icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }, { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }] }));

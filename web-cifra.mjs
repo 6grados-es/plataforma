@@ -1,5 +1,5 @@
 // El cifrado entre el navegador y tu ordenador. Este mismo archivo lo usan los dos (el navegador, dentro de sw.js). Por la web y por la
-// base solo pasa lo que sale de aquí. AES-GCM de 256 bits, comprimido antes; `de quién` va atado (AAD): un trozo cambiado de sitio no abre.
+// base solo pasa (y se guarda) lo que sale de aquí. AES-GCM de 256 bits, comprimido antes; `de quién` va atado (AAD): un trozo cambiado de sitio no abre.
 const ENC = new TextEncoder(), DEC = new TextDecoder();
 export const aB64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
 export const deB64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -35,3 +35,16 @@ export async function abreRespuesta(llave, id, partes) {
   const t = await pasar(z, new DecompressionStream('gzip')), n = new DataView(t.buffer, t.byteOffset).getUint32(0);
   return { cab: JSON.parse(DEC.decode(t.subarray(4, 4 + n))), cuerpo: t.subarray(4 + n) };
 }
+// La copia que el ordenador deja para cuando está apagado: qué rutas, y con qué nombre. En la base queda solo la huella del nombre.
+const COPIADAS = ['datos', 'estado', 'rutinas-reales', 'rutinas-fallos', 'rayo', 'propuestas', 'decisiones', 'buzon', 'dia', 'tareas', 'tareas/proximos', 'tareas/seguimiento', 'calendario/lista', 'calendario/estado'].map(x => '/api/' + x);
+const deDia = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export const masDias = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return deDia(d); };
+export const hoyLocal = () => deDia(new Date());
+export function nombreCopia(ruta) {
+  const u = new URL(ruta, 'http://x'), q = u.searchParams;
+  if (u.pathname !== '/api/calendario') return COPIADAS.includes(u.pathname) && !u.search ? u.pathname : null;
+  const vista = q.get('vista') === 'semana' ? 'semana' : 'dia', dia = q.get('dia') || hoyLocal(); if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
+  return u.pathname + '|' + vista + '|' + (vista === 'semana' ? masDias(dia, -((new Date(dia + 'T12:00:00').getDay() + 6) % 7)) : dia);
+}
+export const rutasCopia = () => COPIADAS;
+export async function huella(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', ENC.encode(t)))].map(x => x.toString(16).padStart(2, '0')).join(''); }

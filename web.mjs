@@ -1,21 +1,22 @@
-// web.mjs — tu plataforma, también en la web. La página publicada es la misma; los datos se piden a este ordenador en el momento,
-// cifrados con una llave que solo tienen tus dispositivos y este ordenador (web-cifra.mjs). La web y la base solo ven texto cifrado.
+// web.mjs — tu plataforma, también en la web. La página publicada es la misma. Con este ordenador encendido, los datos se le piden en el
+// momento; apagado, se ve la copia que va dejando. Todo va cifrado (web-cifra.mjs) con una llave que tienen este ordenador y la web
+// publicada, que se la da solo a quien ha entrado con su cuenta. La base solo ve y guarda texto cifrado.
 //   node web.mjs puente            recoge lo que pides desde la web y lo hace aquí (lo lanza «arranque»; solo sale, no abre ningún puerto)
 //   node web.mjs arranque          que siga siempre en marcha (Mac) · node web.mjs quitar-arranque
-//   node web.mjs estado            dispositivos emparejados y si está en marcha
+//   node web.mjs llave             hace la llave de la web, o la cambia por otra (WEB_LLAVE, README) · node web.mjs estado
 // Se enciende con `web` en ajustes.json: { "direccion": "https://…", "privado": ["palabra", …] }. La llave de la base va en
 // web/llave.json, en la misma carpeta de ajustes y solo para tu usuario.
-// De la web nunca llega una orden de terminal ni un texto que acabe en un encargo a tu IA: solo lo de LEE y HACE, con sus campos.
+// De la web nunca llega una orden de terminal ni un texto que sea un encargo a tu IA: solo lo de LEE y HACE, con sus campos.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { azar, aUrl, deUrl, llaveDe, abreOrden, cierraRespuesta } from './web-cifra.mjs';
+import { azar, aUrl, deUrl, llaveDe, abreOrden, cierraRespuesta, nombreCopia, rutasCopia, huella, hoyLocal, masDias } from './web-cifra.mjs';
 
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
-const CASA = path.join(CONFIG, 'web'), APARATOS = path.join(CASA, 'aparatos'), CODIGOS = path.join(CASA, 'codigos'), VISTAS = path.join(CASA, 'vistas.json'), VIVO = path.join(CASA, 'vivo');
+const CASA = path.join(CONFIG, 'web'), APARATOS = path.join(CASA, 'aparatos'), VISTAS = path.join(CASA, 'vistas.json'), VIVO = path.join(CASA, 'vivo');
 const LOCAL = 'http://localhost:' + Number(process.env.PLATAFORMA_PUERTO || 4700);
 const err = (s, m) => Object.assign(new Error(m), { status: s });
 const lee = (f, v = null) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return v; } };
@@ -24,19 +25,20 @@ const lista = d => { try { return fs.readdirSync(d).filter(n => /^[a-z0-9-]{6,40
 const idNuevo = p => p + Buffer.from(azar(8)).toString('hex');
 export const ajustesWeb = () => { const w = (lee(path.join(CONFIG, 'ajustes.json'), {}) || {}).web; return w && /^https:\/\/[^/]+$/.test(w.direccion || '') || w && process.env.PLATAFORMA_WEB_PRUEBA ? w : null; };
 
-// ---------- dispositivos: cada uno con su llave ----------
-// El código del enlace vale una vez y 10 minutos. Dentro no va la llave: la inventa el dispositivo y la manda cifrada con el código.
-const CODIGO_MS = 10 * 60000;
-export const aparatos = () => lista(APARATOS).map(n => lee(path.join(APARATOS, n))).filter(Boolean).map(({ llave, ...a }) => a).sort((a, b) => a.creado < b.creado ? 1 : -1);
-export function codigoNuevo() {
-  const w = ajustesWeb(); if (!w) throw err(404, 'la web está apagada en este ordenador');
-  for (const n of lista(CODIGOS)) { const c = lee(path.join(CODIGOS, n)); if (!c || c.hasta < Date.now()) fs.rmSync(path.join(CODIGOS, n), { force: true }); }
-  const id = idNuevo('alta-'), secreto = aUrl(azar(32));
-  pon(path.join(CODIGOS, id + '.json'), { id, secreto, hasta: Date.now() + CODIGO_MS });
-  const enlace = w.direccion + '/#aparato=' + id + '.' + secreto, q = createRequire(import.meta.url)('./web-qr.cjs')(0, 'M'); q.addData(enlace); q.make();   // el dibujo se hace aquí: el código no sale del ordenador
-  return { enlace, qr: q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }), minutos: CODIGO_MS / 60000 };
+// ---------- las llaves ----------
+// La de la web (`comun`): la misma para cualquier navegador que haya entrado con su cuenta. Las demás son de cuando se emparejaba.
+export const aparatos = () => lista(APARATOS).map(n => lee(path.join(APARATOS, n))).filter(Boolean);
+export const llaveComun = () => aparatos().find(a => a.comun) || null;
+export function llaveNueva() {   // cambia la de la web: la de antes deja de valer
+  const a = { id: idNuevo('ap-'), nombre: 'La web', comun: true, llave: aUrl(azar(32)), creado: new Date().toISOString() };
+  for (const x of aparatos()) if (x.comun) fs.rmSync(path.join(APARATOS, x.id + '.json'), { force: true });
+  pon(path.join(APARATOS, a.id + '.json'), a); return a;
 }
-export function quitarAparato(id) { if (!/^ap-[a-f0-9]{16}$/.test(id || '')) throw err(400, 'dispositivo no válido'); fs.rmSync(path.join(APARATOS, id + '.json'), { force: true }); return aparatos(); }
+export function enlaceWeb() {
+  const w = ajustesWeb(); if (!w) throw err(404, 'la web está apagada en este ordenador');
+  const q = createRequire(import.meta.url)('./web-qr.cjs')(0, 'M'); q.addData(w.direccion); q.make();
+  return { enlace: w.direccion, qr: q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }) };
+}
 export const enMarcha = () => { try { return Date.now() - fs.statSync(VIVO).mtimeMs < 45000; } catch { return false; } };
 
 // ---------- lo que se puede pedir ----------
@@ -67,9 +69,11 @@ const LEE = {
 // Las que hacen algo: ruta → { forma, cola }. `cola`: con el ordenador apagado espera (24 h). No espera nada que pueda acabar en un
 // mensaje a alguien y salir horas después: ni enviar, ni el sí a una propuesta, ni el rayo de un paso de un proceso.
 const HACE = {
-  // Crear o cambiar el nombre de una tarea, no: el texto de una tarea puede ser justo lo que después hace tu IA.
-  '/api/tareas/cambiar': { cola: true, forma: b => b && b.accion === 'fecha' ? { id: IDN, accion: UNO('fecha'), valor: FECHA } : { id: IDN, accion: UNO('hecha', 'deshacer-hecha', 'archivar', 'desarchivar') } },
-  '/api/tareas/bloque': { forma: { pagina: IDN, id: IDN, accion: UNO('marcar'), valor: SI_NO } },   // marcar casillas; escribir dentro de la página, en tu ordenador
+  // Lo que se escribe en una tarea va a tu Notion y se queda ahí: no lanza nada.
+  '/api/tareas/nueva': { cola: true, forma: { titulo: TXT(300, 1), '?fecha': FECHA } },
+  '/api/tareas/cambiar': { cola: true, forma: b => b && b.accion === 'fecha' ? { id: IDN, accion: UNO('fecha'), valor: FECHA } : b && b.accion === 'nombre' ? { id: IDN, accion: UNO('nombre'), valor: TXT(500, 1) } : { id: IDN, accion: UNO('hecha', 'deshacer-hecha', 'archivar', 'desarchivar') } },
+  '/api/tareas/bloque': { forma: b => ({ pagina: IDN, id: IDN, accion: UNO('marcar', 'texto'), valor: b && b.accion === 'texto' ? TXT(2000) : SI_NO }) },
+  '/api/tareas/anadir': { forma: { pagina: IDN, texto: TXT(2000, 1) } },
   '/api/calendario/cambiar': { forma: b => ({ accion: UNO('crear', 'mover', 'renombrar', 'borrar'), ...(b && b.accion === 'crear' ? {} : { id: RE(/^[\w-]{1,1100}$/) }), '?calId': TXT(300, 1), '?titulo': TXT(500, 1), '?inicio': TXT(40, 10), '?fin': TXT(40, 10) }) },
   '/api/buzon': { forma: b => b && b.ignorar !== undefined ? { ignorar: TXT(300, 1), '?titulo': TXT(200) } : b && b.quitarIgnorado !== undefined ? { quitarIgnorado: TXT(300, 1) } : { id: CLAVE, cambios: c => { campos(c, { '?texto': TXT(20000), '?descartado': SI_NO, '?recibido': SI_NO, '?abierto': SI_NO, '?responder': SI_NO }); return true; } } },
   '/api/buzon/enviar': { mensaje: true, forma: { id: CLAVE, texto: TXT(20000, 1) } },
@@ -206,18 +210,10 @@ export async function tratar({ m, r, c }, { edad = 0, F = filtro([]) } = {}) {
 // ---------- una orden cifrada ----------
 const DESFASE = 5 * 60000;   // lo que puede ir adelantado o atrasado el reloj del dispositivo
 export async function atender(o, op = {}) {
-  const deAlta = /^alta-[a-f0-9]{16}$/.test(o.aparato), f = path.join(deAlta ? CODIGOS : APARATOS, o.aparato + '.json');
-  if (!deAlta && !/^ap-[a-f0-9]{16}$/.test(o.aparato) || !/^[0-9a-f-]{36}$/.test(o.id || '')) return null;
-  const a = lee(f); if (!a) return null;                                               // dispositivo quitado: no se contesta
-  let x, llave; try { llave = await llaveDe(deUrl(deAlta ? a.secreto : a.llave)); x = await abreOrden(llave, o.aparato, o.id, o.x); } catch { return null; }   // no abre: no es suya
+  if (!/^ap-[a-f0-9]{16}$/.test(o.aparato) || !/^[0-9a-f-]{36}$/.test(o.id || '')) return null;
+  const f = path.join(APARATOS, o.aparato + '.json'), a = lee(f); if (!a) return null;     // una llave que ya no vale: no se contesta
+  let x, llave; try { llave = await llaveDe(deUrl(a.llave)); x = await abreOrden(llave, o.aparato, o.id, o.x); } catch { return null; }   // no abre: no es suya
   const F = op.F || filtro((ajustesWeb() || {}).privado);
-  if (deAlta) {
-    if (a.hasta < Date.now() || x.m !== 'ALTA' || !/^[A-Za-z0-9_-]{43}$/.test(x.c && x.c.llave || '')) return null;
-    fs.rmSync(f, { force: true });
-    const ap = { id: idNuevo('ap-'), nombre: String(x.c.nombre || 'Dispositivo').replace(/[^\p{L}\p{N} .,()·-]/gu, '').slice(0, 60), llave: x.c.llave, creado: new Date().toISOString(), visto: new Date().toISOString() };
-    pon(path.join(APARATOS, ap.id + '.json'), ap);
-    return cierraRespuesta(await llaveDe(deUrl(ap.llave)), o.id, { s: 200, t: 'application/json' }, JSON.stringify({ id: ap.id, cola: COLA }));
-  }
   if (!(Date.parse(a.visto) > Date.now() - 3600000)) pon(f, { ...a, visto: new Date().toISOString() });
   let r;
   try {
@@ -230,10 +226,36 @@ export async function atender(o, op = {}) {
       v[o.id] = { t: Date.now() }; pon(VISTAS, v);
     }
     r = await tratar(x, { edad, F });
+    if (x.m === 'GET') calendariosDe(x.r); else if (op.cambio) op.cambio();
     if (x.m !== 'GET') { const v = lee(VISTAS, {}) || {}; v[o.id] = { t: Date.now(), s: r.cab.s }; pon(VISTAS, v); }
   } catch (e) { r = enJson(e.status || 500, { error: e.status ? e.message : 'No se ha podido hacer.' }); if (!e.status) console.error(new Date().toISOString(), 'error', e.message); }
   if (op.dice) op.dice(new Date().toISOString().slice(0, 19), x.m, String(x.r).split('?')[0].slice(0, 60), r.cab.s);   // ni parámetros ni contenido
   return cierraRespuesta(llave, o.id, r.cab, r.cuerpo);
+}
+
+// ---------- la copia, para verla con el ordenador apagado ----------
+// Las mismas lecturas de LEE, con lo privado ya quitado (aquí también del Buzón, porque esto se queda guardado). Ni el Cerebro, ni fotos,
+// ni audios, ni documentos. Solo se escribe lo que ha cambiado. Lo de este ordenador se mira cada 2 minutos; lo que pide a Notion o a
+// Google, cada 5; y todo, poco después de cambiar algo desde la web.
+let cals = '';   // los calendarios que marcaste en la página: la copia trae los mismos
+function calendariosDe(r) { const u = new URL(String(r), 'http://x'); if (u.pathname === '/api/calendario') cals = u.searchParams.get('cals') || ''; }
+const DE_FUERA = /^\/api\/(dia|tareas|calendario)/;
+export function copiador(rpc, op = {}) {
+  const hechas = new Map(), toca = new Map(); let vez = Promise.resolve(), antes = null;
+  async function una(ruta, a, F) {
+    const nombre = nombreCopia(ruta), r = await tratar({ m: 'GET', r: ruta }, { F }); if (!nombre || r.cab.s !== 200 || !/json/.test(r.cab.t)) return;
+    let j = JSON.parse(r.cuerpo); if (ruta === '/api/buzon') j = F.limpia(j);
+    const { ahora, ...igual } = j, h = await huella(a.id + JSON.stringify(igual)), v = hechas.get(nombre); if (v && v.h === h && v.t > Date.now() - 12 * 3600000) return;
+    const partes = await cierraRespuesta(await llaveDe(deUrl(a.llave)), 'copia|' + nombre, { ...r.cab, de: Date.now() }, JSON.stringify(j)); if (partes.length !== 1) return;
+    await rpc('copiar', { clave: await huella(nombre), x: partes[0] }); hechas.set(nombre, { h, t: Date.now() });
+  }
+  const pasada = async () => {
+    const a = llaveComun(); if (!a) return; if (antes !== a.id) { antes = a.id; hechas.clear(); toca.clear(); }
+    const hoy = hoyLocal(), q = cals ? '&cals=' + encodeURIComponent(cals) : '', F = op.F || filtro((ajustesWeb() || {}).privado);
+    const rutas = [...rutasCopia(), ...[hoy, masDias(hoy, 1)].map(d => '/api/calendario?vista=dia&dia=' + d + q), ...[hoy, masDias(hoy, 7)].map(d => '/api/calendario?vista=semana&dia=' + d + q)];
+    for (const r of rutas) { if ((toca.get(r) || 0) > Date.now()) continue; toca.set(r, Date.now() + (DE_FUERA.test(r) ? 300000 : 120000)); try { await una(r, a, F); } catch (e) { if (!e.status) console.error(new Date().toISOString().slice(0, 19), 'sin copiar:', e.message); } }
+  };
+  return { pasada: () => (vez = vez.then(pasada, pasada)), pronto: () => toca.clear() };
 }
 
 // ---------- el puente: pregunta hacia fuera ----------
@@ -241,7 +263,8 @@ async function puente() {
   const b = lee(path.join(CASA, 'llave.json')); if (!ajustesWeb() || !b || !b.url || !b.anon || !b.llave) { console.error('La web no está configurada en este ordenador (README, «También en la web»).'); process.exit(1); }
   const rpc = async (accion, p) => { const r = await fetch(b.url.replace(/\/$/, '') + '/rest/v1/rpc/mi_web_mac', { method: 'POST', headers: { apikey: b.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_llave: b.llave, p_accion: accion, p: p || {} }), signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('base ' + r.status); return r.json(); };
   const yo = [fileURLToPath(import.meta.url), fileURLToPath(new URL('./web-cifra.mjs', import.meta.url))], marca = () => yo.map(f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } }).join(), era = marca();
-  let ultima = 0, mal = 0, seguir = true, latido = 0;
+  let ultima = 0, mal = 0, seguir = true, latido = 0, copia = Date.now() + 5000, copiando = false; const cop = copiador(rpc);
+  const cambio = () => { cop.pronto(); copia = Date.now() + 4000; };   // lo que cambias se ve enseguida en la copia
   const fin = () => { seguir = false; Promise.race([rpc('apagar').catch(() => {}), new Promise(k => setTimeout(k, 2500))]).then(() => process.exit(0)); };
   process.on('SIGTERM', fin); process.on('SIGINT', fin);
   fs.mkdirSync(CASA, { recursive: true, mode: 0o700 });
@@ -251,7 +274,8 @@ async function puente() {
       if (Date.now() - latido > 15000) { fs.writeFileSync(VIVO, ''); latido = Date.now(); if (marca() !== era) return fin(); }   // código nuevo: sale y vuelve a entrar con él
       const { ordenes } = await rpc('tomar'); mal = 0;
       if (ordenes.length) ultima = Date.now();
-      for (const o of ordenes) atender(o, { dice: console.log.bind(console) }).then(async partes => { partes ||= ['no']; for (let i = 0; i < partes.length; i++) await rpc('responder', { id: o.id, parte: i, de: partes.length, x: partes[i] }); }).catch(e => console.error(new Date().toISOString().slice(0, 19), 'sin responder:', e.message));
+      for (const o of ordenes) atender(o, { dice: console.log.bind(console), cambio }).then(async partes => { partes ||= ['no']; for (let i = 0; i < partes.length; i++) await rpc('responder', { id: o.id, parte: i, de: partes.length, x: partes[i] }); }).catch(e => console.error(new Date().toISOString().slice(0, 19), 'sin responder:', e.message));
+      if (!copiando && Date.now() > copia) { copiando = true; copia = Date.now() + 30000; cop.pasada().finally(() => { copiando = false; }); }
     } catch (e) { if (!mal++ || mal % 60 === 0) console.error(new Date().toISOString().slice(0, 19), 'sin conexión con la base:', e.message); }
     await new Promise(k => setTimeout(k, mal ? Math.min(30000, 2000 * mal) : Date.now() - ultima < 120000 ? 350 : 3000));
   }
@@ -278,6 +302,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
   const que = process.argv[2];
   if (que === 'puente') await puente();
   else if (que === 'arranque' || que === 'quitar-arranque') arranque(que === 'arranque');
-  else if (que === 'estado') { const l = aparatos(); console.log((enMarcha() ? 'En marcha' : 'Parada') + ' · ' + l.length + ' dispositivos'); l.forEach(a => console.log('  ' + a.id + ' · ' + a.nombre + ' · visto ' + a.visto.slice(0, 16))); }
-  else console.log('Órdenes: puente · arranque · quitar-arranque · estado');
+  else if (que === 'llave') { llaveNueva(); console.log('  ✔ Hecha. Está en ' + APARATOS + ': pon WEB_LLAVE en la web con «id.llave» y vuelve a publicarla.'); }   // no se enseña
+  else if (que === 'estado') { const l = aparatos(); console.log((enMarcha() ? 'En marcha' : 'Parada') + ' · ' + l.length + ' llaves'); l.forEach(a => console.log('  ' + a.id + ' · ' + a.nombre + ' · usada ' + String(a.visto || 'nunca').slice(0, 16))); }
+  else console.log('Órdenes: puente · arranque · quitar-arranque · llave · estado');
 }

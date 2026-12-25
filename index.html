@@ -2097,21 +2097,16 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function webBanda() {
     if (!WEB || (!webMac.apagado && webMac.sesion && !webMac.quitado)) return null;
     var de = webMac.de || WEB.de, n = webMac.apuntadas, hora = function (t) { var d = new Date(t); return (diaDe(t) === diaDe(Date.now()) ? '' : 'el ' + diaCorto(diaDe(t)) + ' ') + 'a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    var t = !webMac.sesion ? ['Tienes que volver a entrar.', ' Tu sesión ha caducado.'] : webMac.quitado ? ['Este dispositivo ya no está emparejado.', ' En tu Mac, abre Configuración y vuelve a leer el código.']
-      : ['Tu Mac está apagado.', ' Ves lo último que se vio aquí, ' + hora(de) + '.' + (n ? ' ' + (n === 1 ? 'Hay 1 encargo apuntado: se hará' : 'Hay ' + n + ' encargos apuntados: se harán') + ' en cuanto lo enciendas.' : '')];
+    var t = !webMac.sesion ? ['Tienes que volver a entrar.', ' Tu sesión ha caducado.'] : webMac.quitado ? ['Tu Mac no reconoce esta sesión.', ' Pulsa Salir en Configuración y vuelve a entrar.']
+      : ['Tu Mac está apagado.', ' Ves tus cosas como estaban ' + hora(de) + '.' + (n ? ' ' + (n === 1 ? 'Hay 1 encargo apuntado: se hará' : 'Hay ' + n + ' encargos apuntados: se harán') + ' en cuanto lo enciendas.' : '')];
     return h('div', { class: 'banda apagado', role: 'status' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, t[0]), t[1]]), webMac.sesion ? null : h('button', { class: 'btn principal', onclick: function () { location.href = '/'; } }, 'Entrar')]);
   }
-  // En tu ordenador, «Configuración»: abrirla en otro dispositivo con un código de un solo uso, y quitar los que ya no uses.
+  // En tu ordenador, «Configuración»: la dirección de la web, para abrirla en el móvil o en otro ordenador.
   function abrirEnOtro() {
     dialogo(function (cerrar) {
-      var caja = h('div', { class: 'qr' }, h('span', {}, 'Preparando el código…')), pie = h('p', {}, ''), lista = h('div', { class: 'conf-lista' }), enlace = '';
-      function dibujar(l) {
-        lista.textContent = ''; l.forEach(function (a) { lista.appendChild(h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, a.nombre), h('small', {}, 'Visto ' + hace(a.visto)),
-          h('button', { class: 'mas', 'aria-label': 'Quitar ' + a.nombre, title: 'Quitar: ya no podrá abrirla', onclick: function () { api('/api/web/quitar', { id: a.id }).then(function (j) { infoWeb.aparatos = j.aparatos; dibujar(j.aparatos); }, function (e) { avisar('No se ha podido: ' + e.message); }); } }, svg('papelera'))])); });
-      }
-      api('/api/web/codigo', {}).then(function (j) { enlace = j.enlace; caja.innerHTML = j.qr; pie.textContent = 'Vale una vez y ' + j.minutos + ' minutos. Después te pedirá entrar con Google.'; }, function (e) { caja.textContent = 'No se ha podido: ' + e.message; });
-      dibujar(infoWeb.aparatos || []);
-      return [h('h3', {}, 'Abrir en otro dispositivo'), h('p', {}, 'Apunta la cámara del móvil a este código. En otro ordenador, copia el enlace y ábrelo allí.'), caja, pie, lista,
+      var caja = h('div', { class: 'qr' }, h('span', {}, 'Un momento…')), enlace = '', dir = h('p', {}, '');
+      api('/api/web/enlace').then(function (j) { enlace = j.enlace; caja.innerHTML = j.qr; dir.textContent = enlace.replace('https://', ''); }, function (e) { caja.textContent = 'No se ha podido: ' + e.message; });
+      return [h('h3', {}, 'Abrir en otro dispositivo'), h('p', {}, 'Apunta la cámara del móvil o abre esta dirección, y entra con tu cuenta de Google.'), caja, dir,
         h('div', { class: 'acciones' }, [h('button', { class: 'btn suave', onclick: function () { if (enlace) copiarAClaude(enlace, 'Enlace copiado'); } }, [svg('copiar'), 'Copiar el enlace']), h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])];
     });
   }
@@ -4500,7 +4495,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     p.then(function () { if (location.hash === donde && actual === 'cerebro') pintar(); }, function () { if (location.hash === donde && actual === 'cerebro') pintar(); });
     return p;
   }
-  function cerEspera(p) { return p.error ? h('p', { class: 'cb-error' }, 'No se ha podido leer: ' + p.error) : h('p', { class: 'cb-cargando' }, 'Leyendo tu cerebro…'); }
+  function cerEspera(p) { return p.error && WEB && webMac.apagado ? h('p', { class: 'cb-cargando' }, 'Tus fichas solo se ven con tu Mac encendido.') : p.error ? h('p', { class: 'cb-error' }, 'No se ha podido leer: ' + p.error) : h('p', { class: 'cb-cargando' }, 'Leyendo tu cerebro…'); }
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
   function cuando(iso) {
     var d = new Date(iso); if (isNaN(d)) return '';
@@ -4963,7 +4958,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); guardar(this, true); } else if (e.key === 'Escape') guardar(this, false); },
           onblur: function () { guardar(this, true); } })
       : h('button', { type: 'button', class: 'tr-nombre', title: 'Cambiar el nombre', onclick: function () {
-          if (WEB) return trVerPagina(t); tr.editando = t.id; pintar();
+          tr.editando = t.id; pintar();
           var i = document.querySelector('.tr-fila input.renombrar'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
         } }, trDuracion(t.titulo).nombre);
     var dur = tr.editando === t.id ? null : trDuracion(t.titulo).dur;
@@ -5005,13 +5000,13 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (!l || (fecha > trHoy()) !== (tr.vista === 'prox')) avisar('Apuntada para ' + trFechaCorta(fecha).toLowerCase());
     tr.escribiendo++; tr.gen++;
     tr.cola = tr.cola.then(function () { return api('/api/tareas/nueva', { titulo: titulo, fecha: fecha }); }).then(function (j) {
-      t.id = j.tarea.id; tr.escribiendo--; if (!tr.escribiendo) trAlDia();
+      if (j.tarea) t.id = j.tarea.id; tr.escribiendo--; if (!tr.escribiendo) trAlDia();
     }, function (e) { tr.escribiendo--; trQuitar(t); n.titulo = n.titulo || titulo; pintar(); trPonerGlobo(); avisar('No se pudo guardar: ' + e.message); });
   }
   function trFocoNueva() { var i = document.querySelector('.tr-nueva input[type=text]'); if (i) i.focus(); }
   function trCajaNueva() {
     var n = tr.nueva; if (!n) return null;
-    return h('div', { class: 'tarjeta tr-nueva solo-aqui' }, [
+    return h('div', { class: 'tarjeta tr-nueva' }, [
       h('input', { type: 'text', class: 'tr-nueva-in', value: n.titulo, placeholder: 'Qué hay que hacer', 'aria-label': 'Nombre de la tarea nueva', maxlength: 300, oninput: function () { n.titulo = this.value; },
         onkeydown: function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); trGuardarNueva(); } else if (e.key === 'Escape') { tr.nueva = null; pintar(); } } }),
       h('input', { type: 'date', class: 'tr-nueva-in', value: n.fecha || trHoy(), 'aria-label': 'Para qué día', onchange: function () { n.fecha = this.value; } }),
@@ -5059,7 +5054,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       api('/api/tareas/bloque', { pagina: t.id, id: b.id, accion: 'texto', valor: n }).catch(function (e) { avisar('No se pudo guardar en Notion: ' + e.message); leer(); });
     }
     function texto(b) {
-      if (b.editable && !solo && !WEB && !/^nuevo-/.test(b.id)) {
+      if (b.editable && !solo && !/^nuevo-/.test(b.id)) {
         return h('span', { class: 'tr-b-txt', contenteditable: 'plaintext-only', spellcheck: 'true',
           onkeydown: function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.blur(); } },
           onblur: function () { guardarTexto(b, this); } }, b.texto.map(function (x) { return x.t; }).join(''));
@@ -5109,7 +5104,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         dibujar(); cuerpo.scrollTop = y;
       }, function (e) { if (!vivo) return; error = e.message; if (!datos) dibujar(); });
     }
-    function ponerSolo() { tit.readOnly = solo || !!WEB; if (nueva.parentNode) nueva.parentNode.style.display = solo || WEB ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
+    function ponerSolo() { tit.readOnly = solo; if (nueva.parentNode) nueva.parentNode.style.display = solo ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
     var reloj = setInterval(function () { if (!document.hidden) leer(); }, 5000);
     velo.appendChild(h('div', { class: 'tr-pag', role: 'dialog', 'aria-modal': 'true', 'aria-label': t.titulo }, [
       h('div', { class: 'tr-pag-cab' }, [tit, h('button', { type: 'button', class: 'tr-icono', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrar }, svg('cerrar'))]),
@@ -5166,7 +5161,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }
     var seg = trVista() === 'seg', selector = h('div', {}, [h('div', { class: 'dc-vistas tr-cab' }, [
       h('div', { class: 'segmento' }, [boton('hoy', 'Hoy', nHoy), boton('prox', 'Próximos 7 días', nProx), trNotion ? boton('seg', 'Seguimiento', tr.seg ? tr.seg.propias.length + tr.seg.delegadas.length : 0) : null]),
-      seg || WEB ? null : h('button', { type: 'button', class: 'btn principal', 'aria-expanded': tr.nueva ? 'true' : 'false', onclick: function () { if (!tr.nueva) { tr.nueva = { titulo: '', fecha: prox && trHoy() ? trMasDias(trHoy(), 1) : '' }; pintar(); } trFocoNueva(); } }, [svg('mas'), 'Nueva tarea'])
+      seg ? null : h('button', { type: 'button', class: 'btn principal', 'aria-expanded': tr.nueva ? 'true' : 'false', onclick: function () { if (!tr.nueva) { tr.nueva = { titulo: '', fecha: prox && trHoy() ? trMasDias(trHoy(), 1) : '' }; pintar(); } trFocoNueva(); } }, [svg('mas'), 'Nueva tarea'])
     ]), seg ? null : trCajaNueva()]);
     if (seg) return h('div', {}, [selector, vistaSeguimiento()]);
     var j = prox ? tr.prox : tr.datos;

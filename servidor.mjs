@@ -413,11 +413,10 @@ const servidor = http.createServer(async (req, res) => {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
       return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla(),
-        ...(web.ajustesWeb() ? { web: { marcha: web.enMarcha(), aparatos: web.aparatos() } } : {}) });
+        ...(web.ajustesWeb() ? { web: { marcha: web.enMarcha() } } : {}) });
     }
-    // La web (web.mjs): el código para emparejar un dispositivo y quitarlo. Solo desde este ordenador: el puente no deja pasar estas rutas.
-    if (req.method === 'POST' && url.pathname === '/api/web/codigo') return json(res, 200, web.codigoNuevo());
-    if (req.method === 'POST' && url.pathname === '/api/web/quitar') return json(res, 200, { aparatos: web.quitarAparato((await cuerpo(req)).id) });
+    // La web (web.mjs): su dirección, para abrirla en el móvil o en otro ordenador.
+    if (req.method === 'GET' && url.pathname === '/api/web/enlace') return json(res, 200, web.enlaceWeb());
     if (req.method === 'GET' && url.pathname === '/api/dia') {
       const dia = await elDia();
       if (!dia) return json(res, 404, { error: 'la vista «Hoy» de Rutinas está apagada en este ordenador' });

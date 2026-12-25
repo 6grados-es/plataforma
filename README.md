@@ -27,13 +27,14 @@ Servía para dar órdenes al ordenador desde el móvil, a través de un servidor
 
 ## También en la web (`web.mjs`, apagado de serie)
 
-La misma página, publicada en una dirección propia, que pide los datos a este ordenador en el momento. Se enciende con `web` en `ajustes.json` (`{ "direccion": "https://…", "privado": ["…"] }`) y con la llave de la base en `web/llave.json`, en la misma carpeta de ajustes.
+La misma página, publicada en una dirección propia. Con este ordenador encendido, le pide los datos en el momento; apagado, enseña la última copia que dejó. Se enciende con `web` en `ajustes.json` (`{ "direccion": "https://…", "privado": ["…"] }`) y con la llave de la base en `web/llave.json`, en la misma carpeta de ajustes.
 
-- Entra una sola persona (`WEB_PERSONA`), con la puerta única de 6 Grados, y se comprueba en cada petición. Además, cada dispositivo se empareja con un código de un solo uso: Configuración › «Abrir en otro dispositivo».
-- Todo viaja cifrado entre el dispositivo y el ordenador (`web-cifra.mjs`). La web y la base no tienen la llave y no guardan nada en claro.
-- Desde la web solo se puede pedir lo que está en `LEE` y `HACE`, en `web.mjs`. Ningún texto libre acaba en un encargo a la IA. Del cerebro salen las fichas, no las fuentes ni los resultados. Lo que casa con `privado` no sale.
-- Con el ordenador apagado se ve lo último visto en ese dispositivo, y lo que se puede apuntar espera 24 horas. Un mensaje no espera nunca.
-- Publicarla: `web/base.sql` en la base, `node web/montar.mjs <carpeta>` y subir esa carpeta con las variables `WEB_DIRECCION`, `WEB_PERSONA`, `WEB_SESION`, `WEB_DB_URL`, `WEB_DB_ANON` y `WEB_DB_CLAVE`. Prueba: `node --test .github/pruebas/web.test.mjs`.
+- Entra una sola persona (`WEB_PERSONA`), con la puerta única de 6 Grados, y se comprueba en cada petición. No hay que emparejar nada.
+- Todo va cifrado (`web-cifra.mjs`) con una llave que tienen este ordenador y la web publicada (`WEB_LLAVE`), que se la da al navegador de quien ha entrado. La base solo ve y guarda texto cifrado. Quien pueda publicar en ese proyecto de Vercel podría hacerse con ella: es la misma confianza que la puerta.
+- La copia lleva lo que se puede ver (`COPIADAS`, en `web-cifra.mjs`), se escribe solo cuando cambia y se borra a los tres días si deja de copiarse. No lleva el Cerebro, ni fotos, audios o documentos, ni nada que case con `privado`.
+- Desde la web solo se puede pedir lo que está en `LEE` y `HACE`, en `web.mjs`. Lo que escribes en una tarea se queda en la tarea; ningún texto libre va como encargo a la IA. Del Cerebro salen las fichas, y solo con el ordenador encendido.
+- Con el ordenador apagado, lo que se puede apuntar espera 24 horas. Un mensaje no espera nunca.
+- Publicarla: `web/base.sql` en la base, `node web.mjs llave`, `node web/montar.mjs <carpeta>` y subir esa carpeta con las variables `WEB_DIRECCION`, `WEB_PERSONA`, `WEB_SESION`, `WEB_LLAVE`, `WEB_DB_URL`, `WEB_DB_ANON` y `WEB_DB_CLAVE`. Prueba: `node --test .github/pruebas/web.test.mjs`.
 
 ## Dos ramas (equipo de 6 Grados)
 

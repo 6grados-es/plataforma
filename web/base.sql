@@ -1,6 +1,6 @@
 -- Tu plataforma, también en la web: el buzón cifrado entre el navegador y el ordenador de una persona.
--- Aquí solo hay texto cifrado: la llave la tienen el ordenador y los aparatos que su dueño ha emparejado, nunca la web ni la base.
--- Solo añade: tres tablas (mi_web_*) y dos funciones. RLS sin políticas; se entra únicamente por las funciones, cada una con su clave
+-- Aquí solo hay texto cifrado: la llave la tienen el ordenador y la web publicada (que se la da a quien ha entrado), nunca la base.
+-- Solo añade: cuatro tablas (mi_web_*) y dos funciones. RLS sin políticas; se entra únicamente por las funciones, cada una con su clave
 -- (en la base queda su hash). __CLAVE_WEB_SHA__ y __LLAVE_MAC_SHA__ se rellenan al hacer la migración.
 create table public.mi_web_puentes (
   persona text primary key check (persona ~ '^[a-z]{2,20}$'),
@@ -25,6 +25,15 @@ create table public.mi_web_respuestas (
   creada timestamptz not null default now(),
   primary key (orden, parte));
 
+-- La última copia de cada lectura, para verla con el ordenador apagado. `clave` es la huella de su nombre; `x`, texto cifrado.
+create table public.mi_web_copias (
+  persona text not null references public.mi_web_puentes (persona) on delete cascade,
+  clave text not null check (clave ~ '^[0-9a-f]{64}$'),
+  x text not null check (char_length(x) between 20 and 2800000),
+  puesta timestamptz not null default now(),
+  primary key (persona, clave));
+
+alter table public.mi_web_copias enable row level security;
 alter table public.mi_web_puentes enable row level security;
 alter table public.mi_web_ordenes enable row level security;
 alter table public.mi_web_respuestas enable row level security;
@@ -60,6 +69,10 @@ begin
     select x, de into v_x, v_de from mi_web_respuestas where orden = v_id and parte = v_parte;
     if v_parte = v_de - 1 then delete from mi_web_ordenes where id = v_id; end if;
     return jsonb_build_object('vivo', v_vivo, 'visto', v_visto, 'estado', 'hecha', 'x', v_x, 'de', v_de);
+
+  elsif p_accion = 'copia' then
+    select x into v_x from mi_web_copias where persona = v_persona and clave = p->>'clave';
+    return jsonb_build_object('vivo', v_vivo, 'visto', v_visto, 'x', v_x);
   end if;
   raise exception 'accion';
 end $$;
@@ -95,8 +108,13 @@ begin
     end if;
     return jsonb_build_object('ok', true);
 
-  elsif p_accion = 'apagar' then   -- se para el puente: la web lo sabe al momento
-    update mi_web_puentes set visto = null where persona = v_persona;
+  elsif p_accion = 'copiar' then   -- lo que lleva tres días sin tocarse ya no se copia (un día del calendario que pasó)
+    insert into mi_web_copias (persona, clave, x) values (v_persona, p->>'clave', p->>'x') on conflict (persona, clave) do update set x = excluded.x, puesta = now();
+    delete from mi_web_copias where persona = v_persona and puesta < now() - interval '3 days';
+    return jsonb_build_object('ok', true);
+
+  elsif p_accion = 'apagar' then   -- se para el puente: la web lo sabe al momento, y a qué hora fue
+    update mi_web_puentes set visto = now() - interval '26 seconds' where persona = v_persona;
     return jsonb_build_object('ok', true);
   end if;
   raise exception 'accion';

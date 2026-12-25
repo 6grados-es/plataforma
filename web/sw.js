@@ -1,8 +1,8 @@
 // Vive en tu navegador. La página pide sus datos como en tu ordenador; esto los cifra, los pide al ordenador y abre lo que vuelve.
-// La llave de este dispositivo no se puede sacar del navegador y nunca viaja.
+// Si el ordenador está apagado, enseña la copia que dejó. La llave llega al entrar con tu cuenta y no se puede sacar del navegador.
 /*CIFRA*/
 const COLA = new Set(/*COLA*/[]);
-// Con el ordenador apagado se enseña lo último visto de esto (cifrado en el dispositivo). El Buzón y el Cerebro no se quedan guardados.
+// Lo último visto de esto se queda en el dispositivo, cifrado, para abrir al momento. El Buzón y el Cerebro, no.
 const GUARDA = /^\/api\/(datos|estado|dia|tareas|tareas\/proximos|tareas\/seguimiento|calendario|calendario\/lista|decisiones|propuestas|rutinas-reales|rutinas-fallos)$/;
 const APAGADO = 'Tu Mac está apagado o sin conexión.';
 
@@ -12,6 +12,26 @@ const cosa = async (modo, f) => { const t = (await abreBd()).transaction('c', mo
 const lee = k => cosa('readonly', s => s.get(k)), pon = (k, v) => cosa('readwrite', s => s.put(v, k));
 const guarda = async (ap, ruta, j) => pon('visto:' + ruta, { t: Date.now(), x: await cierra(ap.llave, new TextEncoder().encode(JSON.stringify(j)), 'visto|' + ruta) });
 async function visto(ap, ruta) { try { const v = await lee('visto:' + ruta); return v ? { t: v.t, j: JSON.parse(new TextDecoder().decode(await abre(ap.llave, v.x, 'visto|' + ruta))) } : null; } catch { return null; } }
+
+// La llave de la web: se pide una vez, con la sesión, y se queda. Si el ordenador la ha cambiado, se vuelve a pedir.
+let pidiendo = null;
+async function miLlave(otra) {
+  const ap = await lee('aparato'); if (ap && ap.comun && !otra) return ap;
+  pidiendo = pidiendo || motor('llave', {}).then(async j => {
+    const n = { id: j.id, llave: await llaveDe(deUrl(j.llave)), comun: true };
+    if (!ap || ap.id !== n.id) await cosa('readwrite', s => { s.clear(); return s.put(n, 'aparato'); });
+    return n;
+  }).finally(() => { pidiendo = null; });
+  return pidiendo.catch(e => { if (ap) return ap; throw e; });
+}
+async function copia(ap, ruta) {
+  const nombre = nombreCopia(ruta); if (!nombre) return null;
+  try {
+    const v = await motor('copia', { clave: await huella(nombre) }); if (!v.x) return null;
+    const { cab, cuerpo } = await abreRespuesta(ap.llave, 'copia|' + nombre, [v.x]);
+    return { t: Math.max(cab.de, Date.parse(v.visto) || 0), j: JSON.parse(new TextDecoder().decode(cuerpo)) };   // hasta que se apagó, seguía igual
+  } catch { return null; }
+}
 
 const falla = (tipo, m, s) => Object.assign(new Error(m), { tipo, status: s || 503 });
 async function dice(m) { for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage(m); }
@@ -25,12 +45,12 @@ async function motor(que, b) {
     return r.json();
   }
 }
-async function alMac(ap, m, r, c) {
+async function alMac(ap, m, r, c, seg) {
   const id = crypto.randomUUID(), cola = m === 'POST' && COLA.has(r) && !(r === '/api/rayo' && c && c.proceso !== undefined), hasta = Date.now() + (m === 'GET' ? 45000 : 60000);
   let v = await motor('pedir', { id, aparato: ap.id, cola, x: await cierraOrden(ap.llave, ap.id, id, { m, r, c, t: Date.now() }) });
   while (v.vivo && v.estado !== 'hecha' && v.estado !== 'no' && Date.now() < hasta) v = await motor('recoger', { id, parte: 0 });
   if (v.estado === 'hecha') {
-    if (v.x === 'no') { dice({ que: 'quitado' }); throw falla('quitado', 'Este dispositivo ya no está emparejado con tu Mac.', 403); }
+    if (v.x === 'no') { const n = seg ? null : await miLlave(true).catch(() => null); if (n && n.id !== ap.id) return alMac(n, m, r, c, true); dice({ que: 'quitado' }); throw falla('quitado', 'Tu Mac no reconoce esta sesión: vuelve a entrar.', 403); }
     const partes = [v.x]; for (let i = 1; i < v.de; i++) partes.push((await motor('recoger', { id, parte: i })).x);
     dice({ que: 'mac', encendido: true }); return abreRespuesta(ap.llave, id, partes);
   }
@@ -41,7 +61,7 @@ async function alMac(ap, m, r, c) {
 const json = (j, s = 200) => new Response(JSON.stringify(j), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const enCurso = new Map();
 async function api(req, u) {
-  const ap = await lee('aparato'); if (!ap) return json({ error: 'Este dispositivo no está emparejado.' }, 403);
+  let ap; try { ap = await miLlave(); } catch (e) { return json({ error: e.message, web: e.tipo }, e.status || 500); }
   const ruta = u.pathname + u.search;
   if (req.method === 'GET') {
     let p = enCurso.get(ruta); if (!p) { p = alMac(ap, 'GET', ruta).finally(() => enCurso.delete(ruta)); enCurso.set(ruta, p); }
@@ -52,7 +72,7 @@ async function api(req, u) {
       if (cab.s === 200 && GUARDA.test(u.pathname)) await guarda(ap, ruta, JSON.parse(txt)).catch(() => {});
       return new Response(txt, { status: cab.s, headers: { 'Content-Type': cab.t, 'Cache-Control': 'no-store' } });
     } catch (e) {
-      const v = e.tipo !== 'sesion' && e.tipo !== 'quitado' && GUARDA.test(u.pathname) ? await visto(ap, ruta) : null;
+      const v = e.tipo === 'sesion' || e.tipo === 'quitado' ? null : (e.tipo !== 'red' && await copia(ap, ruta)) || (GUARDA.test(u.pathname) ? await visto(ap, ruta) : null);
       if (v) { dice({ que: 'guardado', de: v.t }); return json(v.j); }
       return json({ error: e.message, web: e.tipo }, e.status || 500);
     }
@@ -77,9 +97,9 @@ function archivo(req, cab, b) {
 // datos.js: al momento con lo último visto; la página pregunta después y, si ha cambiado, se pone al día sola.
 async function datos() {
   const js = (j, de) => new Response('window.PLATAFORMA=' + JSON.stringify(j.datos) + ';window.PLATAFORMA_WEB=' + JSON.stringify({ version: j.version, de }) + ';', { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
-  const ap = await lee('aparato'); let porque = 'aparato';
+  let ap = null, porque = 'llave'; try { ap = await miLlave(); } catch (e) { porque = e.tipo || 'llave'; }
   if (ap) {
-    const v = await visto(ap, '/api/datos'); if (v) return js(v.j, v.t);
+    const v = await visto(ap, '/api/datos') || await copia(ap, '/api/datos'); if (v) return js(v.j, v.t);
     try { const { cab, cuerpo } = await alMac(ap, 'GET', '/api/datos'); if (cab.s === 200) { const j = JSON.parse(new TextDecoder().decode(cuerpo)); await guarda(ap, '/api/datos', j); return js(j, Date.now()); } porque = 'error'; }
     catch (e) { porque = e.tipo || 'error'; }
   }
@@ -87,13 +107,13 @@ async function datos() {
 }
 async function portada(req) {
   if (await lee('aparato')) { const r = await fetch('/app.html', { cache: 'no-store' }).catch(() => null); if (r && r.ok) return new Response(r.body, { status: 200, headers: r.headers }); }
-  return fetch(req);   // sin sesión contesta la puerta; sin emparejar, la página de emparejar
+  return fetch(req);   // sin sesión contesta la puerta; la primera vez, la página que lo prepara
 }
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', e => {
   if (e.data === 'recogidas') e.waitUntil(pon('apuntadas', 0));
-  if (e.data === 'salir') e.waitUntil(cosa('readwrite', s => { const r = s.getAllKeys(); r.onsuccess = () => r.result.filter(k => String(k).startsWith('visto:')).forEach(k => s.delete(k)); return r; }));   // lo visto no se queda al salir
+  if (e.data === 'salir') e.waitUntil(cosa('readwrite', s => s.clear()));   // al salir no se queda nada: ni lo visto ni la llave
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (u.origin !== self.location.origin || u.pathname.startsWith('/api/w/')) return;

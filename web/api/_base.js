@@ -1,4 +1,4 @@
-// El único camino a la base: la función mi_web (base.sql). Solo lleva y trae texto cifrado; aquí no hay con qué abrirlo.
+// El único camino a la base: la función mi_web (base.sql). Solo lleva y trae texto cifrado.
 export async function base(accion, p) {
   const url = process.env.WEB_DB_URL, anon = process.env.WEB_DB_ANON, clave = process.env.WEB_DB_CLAVE;
   if (!url || !anon || !clave) throw new Error('config');
