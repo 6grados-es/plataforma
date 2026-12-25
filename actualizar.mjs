@@ -39,6 +39,11 @@ function retocados(origen, archivos) {
     return !publicadas.has(huella(mio)) && !publicadas.has(huella(sinCR));
   });
 }
+// A mano y no con fs.cpSync: en Windows, con Node 22 y tildes en la ruta, cpSync cierra el programa de golpe.
+function copiar(de, a) {
+  fs.mkdirSync(a, { recursive: true });
+  for (const e of fs.readdirSync(de, { withFileTypes: true })) { const x = path.join(de, e.name), y = path.join(a, e.name); if (e.isDirectory()) copiar(x, y); else if (e.isFile()) fs.copyFileSync(x, y); }
+}
 async function bajar(destino) {
   fs.mkdirSync(destino);
   const r = await fetch(ZIP).catch(() => null);
@@ -84,7 +89,7 @@ async function principal() {
     if (propios.length) throw new Para(`Tu plataforma tiene cambios propios y no los piso: ${propios.join(', ')}. No he cambiado nada.`);
     const antes = SOLO_COPIAR ? null : await mirarPuerto();
 
-    fs.cpSync(DIR, copia, { recursive: true });
+    copiar(DIR, copia);
     di('Copia de cómo estaba: ' + copia);
     const datos = MIS_DATOS.map(d => lee(path.join(DIR, d))), nuevos = archivos.filter(a => !existe(path.join(DIR, a)));
     const volver = () => { for (const a of archivos) { const o = path.join(copia, a), d = path.join(DIR, a); if (nuevos.includes(a)) { if (a !== 'actualizar.mjs') fs.rmSync(d, { force: true }); } else fs.copyFileSync(o, d); } };

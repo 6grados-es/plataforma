@@ -45,6 +45,7 @@ const pid = () => ps(`(Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -
 const apagar = () => ps(`Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0`);
 const enciende = async d => { spawn(process.execPath, ['servidor.mjs'], { cwd: d, detached: true, stdio: 'ignore', env: { ...process.env, PLATAFORMA_PUERTO: String(PUERTO), PLATAFORMA_CONFIG: path.join(base, 'config') } }).unref(); for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${PUERTO}/api/estado`); return pid(); } catch {} await new Promise(s => setTimeout(s, 500)); } throw new Error('no arranca'); };
 test('en Windows, reinicia de verdad', { skip: !WIN || !process.env.CI }, async t => {
+  t.afterEach(() => apagar());
   await t.test('limpia, con la descarga de verdad y la vieja abierta', async () => {
     const d = vieja('c8f368c', 'limpia'), p = await enciende(d), [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: '', PLATAFORMA_RAMA: 'devel' });
     assert.equal(cod, 0, s); assert.match(s, /✔ Plataforma al día y en marcha/); misDatos(d); const q = pid(); assert.ok(q && q !== p, 'es otro proceso');
@@ -53,7 +54,7 @@ test('en Windows, reinicia de verdad', { skip: !WIN || !process.env.CI }, async 
     const [c2, s2] = await corre(d); assert.equal(c2, 0, 'se puede repetir: ' + s2); apagar();
   });
   await t.test('si la nueva no arranca, vuelve la de antes', async () => {
-    const roto = path.join(base, 'roto'); fs.cpSync(RAIZ, roto, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) }); fs.writeFileSync(path.join(roto, 'servidor.mjs'), 'throw new Error("rota")');
+    const roto = path.join(os.tmpdir(), 'plataforma-rota-' + process.pid); fs.cpSync(RAIZ, roto, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) }); fs.writeFileSync(path.join(roto, 'servidor.mjs'), 'throw new Error("rota")');
     const d = vieja('c8f368c', 'vuelve'), antes = foto(d); await enciende(d); const [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: roto });
     assert.equal(cod, 1); assert.match(s, /vuelto a poner.*vuelve a estar en marcha/); assert.deepEqual(foto(d), antes); assert.ok(pid()); apagar();
   });
