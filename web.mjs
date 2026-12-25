@@ -162,6 +162,8 @@ export function junta(real, antes, nuevo, F = filtro([])) {
     if (real.length && [real, a, nuevo].every(conClave)) {
       const de = (l, k) => l.find(x => claveFila(x) === k), ks = nuevo.map(claveFila), r = real.filter(x => !de(a, claveFila(x)) || ks.includes(claveFila(x))).map(x => { const k = claveFila(x), v = de(nuevo, k); return v ? junta(x, de(a, k) || x, v, F) : x; });
       for (const x of nuevo) if (!de(real, claveFila(x)) && !de(a, claveFila(x))) r.push(x);
+      const van = l => l.map(claveFila).filter(k => de(a, k) && de(nuevo, k) && de(r, k)), orden = van(nuevo);   // y si las has cambiado de orden, también
+      if (!igual(orden, van(a))) { let i = 0; return r.map(x => orden.includes(claveFila(x)) ? de(r, orden[i++]) : x); }
       return r;
     }
     return nuevo.concat(real.filter(x => !F.limpia([x]).length));

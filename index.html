@@ -1875,6 +1875,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
     tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null; propOn = !!j.propuestas; if (propOn) ppCargar();
   }
+  var esperaMac = 2500;
   function comprobarPuente(otra) {
     if (location.protocol === 'file:') return arrancarRemoto();
     api('/api/estado').then(function (j) {
@@ -1885,7 +1886,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       if (decidirOn) dcCargar();
       pintar();
       setInterval(refrescarLocal, 8000);
-    }).catch(WEB ? function () { setTimeout(comprobarPuente, 4000, true); } : arrancarRemoto);   // en la web se insiste: sin esto se quedaba a medias hasta recargar
+    }).catch(WEB ? function () { if (!webMac.sesion || webMac.quitado) return; esperaMac = Math.min(60000, esperaMac * 1.5); setTimeout(comprobarPuente, esperaMac, true); } : arrancarRemoto);   // en la web se insiste: sin esto se quedaba a medias hasta recargar
   }
   // En local, si datos.js cambia por debajo (Claude, o una orden que llegó desde el móvil), se recarga solo.
   function ocupado() { var a = document.activeElement; return document.querySelector('.velo, .menu-flot, input.renombrar') || document.hidden || (a && a.classList && (a.classList.contains('bz-texto') || a.classList.contains('pp-texto') || a.classList.contains('tr-fecha-in') || a.classList.contains('tr-nueva-in') || a.closest('.coment-toca'))); }
@@ -2084,6 +2085,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     WEB_FILAS.forEach(function (n) {
       var la = a[n] || [], lb = b[n] || [], ka = la.map(clave), kb = lb.map(clave), unicas = function (k) { return k.every(Boolean) && k.filter(function (x, i) { return k.indexOf(x) !== i; }).length === 0; };
       if (webIgual(la, lb)) return; if (!unicas(ka) || !unicas(kb)) { bien = false; return; }
+      var ya = function (k, otras) { return k.filter(function (z) { return otras.indexOf(z) >= 0; }); }; if (!webIgual(ya(ka, kb), ya(kb, ka))) { bien = false; return; }   // solo han cambiado de sitio: eso no viaja, y se dice
       la.forEach(function (x, i) { if (kb.indexOf(ka[i]) < 0) l.push({ k: 'fila', lista: n, id: String(ka[i]), antes: x }); });
       lb.forEach(function (y, i) { var x = la[ka.indexOf(kb[i])]; if (!x) l.push({ k: 'fila', lista: n, id: String(kb[i]), valor: y }); else if (!webIgual(x, y)) l.push({ k: 'fila', lista: n, id: String(kb[i]), antes: x, valor: y }); });
     });

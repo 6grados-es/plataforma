@@ -55,6 +55,7 @@ test('la diferencia, y no la fila entera: no pisa lo de otro ni borra lo que la 
   const antes = { id: 'p', nombre: 'Antes', nota: '', ejecuciones: [{ id: 'a', pasos: {} }], etiquetas: ['uno'] }, nuevo = { ...copia(antes), ejecuciones: [{ id: 'a', pasos: {} }, { id: 'b', pasos: {} }], etiquetas: ['uno', 'dos'] };
   assert.deepEqual(junta(real, antes, nuevo, F), { ...real, ejecuciones: [...real.ejecuciones, { id: 'b', pasos: {} }], etiquetas: ['uno', 'dos', 'terapia'] });
   assert.deepEqual(junta(real, antes, { ...antes, ejecuciones: [] }, F).ejecuciones, [real.ejecuciones[1]]);
+  const pasos = l => ({ pasos: l.map(id => ({ id })) }); assert.deepEqual(junta(pasos(['a', 'nuevo', 'b', 'c']), pasos(['a', 'b', 'c']), pasos(['c', 'a', 'b']), F), pasos(['c', 'nuevo', 'a', 'b']), 'cambiar de orden se guarda');
   const sucio = JSON.parse('{"__proto__":{"malo":1},"id":"p"}'); junta({ id: 'p' }, { id: 'p' }, sucio, F); assert.equal({}.malo, undefined);
   const D = copia(EJEMPLO), op = [{ k: 'fila', lista: 'condiciones', id: 'n', valor: { id: 'n' } }]; assert.throws(() => aplicar(copia(D), {}, op), /ordenador/); aplicar(D, {}, op, { abierto: true }); assert.equal(D.condiciones.at(-1).id, 'n'); assert.throws(() => aplicar(D, {}, op, { abierto: true }), /ya está/);
 });
