@@ -35,6 +35,10 @@ test('todas las versiones publicadas se ponen al día sin tocar los datos', asyn
   const todas = git('log', '--first-parent', '--format=%h', 'HEAD', '--', 'servidor.mjs').toString().trim().split('\n'), paso = Math.ceil(todas.length / 8);
   await Promise.all(todas.filter((_, i) => i % paso === 0).map(async c => { const d = vieja(c, 'v-' + c), [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, c + ' ' + t); misDatos(d); nueva(d); assert.equal(alLado(d).length, 1, 'solo queda la copia'); }));
 });
+test('la segunda puesta al día también entra', async () => {
+  const d = vieja('c8f368c', 'dos-veces'); assert.equal((await corre(d, ['--solo-copiar']))[0], 0); fs.writeFileSync(path.join(d, 'huellas.json'), '["de una versión anterior"]'); await new Promise(s => setTimeout(s, 1100));
+  const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, t); misDatos(d); nueva(d);
+});
 test('una retocada no se toca', async () => {
   const d = vieja('c8f368c', 'retocada'); fs.appendFileSync(path.join(d, 'index.html'), '<!-- mi pestaña -->'); const antes = foto(d);
   const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 2); assert.match(t, /cambios propios.*index\.html/); assert.deepEqual(foto(d), antes); assert.deepEqual(alLado(d), []);

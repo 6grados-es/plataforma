@@ -34,6 +34,7 @@ const huella = b => crypto.createHash('sha1').update(`blob ${b.length}\0`).updat
 function retocados(origen, archivos) {
   const publicadas = new Set(JSON.parse(fs.readFileSync(path.join(origen, 'huellas.json'), 'utf8')));
   return archivos.filter(f => {
+    if (f === 'huellas.json') return false;   // la lista no puede llevar su propia huella
     const mio = lee(path.join(DIR, f)); if (!mio || mio.equals(fs.readFileSync(path.join(origen, f)))) return false;
     const sinCR = Buffer.from(mio.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
     return !publicadas.has(huella(mio)) && !publicadas.has(huella(sinCR));
