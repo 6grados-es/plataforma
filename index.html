@@ -2097,11 +2097,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function webBanda() {
     if (!WEB || (!webMac.apagado && webMac.sesion && !webMac.quitado)) return null;
     var de = webMac.de || WEB.de, n = webMac.apuntadas, hora = function (t) { var d = new Date(t); return (diaDe(t) === diaDe(Date.now()) ? '' : 'el ' + diaCorto(diaDe(t)) + ' ') + 'a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    var t = !webMac.sesion ? ['Tienes que volver a entrar.', ' Tu sesión ha caducado.'] : webMac.quitado ? ['Este aparato ya no está emparejado.', ' En tu Mac, abre Configuración y vuelve a leer el código.']
+    var t = !webMac.sesion ? ['Tienes que volver a entrar.', ' Tu sesión ha caducado.'] : webMac.quitado ? ['Este dispositivo ya no está emparejado.', ' En tu Mac, abre Configuración y vuelve a leer el código.']
       : ['Tu Mac está apagado.', ' Ves lo último que se vio aquí, ' + hora(de) + '.' + (n ? ' ' + (n === 1 ? 'Hay 1 encargo apuntado: se hará' : 'Hay ' + n + ' encargos apuntados: se harán') + ' en cuanto lo enciendas.' : '')];
     return h('div', { class: 'banda apagado', role: 'status' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, t[0]), t[1]]), webMac.sesion ? null : h('button', { class: 'btn principal', onclick: function () { location.href = '/'; } }, 'Entrar')]);
   }
-  // En tu ordenador, «Configuración»: abrirla en otro aparato con un código de un solo uso, y quitar los que ya no uses.
+  // En tu ordenador, «Configuración»: abrirla en otro dispositivo con un código de un solo uso, y quitar los que ya no uses.
   function abrirEnOtro() {
     dialogo(function (cerrar) {
       var caja = h('div', { class: 'qr' }, h('span', {}, 'Preparando el código…')), pie = h('p', {}, ''), lista = h('div', { class: 'conf-lista' }), enlace = '';
@@ -2111,13 +2111,13 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       }
       api('/api/web/codigo', {}).then(function (j) { enlace = j.enlace; caja.innerHTML = j.qr; pie.textContent = 'Vale una vez y ' + j.minutos + ' minutos. Después te pedirá entrar con Google.'; }, function (e) { caja.textContent = 'No se ha podido: ' + e.message; });
       dibujar(infoWeb.aparatos || []);
-      return [h('h3', {}, 'Abrir en otro aparato'), h('p', {}, 'Apunta la cámara del móvil a este código. En otro ordenador, copia el enlace y ábrelo allí.'), caja, pie, lista,
+      return [h('h3', {}, 'Abrir en otro dispositivo'), h('p', {}, 'Apunta la cámara del móvil a este código. En otro ordenador, copia el enlace y ábrelo allí.'), caja, pie, lista,
         h('div', { class: 'acciones' }, [h('button', { class: 'btn suave', onclick: function () { if (enlace) copiarAClaude(enlace, 'Enlace copiado'); } }, [svg('copiar'), 'Copiar el enlace']), h('button', { class: 'btn principal', onclick: cerrar }, 'Listo')])];
     });
   }
   function filaWeb(cerrar) {
-    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este aparato'), h('button', { class: 'btn suave', onclick: function () { var c = navigator.serviceWorker.controller; if (c) c.postMessage('salir'); setTimeout(function () { location.href = '/salir'; }, 250); } }, 'Salir')])];
-    return infoWeb ? [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Abrir en otro aparato'), h('button', { class: 'btn suave', onclick: function () { cerrar(); abrirEnOtro(); } }, 'Abrir')])] : [];
+    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este dispositivo'), h('button', { class: 'btn suave', onclick: function () { var c = navigator.serviceWorker.controller; if (c) c.postMessage('salir'); setTimeout(function () { location.href = '/salir'; }, 250); } }, 'Salir')])];
+    return infoWeb ? [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Abrir en otro dispositivo'), h('button', { class: 'btn suave', onclick: function () { cerrar(); abrirEnOtro(); } }, 'Abrir')])] : [];
   }
 
   // ---------- copiar a Claude: lo que solo puede hacer Claude se le pasa en un texto listo para pegar ----------

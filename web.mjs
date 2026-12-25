@@ -1,8 +1,8 @@
 // web.mjs — tu plataforma, también en la web. La página publicada es la misma; los datos se piden a este ordenador en el momento,
-// cifrados con una llave que solo tienen tus aparatos y este ordenador (web-cifra.mjs). La web y la base solo ven texto cifrado.
+// cifrados con una llave que solo tienen tus dispositivos y este ordenador (web-cifra.mjs). La web y la base solo ven texto cifrado.
 //   node web.mjs puente            recoge lo que pides desde la web y lo hace aquí (lo lanza «arranque»; solo sale, no abre ningún puerto)
 //   node web.mjs arranque          que siga siempre en marcha (Mac) · node web.mjs quitar-arranque
-//   node web.mjs estado            aparatos emparejados y si está en marcha
+//   node web.mjs estado            dispositivos emparejados y si está en marcha
 // Se enciende con `web` en ajustes.json: { "direccion": "https://…", "privado": ["palabra", …] }. La llave de la base va en
 // web/llave.json, en la misma carpeta de ajustes y solo para tu usuario.
 // De la web nunca llega una orden de terminal ni un texto que acabe en un encargo a tu IA: solo lo de LEE y HACE, con sus campos.
@@ -24,8 +24,8 @@ const lista = d => { try { return fs.readdirSync(d).filter(n => /^[a-z0-9-]{6,40
 const idNuevo = p => p + Buffer.from(azar(8)).toString('hex');
 export const ajustesWeb = () => { const w = (lee(path.join(CONFIG, 'ajustes.json'), {}) || {}).web; return w && /^https:\/\/[^/]+$/.test(w.direccion || '') || w && process.env.PLATAFORMA_WEB_PRUEBA ? w : null; };
 
-// ---------- aparatos: cada uno con su llave ----------
-// El código del enlace vale una vez y 10 minutos. Dentro no va la llave: la inventa el aparato y la manda cifrada con el código.
+// ---------- dispositivos: cada uno con su llave ----------
+// El código del enlace vale una vez y 10 minutos. Dentro no va la llave: la inventa el dispositivo y la manda cifrada con el código.
 const CODIGO_MS = 10 * 60000;
 export const aparatos = () => lista(APARATOS).map(n => lee(path.join(APARATOS, n))).filter(Boolean).map(({ llave, ...a }) => a).sort((a, b) => a.creado < b.creado ? 1 : -1);
 export function codigoNuevo() {
@@ -36,7 +36,7 @@ export function codigoNuevo() {
   const enlace = w.direccion + '/#aparato=' + id + '.' + secreto, q = createRequire(import.meta.url)('./web-qr.cjs')(0, 'M'); q.addData(enlace); q.make();   // el dibujo se hace aquí: el código no sale del ordenador
   return { enlace, qr: q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }), minutos: CODIGO_MS / 60000 };
 }
-export function quitarAparato(id) { if (!/^ap-[a-f0-9]{16}$/.test(id || '')) throw err(400, 'aparato no válido'); fs.rmSync(path.join(APARATOS, id + '.json'), { force: true }); return aparatos(); }
+export function quitarAparato(id) { if (!/^ap-[a-f0-9]{16}$/.test(id || '')) throw err(400, 'dispositivo no válido'); fs.rmSync(path.join(APARATOS, id + '.json'), { force: true }); return aparatos(); }
 export const enMarcha = () => { try { return Date.now() - fs.statSync(VIVO).mtimeMs < 45000; } catch { return false; } };
 
 // ---------- lo que se puede pedir ----------
@@ -204,17 +204,17 @@ export async function tratar({ m, r, c }, { edad = 0, F = filtro([]) } = {}) {
 }
 
 // ---------- una orden cifrada ----------
-const DESFASE = 5 * 60000;   // lo que puede ir adelantado o atrasado el reloj del aparato
+const DESFASE = 5 * 60000;   // lo que puede ir adelantado o atrasado el reloj del dispositivo
 export async function atender(o, op = {}) {
   const deAlta = /^alta-[a-f0-9]{16}$/.test(o.aparato), f = path.join(deAlta ? CODIGOS : APARATOS, o.aparato + '.json');
   if (!deAlta && !/^ap-[a-f0-9]{16}$/.test(o.aparato) || !/^[0-9a-f-]{36}$/.test(o.id || '')) return null;
-  const a = lee(f); if (!a) return null;                                               // aparato quitado: no se contesta
+  const a = lee(f); if (!a) return null;                                               // dispositivo quitado: no se contesta
   let x, llave; try { llave = await llaveDe(deUrl(deAlta ? a.secreto : a.llave)); x = await abreOrden(llave, o.aparato, o.id, o.x); } catch { return null; }   // no abre: no es suya
   const F = op.F || filtro((ajustesWeb() || {}).privado);
   if (deAlta) {
     if (a.hasta < Date.now() || x.m !== 'ALTA' || !/^[A-Za-z0-9_-]{43}$/.test(x.c && x.c.llave || '')) return null;
     fs.rmSync(f, { force: true });
-    const ap = { id: idNuevo('ap-'), nombre: String(x.c.nombre || 'Aparato').replace(/[^\p{L}\p{N} .,()·-]/gu, '').slice(0, 60), llave: x.c.llave, creado: new Date().toISOString(), visto: new Date().toISOString() };
+    const ap = { id: idNuevo('ap-'), nombre: String(x.c.nombre || 'Dispositivo').replace(/[^\p{L}\p{N} .,()·-]/gu, '').slice(0, 60), llave: x.c.llave, creado: new Date().toISOString(), visto: new Date().toISOString() };
     pon(path.join(APARATOS, ap.id + '.json'), ap);
     return cierraRespuesta(await llaveDe(deUrl(ap.llave)), o.id, { s: 200, t: 'application/json' }, JSON.stringify({ id: ap.id, cola: COLA }));
   }
@@ -222,7 +222,7 @@ export async function atender(o, op = {}) {
   let r;
   try {
     const edad = Math.max(Number(o.edad) || 0, (Date.now() - Number(x.t) - DESFASE) / 1000);
-    if (!Number.isFinite(edad) || Number(x.t) > Date.now() + DESFASE) throw err(400, 'El reloj de este aparato no va en hora.');
+    if (!Number.isFinite(edad) || Number(x.t) > Date.now() + DESFASE) throw err(400, 'El reloj de este dispositivo no va en hora.');
     if (x.m === 'GET' && edad > 90) return null;
     if (x.m !== 'GET') {                                                               // cada encargo, una sola vez, aunque vuelva a llegar
       const v = lee(VISTAS, {}) || {}; for (const k of Object.keys(v)) if (v[k].t < Date.now() - 3 * 864e5) delete v[k];
@@ -278,6 +278,6 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
   const que = process.argv[2];
   if (que === 'puente') await puente();
   else if (que === 'arranque' || que === 'quitar-arranque') arranque(que === 'arranque');
-  else if (que === 'estado') { const l = aparatos(); console.log((enMarcha() ? 'En marcha' : 'Parada') + ' · ' + l.length + ' aparatos'); l.forEach(a => console.log('  ' + a.id + ' · ' + a.nombre + ' · visto ' + a.visto.slice(0, 16))); }
+  else if (que === 'estado') { const l = aparatos(); console.log((enMarcha() ? 'En marcha' : 'Parada') + ' · ' + l.length + ' dispositivos'); l.forEach(a => console.log('  ' + a.id + ' · ' + a.nombre + ' · visto ' + a.visto.slice(0, 16))); }
   else console.log('Órdenes: puente · arranque · quitar-arranque · estado');
 }

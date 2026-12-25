@@ -1,8 +1,8 @@
 // Vive en tu navegador. La página pide sus datos como en tu ordenador; esto los cifra, los pide al ordenador y abre lo que vuelve.
-// La llave de este aparato no se puede sacar del navegador y nunca viaja.
+// La llave de este dispositivo no se puede sacar del navegador y nunca viaja.
 /*CIFRA*/
 const COLA = new Set(/*COLA*/[]);
-// Con el ordenador apagado se enseña lo último visto de esto (cifrado en el aparato). El Buzón y el Cerebro no se quedan guardados.
+// Con el ordenador apagado se enseña lo último visto de esto (cifrado en el dispositivo). El Buzón y el Cerebro no se quedan guardados.
 const GUARDA = /^\/api\/(datos|estado|dia|tareas|tareas\/proximos|tareas\/seguimiento|calendario|calendario\/lista|decisiones|propuestas|rutinas-reales|rutinas-fallos)$/;
 const APAGADO = 'Tu Mac está apagado o sin conexión.';
 
@@ -30,7 +30,7 @@ async function alMac(ap, m, r, c) {
   let v = await motor('pedir', { id, aparato: ap.id, cola, x: await cierraOrden(ap.llave, ap.id, id, { m, r, c, t: Date.now() }) });
   while (v.vivo && v.estado !== 'hecha' && v.estado !== 'no' && Date.now() < hasta) v = await motor('recoger', { id, parte: 0 });
   if (v.estado === 'hecha') {
-    if (v.x === 'no') { dice({ que: 'quitado' }); throw falla('quitado', 'Este aparato ya no está emparejado con tu Mac.', 403); }
+    if (v.x === 'no') { dice({ que: 'quitado' }); throw falla('quitado', 'Este dispositivo ya no está emparejado con tu Mac.', 403); }
     const partes = [v.x]; for (let i = 1; i < v.de; i++) partes.push((await motor('recoger', { id, parte: i })).x);
     dice({ que: 'mac', encendido: true }); return abreRespuesta(ap.llave, id, partes);
   }
@@ -41,7 +41,7 @@ async function alMac(ap, m, r, c) {
 const json = (j, s = 200) => new Response(JSON.stringify(j), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const enCurso = new Map();
 async function api(req, u) {
-  const ap = await lee('aparato'); if (!ap) return json({ error: 'Este aparato no está emparejado.' }, 403);
+  const ap = await lee('aparato'); if (!ap) return json({ error: 'Este dispositivo no está emparejado.' }, 403);
   const ruta = u.pathname + u.search;
   if (req.method === 'GET') {
     let p = enCurso.get(ruta); if (!p) { p = alMac(ap, 'GET', ruta).finally(() => enCurso.delete(ruta)); enCurso.set(ruta, p); }

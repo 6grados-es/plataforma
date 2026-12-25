@@ -415,7 +415,7 @@ const servidor = http.createServer(async (req, res) => {
       return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla(),
         ...(web.ajustesWeb() ? { web: { marcha: web.enMarcha(), aparatos: web.aparatos() } } : {}) });
     }
-    // La web (web.mjs): el código para emparejar un aparato y quitarlo. Solo desde este ordenador: el puente no deja pasar estas rutas.
+    // La web (web.mjs): el código para emparejar un dispositivo y quitarlo. Solo desde este ordenador: el puente no deja pasar estas rutas.
     if (req.method === 'POST' && url.pathname === '/api/web/codigo') return json(res, 200, web.codigoNuevo());
     if (req.method === 'POST' && url.pathname === '/api/web/quitar') return json(res, 200, { aparatos: web.quitarAparato((await cuerpo(req)).id) });
     if (req.method === 'GET' && url.pathname === '/api/dia') {
