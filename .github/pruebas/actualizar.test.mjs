@@ -49,7 +49,7 @@ const pid = () => ps(`(Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -
 const apagar = () => ps(`Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0`);
 const enciende = async d => { spawn(process.execPath, ['servidor.mjs'], { cwd: d, detached: true, stdio: 'ignore', env: { ...process.env, PLATAFORMA_PUERTO: String(PUERTO), PLATAFORMA_CONFIG: path.join(base, 'config') } }).unref(); for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${PUERTO}/api/estado`); return pid(); } catch {} await new Promise(s => setTimeout(s, 500)); } throw new Error('no arranca'); };
 test('en Windows, reinicia de verdad', { skip: !WIN || !process.env.CI }, async t => {
-  t.afterEach(() => apagar());
+  t.afterEach(() => { apagar(); ps("Unregister-ScheduledTask 'Plataforma 6 Grados' -Confirm:$false -ErrorAction SilentlyContinue; exit 0"); });
   await t.test('limpia, con la descarga de verdad y la vieja abierta', async () => {
     const d = vieja('c8f368c', 'limpia'), p = await enciende(d), [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: '', PLATAFORMA_RAMA: 'devel' });
     assert.equal(cod, 0, s); assert.match(s, /✔ Plataforma al día y en marcha/); misDatos(d); const q = pid(); assert.ok(q && q !== p, 'es otro proceso');

@@ -105,7 +105,7 @@ async function principal() {
       catch (e) { solo = false; di(String(e.stderr || e.message).trim().split('\n')[0].trim()); if (!await abierta(0)) abrir(); }
       if (!await abierta(30000)) throw new Error('la versión nueva no contesta');
       di(solo ? `✔ Plataforma al día y en marcha en http://localhost:${PUERTO}. Arranca sola al entrar en Windows. Tus datos, igual.`
-        : `✔ Plataforma al día y en marcha en http://localhost:${PUERTO}. Tus datos, igual. ✘ Pero no arranca sola al encender: Windows no ha dejado ponerlo.`);
+        : `✔ Plataforma al día y en marcha en http://localhost:${PUERTO}. Tus datos, igual. ✘ Pero Windows no me ha dejado ponerle el arranque: si antes ya arrancaba sola, seguirá igual; si no, hay que abrirla a mano.`);
       if (!solo) process.exitCode = 3;
     } catch (e) {
       volver();
