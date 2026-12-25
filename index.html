@@ -249,7 +249,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .banda .fallos-sueltos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
 .btn-martillo:not([disabled]) { color: var(--tinta); border-color: var(--mal); }
 small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
-.bz > small.rayo-estado, .tarjeta + small.rayo-estado, .dc-barra + small.rayo-estado { margin: 12px 0; }
+.tarjeta + small.rayo-estado, .dc-barra + small.rayo-estado { margin: 12px 0; }
 .pie-rutina { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--linea); padding-top: 12px; margin-top: auto; }
 .pie-rutina .mas.primero { margin-left: auto; }
 .titulo-seccion .btn { margin-left: auto; align-self: center; }
@@ -1129,6 +1129,7 @@ a.cb-fila:hover { background: var(--gris); }
 }
 .bz-barra { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--pagina); border-bottom: 1px solid var(--linea); margin-bottom: 8px; }
 .bz-cat { background: none; border: 1px solid var(--linea-fuerte); color: var(--tinta-2); }
+.bz-barra small.rayo-estado { flex: 0 0 100%; text-align: right; }
 .bz-barra .hora { font-size: 13px; color: var(--tinta-3); }
 #bz-actualizar[disabled] { opacity: 1; cursor: default; }
 #bz-actualizar[disabled] svg { animation: bz-gira 1.1s linear infinite; }
@@ -1242,6 +1243,7 @@ a.cb-fila:hover { background: var(--gris); }
   .bz-tarjeta { padding: 14px; }
   .bz-barra { position: static; }
   .bz-barra #bz-copiar { margin-left: 0; }
+  .bz-barra small.rayo-estado { text-align: left; }
   .bz-msg.foto img { max-height: 150px; }
   .bz-linea { flex-wrap: wrap; padding: 10px 14px; }
   .bz-linea .txt { flex-basis: 100%; order: -1; }
@@ -6404,10 +6406,10 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var barra = h('div', { class: 'bz-barra' }, [filtro('todos', 'Todos'), filtro('whatsapp', 'WhatsApp'), filtro('correo', 'Correo'), cats.length > 1 || bz.cat ? selCat : null,
       h('span', { id: 'bz-llegada', class: 'hora' }, bzTextoLlegada(b.hora)), bzBotonActualizar(),
       h('button', { id: 'bz-copiar', class: 'btn', onclick: bzCopiar }, [icoIA(), h('span', {}, rotIA())]),
-      h('button', { id: 'bz-vaciar', class: 'btn suave solo-aqui', title: 'Quita del «' + rotIA() + '» los comentarios que quedan, sin pasárselos', onclick: bzVaciar }, 'Vaciar')]);
+      h('button', { id: 'bz-vaciar', class: 'btn suave solo-aqui', title: 'Quita del «' + rotIA() + '» los comentarios que quedan, sin pasárselos', onclick: bzVaciar }, 'Vaciar'), estadoIA('buzon')]);   // el estado va dentro: la barra se queda arriba y, debajo, lo tapaba
     // «Nuevo mensaje» va arriba a la derecha, encima de «Enviar a IA».
     var arriba = h('div', { class: 'bz-arriba solo-aqui' }, [h('button', { class: 'btn bz-nuevo-btn' + (bz.nv.abierto ? ' abierto' : ''), 'aria-expanded': bz.nv.abierto ? 'true' : 'false', onclick: function () { bz.nv.abierto = !bz.nv.abierto; pintar(); if (bz.nv.abierto) setTimeout(function () { var i = document.getElementById('bz-buscar'); if (i && !bz.nv.para) i.focus(); }, 0); } }, [svg('lapiz'), h('span', {}, 'Nuevo mensaje')])]);
-    var cuerpo = [bandaSinClaude(), arriba, barra, estadoIA('buzon')].filter(Boolean);
+    var cuerpo = [bandaSinClaude(), arriba, barra].filter(Boolean);
     if (bz.nv.abierto) cuerpo.push(bzNuevo());
     var lle = (bzInfo && bzInfo.llegada) || bz.datos.llegada;
     if (!bzLista().length && !(lle && lle.sitios.length)) return h('div', { class: 'bz' }, [arriba, bz.nv.abierto ? bzNuevo() : null, bzSinConectar()]);
