@@ -78,7 +78,7 @@ button.marca-logo:hover .cambiar, button.marca-logo:focus-visible .cambiar { opa
 .conexion i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta-3); }
 .conexion.on i { background: var(--ok); } .conexion.off i { background: var(--mal); }
 .banda.apagado { border-color: var(--mal); }
-.en-web .solo-aqui { display: none !important; }   /* lo que solo se hace en tu ordenador (web.mjs) */
+.en-web.cerrada .solo-aqui { display: none !important; }   /* en la web sin abrir del todo: lo que solo se hace en tu ordenador (web.mjs) */
 .qr { display: flex; justify-content: center; align-items: center; min-height: 200px; background: #fff; border-radius: 12px; padding: 12px; color: #111; font-size: 13px; }
 .qr svg { width: 220px; height: 220px; max-width: 100%; }
 .dialogo .aviso-llave { font-size: 12.5px; }
@@ -249,6 +249,7 @@ button.chip-cuando.pausada { opacity: .55; }
 .banda .fallos-sueltos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
 .btn-martillo:not([disabled]) { color: var(--tinta); border-color: var(--mal); }
 small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
+.bz > small.rayo-estado, .tarjeta + small.rayo-estado, .dc-barra + small.rayo-estado { margin: 12px 0; }
 .pie-rutina { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--linea); padding-top: 12px; margin-top: auto; }
 .pie-rutina .mas.primero { margin-left: auto; }
 .titulo-seccion .btn { margin-left: auto; align-self: center; }
@@ -281,7 +282,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .bloqueo p { margin: 0; color: var(--tinta-2); max-width: 46ch; }
 .prompt-nombre { font-family: var(--f-mono); font-size: 14px; border: 1px solid var(--linea-fuerte); border-radius: 10px; padding: 8px 14px; background: var(--hueco); }
 .pp-texto { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; border: 1px solid var(--linea-fuerte); border-radius: 8px; padding: 8px 10px; background: var(--fondo, transparent); color: var(--tinta); line-height: 1.5; resize: none; overflow: hidden; field-sizing: content; }
-/* Decisiones . Lo elegido va en negro; el rojo es solo «Copiar a IA». */
+/* Decisiones . Lo elegido va en negro; el rojo es solo «Enviar a IA». */
 .dc-vistas { margin: 0 0 18px; }
 .dc-tarjeta { padding: 18px; margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .dc-cab { display: flex; gap: 12px; align-items: flex-start; }
@@ -1426,8 +1427,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     { id: 'tareas', grupo: 'hoy', corto: 'Lo de hoy y los próximos 7 días.', titulo: 'Tareas', icono: 'tareas', h1: 'Tus tareas', sub: 'Lo de hoy, con lo atrasado, y lo de los próximos 7 días. Pulsa el nombre para cambiarlo.' },
     { id: 'calendario', grupo: 'hoy', corto: 'Tu Google Calendar, para mover y crear.', titulo: 'Calendario', icono: 'calendario', h1: 'Tu calendario', sub: 'Tu Google Calendar: crea, mueve, alarga y borra. A los invitados no se les avisa.' },
     { id: 'procesos', grupo: 'hoy', corto: 'Qué toca ahora en cada caso.', titulo: 'Mis procesos', icono: 'pasos', h1: 'Tus procesos', sub: 'Qué toca ahora en cada cliente o caso, y cómo haces cada cosa, paso a paso.' },
-    { id: 'buzon', grupo: 'hoy', corto: 'Lo que espera respuesta.', titulo: 'Buzón', icono: 'buzon', h1: 'Tu buzón', sub: 'Los WhatsApp y correos que esperan respuesta llegan solos. Nada se contesta solo: escribes, y sale cuando tú pulsas. Si quieres que tu IA haga algo, escríbelo en el comentario y pulsa «Copiar a IA».' },
-    { id: 'decisiones', grupo: 'hoy', corto: window.PLATAFORMA_WEB ? 'Marca y copia.' : 'Marca, comenta y copia.', titulo: 'Decisiones', icono: 'balanza', h1: 'Tus decisiones', sub: 'Lo que tus rutinas han dejado para que decidas. Marca una opción o escribe un comentario en cada una y, al acabar, pulsa «Copiar a IA» y pégalo en un chat.' },
+    { id: 'buzon', grupo: 'hoy', corto: 'Lo que espera respuesta.', titulo: 'Buzón', icono: 'buzon', h1: 'Tu buzón', sub: 'Los WhatsApp y correos que esperan respuesta llegan solos. Nada se contesta solo: escribes, y sale cuando tú pulsas. Si quieres que tu IA haga algo, escríbelo en el comentario y pulsa «Enviar a IA».' },
+    { id: 'decisiones', grupo: 'hoy', corto: 'Marca y comenta.', titulo: 'Decisiones', icono: 'balanza', h1: 'Tus decisiones', sub: 'Lo que tus rutinas han dejado para que decidas. Marca una opción o escribe un comentario en cada una y, al acabar, pulsa «Enviar a IA».' },
     { id: 'conectores', grupo: 'sistema', corto: 'Lo que tu IA puede usar por ti.', nivel: 'Nivel 1', titulo: 'Conectores', icono: 'enchufe', h1: 'Tus conectores', sub: 'Lo que tu IA puede usar por ti. Cada servicio, con sus cuentas: cuál funciona, de qué tipo es y con qué cuenta entra.' },
     { id: 'skills', grupo: 'sistema', corto: 'Lo que tu IA sabe hacer como tú.', nivel: 'Nivel 2', titulo: 'Skills', icono: 'rayo', h1: 'Tus skills', sub: 'Lo que tu IA sabe hacer como tú lo haces. El rayo de cada una se la pasa para que la lance ya; y se programa de tres formas: a una hora, cuando pasa algo o después de otra skill.' },
     { id: 'rutinas', grupo: 'sistema', corto: 'Lo que tu IA lanza sola.', nivel: 'Nivel 3', titulo: 'Rutinas', icono: 'reloj', h1: 'Tus rutinas', sub: 'Lo que tu IA lanza sola, de tres formas: a una hora, cuando se cumple una condición o en secuencia, cuando una skill termina y llama a la siguiente.' },
@@ -1668,7 +1669,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function accionApp(a) {
     var u = seguro(a.url);
     if (u) return h('a', { class: 'btn', href: u, target: '_blank', rel: 'noopener' }, ['Abrir', svg('flecha')]);
-    if (a.abrir && !WEB) {
+    if (a.abrir && !cerrada()) {
       var esApp = /\.(app|exe|lnk)\/?$/i.test(a.abrir);
       return h('button', { class: 'btn', title: a.abrir, onclick: function () {
         if (!puente) return sinPuente();
@@ -1868,23 +1869,23 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         return j; }); });
   }
   function estadoLocal(j) {
-    listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null; infoWeb = j.web || null;
+    listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null; infoWeb = j.web || null; ponerCerrada();
     bzInfo = j.buzon || null;
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
     tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null; propOn = !!j.propuestas; if (propOn) ppCargar();
   }
-  function comprobarPuente() {
+  function comprobarPuente(otra) {
     if (location.protocol === 'file:') return arrancarRemoto();
     api('/api/estado').then(function (j) {
       puente = true; versionDatos = WEB ? WEB.version : j.version || null; estadoLocal(j);
       if (WEB && j.version && j.version !== versionDatos) recargarDatos().catch(function () {});
-      actual = pedida && seVe(pedida) ? pedida : !pedida || DE_AQUI[pedida] ? primera() : seVe(actual) ? actual : primera();
+      actual = otra === true && seVe(actual) && actual !== primera() ? actual : pedida && seVe(pedida) ? pedida : !pedida || DE_AQUI[pedida] ? primera() : seVe(actual) ? actual : primera();
       if (tareasOn) trCargar();   // para el numerito del menú, aunque no se esté en Tareas
       if (decidirOn) dcCargar();
       pintar();
       setInterval(refrescarLocal, 8000);
-    }).catch(arrancarRemoto);
+    }).catch(WEB ? function () { setTimeout(comprobarPuente, 4000, true); } : arrancarRemoto);   // en la web se insiste: sin esto se quedaba a medias hasta recargar
   }
   // En local, si datos.js cambia por debajo (Claude, o una orden que llegó desde el móvil), se recarga solo.
   function ocupado() { var a = document.activeElement; return document.querySelector('.velo, .menu-flot, input.renombrar') || document.hidden || (a && a.classList && (a.classList.contains('bz-texto') || a.classList.contains('pp-texto') || a.classList.contains('tr-fecha-in') || a.classList.contains('tr-nueva-in') || a.closest('.coment-toca'))); }
@@ -2043,6 +2044,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // ---------- también en la web (web.mjs): la misma página, con los datos pedidos a tu ordenador ----------
   // `WEB` solo existe en la web: lo pone el navegador al abrir los datos. En tu ordenador es null y nada de esto actúa.
   var webBase = null, webMac = { apagado: false, visto: null, de: null, apuntadas: 0, sesion: true, quitado: false }, infoWeb = null;
+  // La web enseña y deja hacer lo mismo que tu ordenador solo si su dueño la ha abierto del todo (`web.abierto` en ajustes.json).
+  function cerrada() { return !!WEB && !(infoWeb && infoWeb.abierto); }
+  function ponerCerrada() { document.documentElement.classList.toggle('cerrada', cerrada()); }
   function aqui() { return !!WEB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
   function webFoto() { return JSON.parse(JSON.stringify(D)); }
   function webIgual(a, b) {
@@ -2073,9 +2077,24 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     [a, b].forEach(function (z) { quita(z, ['aplazados', 'apps', 'quitadas', 'menu', 'visibles']); });
     return webIgual(a, b) ? l : null;
   }
+  // Con la web abierta: cualquier otra cosa, fila a fila, con cómo estaba y cómo queda (tu ordenador solo toca la diferencia).
+  var webFila = false, WEB_FILAS = ['rutinas', 'condiciones', 'skills', 'apps', 'quitadas', 'conectores', 'procesos', 'comentarios_procesos'], WEB_SUELTOS = ['marca', 'aplazados', 'areas', 'menu', 'visibles'];
+  function webFilas(a, b) {
+    var l = [], clave = function (x) { return x && typeof x === 'object' && (x.id || x.nombre || x.servicio || x.cuenta || x.alias) || null; }, bien = true;
+    WEB_FILAS.forEach(function (n) {
+      var la = a[n] || [], lb = b[n] || [], ka = la.map(clave), kb = lb.map(clave), unicas = function (k) { return k.every(Boolean) && k.filter(function (x, i) { return k.indexOf(x) !== i; }).length === 0; };
+      if (webIgual(la, lb)) return; if (!unicas(ka) || !unicas(kb)) { bien = false; return; }
+      la.forEach(function (x, i) { if (kb.indexOf(ka[i]) < 0) l.push({ k: 'fila', lista: n, id: String(ka[i]), antes: x }); });
+      lb.forEach(function (y, i) { var x = la[ka.indexOf(kb[i])]; if (!x) l.push({ k: 'fila', lista: n, id: String(kb[i]), valor: y }); else if (!webIgual(x, y)) l.push({ k: 'fila', lista: n, id: String(kb[i]), antes: x, valor: y }); });
+    });
+    WEB_SUELTOS.forEach(function (n) { if (!webIgual(a[n] || null, b[n] || null)) { var o = { k: 'suelto', clave: n }; if (a[n]) o.antes = a[n]; if (b[n]) o.valor = b[n]; l.push(o); } });
+    Object.keys(Object.assign({}, a, b)).forEach(function (n) { if (WEB_FILAS.indexOf(n) < 0 && WEB_SUELTOS.indexOf(n) < 0 && !webIgual(a[n], b[n])) bien = false; });
+    return bien && l.length <= 60 && JSON.stringify(l).length < 200000 ? l : null;
+  }
   function webGuardar() {
     var l = webCambios(JSON.parse(JSON.stringify(webBase)), webFoto());
-    if (!l) { D = JSON.parse(JSON.stringify(webBase)); setTimeout(function () { pintar(); avisar('Eso se cambia en tu ordenador. No he cambiado nada.'); }, 60); return; }
+    webFila = !l && !cerrada(); if (webFila) l = webFilas(webBase, webFoto());
+    if (!l) { D = JSON.parse(JSON.stringify(webBase)); setTimeout(function () { pintar(); avisar(cerrada() ? 'Eso se cambia en tu ordenador. No he cambiado nada.' : 'No he podido guardarlo desde aquí: no he cambiado nada.'); }, 60); return; }
     if (!l.length) return; webBase = webFoto();
     colaGuardar = colaGuardar.then(function () { return api('/api/web/cambios', { cambios: l }); }).then(function (j) { versionDatos = j.version || versionDatos; }, function (e) {
       return recargarDatos().catch(function () {}).then(function () { avisar('No se ha podido guardar: ' + e.message); });
@@ -2127,6 +2146,24 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     p.catch(function () { if (!aMano()) throw new Error('no'); })
       .then(function () { if (hecho) hecho(); else avisar(aviso || 'Copiado. Pégalo en un chat de tu IA'); }, function () { avisar('No he podido copiarlo. Inténtalo otra vez.'); });
   }
+  // «Enviar a IA»: con el rayo encendido, el texto le llega a tu Capturador al momento. Con el rayo apagado se copia, y el botón lo dice.
+  var enviandoIA = {};
+  function directoIA() { return puente && !enRemoto() && !cerrada() && rayo.encendido; }
+  function rotIA() { return directoIA() ? 'Enviar a IA' : 'Copiar a IA'; }
+  function icoIA() { return svg(directoIA() ? 'rayo' : 'copiar'); }
+  function conIA(t) { return directoIA() ? t : t.replace('«Enviar a IA»', '«Copiar a IA» y pégalo en un chat'); }
+  // op: de (de qué botón sale, para enseñar ahí si lo ha recogido) · hecho (al salir) · copiado y deshacer (solo si se copia) · aviso
+  function aLaIA(texto, titulo, op) {
+    op = op || {};
+    if (!directoIA()) return copiarAClaude(texto, null, function () { if (op.hecho) op.hecho(); avisar(op.copiado || 'Copiado. Pégalo en un chat de tu IA', op.deshacer); });
+    var k = op.de || titulo; if (enviandoIA[k]) return; enviandoIA[k] = true; window.ultimoEnviado = texto;
+    var b = { texto: texto, titulo: titulo }; if (op.de) b.de = op.de;
+    api('/api/rayo', b).then(function (j) {
+      delete enviandoIA[k]; rayoNuevo({ encendido: j.encendido, lista: j.lista || [] }); if (op.hecho) op.hecho(); pintar(); avisar(op.aviso || 'Enviado a tu IA');
+    }, function (e) { delete enviandoIA[k]; avisar('No se ha enviado: ' + e.message); });
+  }
+  function deIA(t) { return String(t).normalize('NFD').replace(/[^\w:.-]+/g, '-').slice(0, 110); }
+  function estadoIA(de) { return estadoRayoFila(rayo.lista.filter(function (r) { return r.tipo === 'encargo' && r.de === de && Date.now() - new Date(r.creado).getTime() < 864e5; }).pop()); }
   function fraseDisparador(d) {
     if (!d) return '';
     if (d.tipo === 'correo') return 'que revise mi correo cada hora y, cuando llegue uno que ' + d.condicion + ', se lance';
@@ -2163,9 +2200,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       lista.map(function (c, i) { return (i + 1) + '. ' + describirCambio(c); }).join('\n') +
       '\n\nCuando acabes, marca cada uno como hecho en cambios.json, quita «pendiente» en datos.js y dime en una línea qué has aplicado.';
   }
-  function copiarCambios() {              // sin esperas: el portapapeles necesita el clic del momento
+  function copiarCambios() {              // sin esperas: si se copia, el portapapeles necesita el clic del momento
     if (!listaCambios.length) return avisar('No hay nada por aplicar.');
-    copiarAClaude(textoCambios(listaCambios), 'Copiado. Pégalo en un chat de tu IA y lo aplica');
+    aLaIA(textoCambios(listaCambios), listaCambios.length + (listaCambios.length === 1 ? ' cambio por aplicar' : ' cambios por aplicar'), { de: 'cambios', copiado: 'Copiado. Pégalo en un chat de tu IA y lo aplica' });
   }
   // Guardar datos.js entero: solo en local, y solo si nadie lo ha cambiado desde que esta página lo leyó (si no, pisaría
   // lo que acaba de hacer Claude o lo que se ha pedido desde el móvil). Desde la web publicada nunca se guarda entero.
@@ -2180,8 +2217,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }).catch(function () {}); });
   }
   function apuntarCambio(c) {
-    if (!puente || WEB) return;   // desde la web lo apunta tu ordenador al guardar
-    api('/api/cambio', { cambio: c }).then(function (j) { listaCambios = j.lista || []; pendientes = listaCambios.length; pintar(); }).catch(function () {});
+    if (!puente || cerrada() || WEB && !webFila && /^(activar|pausar|modo)-tarea$/.test(c.que)) return;   // eso, desde la web, lo apunta tu ordenador al guardar
+    api('/api/cambio', { cambio: c }).then(function (j) { if (j.enCola) return; listaCambios = j.lista || []; pendientes = listaCambios.length; pintar(); }).catch(function () {});
   }
   function sinPuente() {
     if (WEB) return avisar('Eso se cambia en tu ordenador.');
@@ -2384,7 +2421,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         cont.appendChild(resumen);
       }
       dibujar();
-      return [h('h3', {}, titulo), cont, h('p', {}, 'Se guarda al momento. Para que tu IA lo aplique, pulsa «Copiar a IA» y pégalo en un chat.'),
+      return [h('h3', {}, titulo), cont, h('p', {}, conIA('Se guarda al momento. Para que tu IA lo aplique, pulsa «Enviar a IA».')),
         h('div', { class: 'acciones' }, [
           h('button', { class: 'btn suave', onclick: cerrar }, 'Cancelar'),
           h('button', { class: 'btn principal', onclick: function () {
@@ -2410,7 +2447,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       h('h2', {}, 'Esta pestaña aún está bloqueada'),
       h('p', {}, 'Se abre cuando le pases a tu IA el prompt de este apartado. Ella la monta con lo que tú tienes y te la enseña.'),
       h('div', { class: 'prompt-nombre' }, (D.prompts || {})[p.id] || p.titulo),
-      DE_AQUI[p.id] || p.id === 'procesos' ? h('button', { class: 'btn', onclick: function () { copiarAClaude('Ábreme la pestaña «' + p.titulo + '» de ' + dondeEsta() + '. Sigue su apartado en el INSTRUCCIONES.md de esa carpeta: déjala lista con lo que yo tenga, enciéndela con `node servidor.mjs pantallas ' + p.id + ' on` y enséñamela.'); } }, [svg('copiar'), 'Copiar el prompt'])
+      DE_AQUI[p.id] || p.id === 'procesos' ? h('button', { class: 'btn', onclick: function () { aLaIA('Ábreme la pestaña «' + p.titulo + '» de ' + dondeEsta() + '. Sigue su apartado en el INSTRUCCIONES.md de esa carpeta: déjala lista con lo que yo tenga, enciéndela con `node servidor.mjs pantallas ' + p.id + ' on` y enséñamela.', 'Abrir la pestaña ' + p.titulo, { de: 'abrir:' + p.id }); } }, [icoIA(), rotIA()])
         : h('a', { class: 'btn', href: 'https://clientes.6grados.es/#/recursos', target: '_blank', rel: 'noopener' }, ['Copiar el prompt', svg('flecha')])
     ]);
   }
@@ -2418,7 +2455,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // Imagen de perfil (arriba a la izquierda): se elige un archivo, se reduce a 160 px y se guarda dentro de datos.js.
   function imagenMarca(M) { return M.logo && (seguro(M.logo) || /^data:image\/(png|jpe?g|webp|gif);base64,/.test(M.logo)); }
   function menuImagen(boton) {
-    if (WEB || !puente) return sinPuente();
+    if (cerrada() || !puente) return sinPuente();
     var M = D.marca;
     if (!imagenMarca(M)) return elegirImagen();
     menuFlot(boton, [{ texto: 'Cambiar la imagen', accion: elegirImagen }, { texto: 'Quitar la imagen', accion: function () {
@@ -2509,10 +2546,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       '4. Apúntalo en el `datos.js` de mi plataforma, en `conectores`: `estado: "ok"` solo si la lectura ha funcionado, y si no `"falla"`; cambia `tipo` y `donde` si ahora se conecta de otra forma (los valores que valen están en INSTRUCCIONES.md). No cambies `alias`.\n\n' +
       'Si no se puede, dime en una línea qué falta y quién lo tiene que dar. Al acabar, dime en dos líneas qué fallaba y qué has leído para comprobarlo.';
   }
-  function reconfigurar(s, c) { copiarAClaude(promptReconfigurar(s, c), 'Copiado. Pégalo en un chat de tu IA y te ayuda a conectar ' + s.servicio); }
+  function deCon(s, c) { return 'con:' + deIA(s.servicio + '-' + (c.alias || c.cuenta || '')); }
+  function reconfigurar(s, c) { aLaIA(promptReconfigurar(s, c), 'Reconfigurar ' + s.servicio + ' · ' + (c.alias || c.cuenta || 'Cuenta'), { de: deCon(s, c), aviso: 'Enviado: tu IA te ayuda a conectar ' + s.servicio, copiado: 'Copiado. Pégalo en un chat de tu IA y te ayuda a conectar ' + s.servicio }); }
 
   // «Conectar mi IA» (mcp.mjs): con un clic, Claude o Codex leen y apuntan en esta plataforma desde cualquier chat.
-  function botonIA() { return puente && !WEB ? h('button', { class: 'btn suave conecta-ia', onclick: conectarIA }, [svg('chispa'), 'Conectar mi IA']) : null; }
+  function botonIA() { return puente && !cerrada() ? h('button', { class: 'btn suave conecta-ia', onclick: conectarIA }, [svg('chispa'), 'Conectar mi IA']) : null; }
   function conectarIA() {
     var caja = h('div', { class: 'caja-ia' }, h('p', {}, 'Mirando…')), mirar = null, cierra = null, PRUEBA = '¿Qué tengo hoy en mi plataforma?';
     function pinta(j, haciendo) {
@@ -2570,9 +2608,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           var b = h('b', { title: c.alias ? 'Cuenta: ' + c.cuenta : nombre }, nombre);
           return h('div', { class: 'cuenta-con' }, [
             h('i', { class: 'punto ' + est, title: etq[est] || est }), b,
-            h('small', {}, [est === 'ok' ? null : h('span', { class: 'mal-con' }, etq[est] || est)].concat(viveEn(c))),
+            h('small', {}, [est === 'ok' ? null : h('span', { class: 'mal-con' }, etq[est] || est)].concat(viveEn(c), estadoIA(deCon(s, c)) || [])),
             c.tipo ? h('span', { class: 'etq', title: tipoCon(c) ? tipoCon(c).sub : null }, [tipoCon(c) ? svg(tipoCon(c).ico) : null, h('span', {}, c.tipo)]) : h('span'),
-            h('button', { class: 'recon' + (est === 'ok' ? '' : ' pide'), 'aria-label': 'Reconfigurar ' + s.servicio + ' · ' + nombre, title: 'Reconfigurar: copia el texto para tu Claude', onclick: function () { reconfigurar(s, c); } }, [svg('herramienta'), h('span', {}, 'Reconfigurar')]),
+            h('button', { class: 'recon' + (est === 'ok' ? '' : ' pide'), 'aria-label': 'Reconfigurar ' + s.servicio + ' · ' + nombre, title: directoIA() ? 'Reconfigurar: se lo manda a tu IA' : 'Reconfigurar: copia el texto para tu IA', onclick: function () { reconfigurar(s, c); } }, [svg('herramienta'), h('span', {}, 'Reconfigurar')]),
             h('button', { class: 'mas solo-aqui', 'aria-label': 'Cambiar el nombre de ' + nombre, title: 'Cambiar el nombre', onclick: function () { renombrarCuenta(c, b); } }, svg('lapiz'))
           ]);
         }))]);
@@ -2581,7 +2619,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
 
   // Programar: crea una rutina que lanza una skill (o lo que el cliente escriba) a una hora o cuando pasa algo.
   function programarSkill(s, libre) {
-    if (WEB || !puente) return sinPuente();
+    if (cerrada() || !puente) return sinPuente();
     editarDisparador(s ? 'Programar «' + tit(s) + '»' : '¿Cuándo se lanza?', null, function (disp, donde, modo) { crearRutina(s, libre, disp, donde, modo); }, s && s.nombre, 'en tu ordenador', 'automatico');
   }
   function crearRutina(s, libre, disp, donde, modo) {
@@ -2672,7 +2710,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       dibujar();
       menuArrastre(lista, function (m) { if (!m) dibujar(); else if (m.seccion) poner(moverSeccion(menuDe(), m.seccion, m.antesDe)); else poner(moverMenu(menuDe(), m.id, m.grupo, m.antesDe)); },
         { fila: '.fila-conf[data-id]', grupo: '.conf-grupo[data-grupo]', asa: '.asa', secciones: true, scroll: lista });
-      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaWeb(cerrar), puente && !WEB ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], filaPuente(cerrar), [pie]);
+      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaWeb(cerrar), puente && !cerrada() ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], filaPuente(cerrar), [pie]);
     });
   }
   // En «Configuración», el interruptor del puente web: solo si está encendido o si hay una web publicada con la que usarlo.
@@ -2685,7 +2723,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         h('button', { class: 'interruptor' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': (on ? 'Apagar' : 'Encender') + ' el puente web', onclick: function () { cerrar(); if (on) apagarPuente(); else encenderPuente(); } })])];
   }
   function nuevaRutina() {
-    if (WEB || !puente) return sinPuente();
+    if (cerrada() || !puente) return sinPuente();
     // Primero el panel de días y hora (es lo que se espera al elegir «Por hora»), después qué lanza.
     editarDisparador('Nueva rutina · ¿cuándo se lanza?', null, function (disp, donde, modo) {
       elegirSkill('¿Qué lanza ' + disp.texto.charAt(0).toLowerCase() + disp.texto.slice(1) + '?', 'Elige la skill o dilo con tus palabras.', null, null, function (n, t) {
@@ -2709,7 +2747,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     avisar('Ya no lanza nada al terminar', function () { ponerCadena(s, p.skill, p.texto, p.modo); });
   }
   function encadenarSkill(s) {
-    if (WEB || !puente) return sinPuente();
+    if (cerrada() || !puente) return sinPuente();
     elegirSkill('Cuando termine «' + tit(s) + '»…', 'Claude lo añade como último paso de la skill cuando le pases los cambios.', s.despues, s.nombre, function (n, t) {
       ponerCadena(s, n, t);
     }, s.despues ? function (cerrar) {
@@ -2717,8 +2755,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     } : null);
   }
   function ejecutarAhora(r) {
-    copiarAClaude('Ejecuta ahora la rutina «' + r.nombre + '» de ' + dondeEsta() + (r.skill ? ': usa la skill `' + r.skill + '`' : '') + (r.que && r.que !== r.nombre ? '. Lo que hace: ' + r.que : '') + '.',
-      'Copiado. Pégalo en un chat de tu IA y la lanza ahora');
+    aLaIA('Ejecuta ahora la rutina «' + r.nombre + '» de ' + dondeEsta() + (r.skill ? ': usa la skill `' + r.skill + '`' : '') + (r.que && r.que !== r.nombre ? '. Lo que hace: ' + r.que : '') + '.',
+      'Ejecutar ahora «' + r.nombre + '»', { de: 'rutina:' + deIA(r.id), aviso: 'Enviada a tu IA: ' + r.nombre, copiado: 'Copiado. Pégalo en un chat de tu IA y la lanza ahora' });
   }
   // Las tres formas de lanzar una skill sola. Desde Skills se elige una para esa skill; en Rutinas se ve cada forma en su vista.
   var FORMAS = [
@@ -2734,7 +2772,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function porDentro() { return D.skills.filter(function (s) { return (s.llama_a || []).length; }); }   // las que llaman a otras mientras trabajan
   function despuesDe(s, previa) {   // «s» se lanza cuando termine «previa»
-    if (WEB || !puente) return sinPuente();
+    if (cerrada() || !puente) return sinPuente();
     elegirSkill('¿Después de qué skill se lanza «' + tit(s) + '»?', 'Cuando termine la que elijas, llamará a «' + tit(s) + '». Claude lo añade como último paso de esa skill.', previa ? { skill: previa } : null, s.nombre, function (n) {
       var a = skillPorNombre(n);
       if (!a) return avisar('Elige una skill de la lista');
@@ -2773,8 +2811,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       + (m ? '\nSalen como activas pero ya no corren:\n' + j.noCorren.map(function (x) { return '- ' + x.id + ' · ' + x.nombre + ' (' + x.tarea_id + ')'; }).join('\n') : '');
     return h('div', { class: 'banda' }, [h('i', { class: 'punto pendiente' }),
       h('span', { class: 'txt' }, [h('b', {}, (n ? n + (n > 1 ? ' cosas se ejecutan solas y no salen aquí' : ' cosa se ejecuta sola y no sale aquí') : '') + (n && m ? ' y ' : '') + (m ? m + (m > 1 ? ' rutinas ya no corren' : ' rutina ya no corre') : '')),
-        '. ' + j.sinApuntar.concat(j.noCorren).slice(0, 3).map(function (x) { return x.nombre; }).join(', ') + (n + m > 3 ? '…' : '')]),
-      h('button', { class: 'btn', onclick: function () { copiarAClaude(texto, 'Copiado: pégaselo a tu IA'); } }, [svg('copiar'), 'Copiar a IA'])]);
+        '. ' + j.sinApuntar.concat(j.noCorren).slice(0, 3).map(function (x) { return x.nombre; }).join(', ') + (n + m > 3 ? '…' : ''), estadoIA('no-cuadra')]),
+      h('button', { class: 'btn', onclick: function () { aLaIA(texto, 'Poner al día las rutinas', { de: 'no-cuadra' }); } }, [icoIA(), rotIA()])]);
   }
   // ---------- Fallos de las rutinas: en rojo en la propia rutina, con su causa, y no como tarea ----------
   // Y analiza automáticamente cada vez que falle una automatización porque ha fallado.» Lo da servidor.mjs →
@@ -2872,8 +2910,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function bandaPendientes() {
     return pendientes ? h('div', { class: 'banda' }, [h('i', { class: 'punto pendiente' }),
-      h('span', { class: 'txt' }, [h('b', {}, pendientes + (pendientes > 1 ? ' cambios por aplicar' : ' cambio por aplicar')), '. Están guardados; tu IA los hace cuando se los pases.']),
-      h('button', { class: 'btn', onclick: copiarCambios }, [svg('copiar'), 'Copiar a IA'])]) : null;
+      h('span', { class: 'txt' }, [h('b', {}, pendientes + (pendientes > 1 ? ' cambios por aplicar' : ' cambio por aplicar')), '. Están guardados; tu IA los hace cuando se los pases.', estadoIA('cambios')]),
+      h('button', { class: 'btn', onclick: copiarCambios }, [icoIA(), rotIA()])]) : null;
   }
   function corto(t, n) { return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   var skAbiertas = {};
@@ -2997,7 +3035,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var nodo = h('div', {}, [
       h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn abre-menu solo-aqui', onclick: function (e) {
         menuFlot(e.currentTarget, [{ texto: 'Por hora', accion: nuevaRutina }, { texto: 'Por condición', accion: function () { editarCondicion(null); } }, { texto: 'Secuencial', accion: function () {
-          if (WEB || !puente) return sinPuente();
+          if (cerrada() || !puente) return sinPuente();
           elegirSkill('Nueva secuencia: ¿qué skill va primero?', 'Después eliges cuál se lanza cuando termine.', null, null, function (n) { var a = skillPorNombre(n); if (!a) return avisar('Elige una skill de la lista'); encadenarSkill(a); });
         } }]);
       } }, [svg('mas'), 'Nueva rutina'])]),
@@ -3525,7 +3563,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     nodo.appendChild(h('div', { class: 'tarjeta lista' }, l.map(function (k) {
       return h('div', { class: 'cadena' }, [
         eslabon(k.a, 'a'), h('span', { class: 'flecha' }, svg('flecha')), eslabon(k.b, 'b', k.texto), botonesModo(k.modo, function (m) { modoCadena(k, m); }),
-        k.pendiente ? h('span', { class: 'pendiente-aviso pend', title: 'Pulsa «Copiar a IA» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : h('span'),
+        k.pendiente ? h('span', { class: 'pendiente-aviso pend', title: 'Pulsa «' + rotIA() + '» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : h('span'),
         k.rutina ? h('span') : h('button', { class: 'mas', 'aria-label': 'Más opciones', onclick: function (e) { menuFlot(e.currentTarget, [{ texto: 'Cambiar', accion: function () { encadenarSkill(k.a); } }, { texto: 'Quitar', peligro: true, accion: function () { if (!puente) return sinPuente(); quitarCadena(k.a); } }]); } }, svg('puntos'))
       ]);
     })));
@@ -3533,7 +3571,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return nodo;
   }
   function editarRutina(r) {
-    if (WEB || !puente) return sinPuente();
+    if (cerrada() || !puente) return sinPuente();
     editarDisparador('¿Cuándo se lanza «' + r.nombre + '»?', r.disparador, function (disp, donde) {
       r.disparador = disp; r.cuando = disp.texto; r.donde = donde; r.pendiente = r.pendiente || 'cambiar';
       var s = D.skills.filter(function (x) { return x.nombre === r.skill; })[0]; if (s) s.programada = disp.texto;
@@ -3617,11 +3655,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       return h('div', { class: 'cond hora' + (r.activa ? '' : ' apagada') + (fr ? ' falla' : '') }, [
         h('div', { class: 'si' }, [d.texto || r.cuando, h('small', {}, sub)]),
         h('div', { class: 'hace' }, [h('b', {}, r.nombre), r.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : r.skill }, r.skill) : null, r.que && r.que !== r.nombre ? h('span', {}, r.que) : null,
-          r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «Copiar a Claude» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
-          fr ? bloqueFallo(fr) : null]),
+          r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «' + rotIA() + '» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
+          estadoIA('rutina:' + deIA(r.id)), fr ? bloqueFallo(fr) : null]),
         puedeProponer(r) ? botonesModo(modoDe(r), function (m) { modoRutina(r, m); }) : h('span', { class: 'modo-fijo', title: 'Esta solo puede ir en automático' }, 'Automático'),
         h('div', { class: 'acc-hora' }, [fr ? botonMartillo(fr) : null,
-          h('button', { class: 'btn-coment', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: 'Ejecutar ahora (copia el texto para Claude)', onclick: function () { ejecutarAhora(r); } }, svg('play'))]),
+          h('button', { class: 'btn-coment', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: directoIA() ? 'Ejecutar ahora: se la manda a tu IA' : 'Ejecutar ahora (copia el texto para tu IA)', onclick: function () { ejecutarAhora(r); } }, svg('play'))]),
         h('button', { class: 'interruptor' + (r.activa ? ' on' : ''), role: 'switch', 'aria-checked': r.activa ? 'true' : 'false', 'aria-label': (r.activa ? 'Pausar ' : 'Activar ') + r.nombre, onclick: function () { pausarRutina(r); } }),
         h('button', { class: 'mas', 'aria-label': 'Cambiar cuándo se lanza ' + r.nombre, title: 'Cambiar cuándo', onclick: function () { editarRutina(r); } }, svg('lapiz'))
       ]);
@@ -3691,10 +3729,10 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // ---------- Por condición ----------
   // Una tabla: cuando pasa algo (acaba una reunión, falta una hora para una sesión…) → qué skill → si Claude la lanza solo o te la propone.
   // La rutina que la lee cada hora es la que lleva `evalua_condiciones: true` (o su skill). Cambiar una fila solo toca datos.js:
-  // la rutina la lee en su siguiente pasada, así que no hace falta «Copiar a IA».
+  // la rutina la lee en su siguiente pasada, así que no hace falta «Enviar a IA».
   function rutinaCondiciones() { return D.rutinas.filter(function (r) { return r.evalua_condiciones; })[0]; }
   function editarCondicion(c, skillPrevia) {
-    if (WEB || enRemoto() || !puente) return sinPuente();
+    if (cerrada() || enRemoto() || !puente) return sinPuente();
     var nueva = !c, x = Object.assign({ condicion: '', skill: skillPrevia || '', accion: '', modo: 'propone', activa: true }, c || {});
     dialogo(function (cerrar) {
       var si = h('textarea', { rows: 1, placeholder: 'Acaba una reunión de equipo', oninput: function () { x.condicion = this.value; } }); si.value = x.condicion;
@@ -4230,11 +4268,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var antes = {}; rayo.lista.forEach(function (r) { antes[r.id] = r.estado; });
     var distinto = JSON.stringify(rayo) !== JSON.stringify(j);
     rayo = j;
-    j.lista.forEach(function (r) { if (antes[r.id] && antes[r.id] !== r.estado && (r.estado === 'hecho' || r.estado === 'fallo')) avisar((r.estado === 'hecho' ? 'Hecho: ' : 'No salió: ') + r.nombre + ', «' + r.paso + '»'); });
+    j.lista.forEach(function (r) { if (antes[r.id] && antes[r.id] !== r.estado && (r.estado === 'hecho' || r.estado === 'fallo')) avisar((r.estado === 'hecho' ? 'Hecho: ' : 'No salió: ') + r.nombre + (r.tipo === 'encargo' ? '' : ', «' + r.paso + '»')); });
     return distinto;
   }
   setInterval(function () {
-    if (!puente || (actual !== 'procesos' && actual !== 'skills' && actual !== 'rutinas') || document.hidden || !rayo.lista.some(rayoVivo)) return;
+    if (!puente || ['procesos', 'skills', 'rutinas', 'buzon', 'decisiones', 'conectores', 'calendario'].indexOf(actual) < 0 || document.hidden || !rayo.lista.some(rayoVivo)) return;
     api('/api/rayo').then(function (j) { if (rayoNuevo(j) && !ocupado()) pintar(); }, function () {});
   }, 3000);
   // Al entrar en la pestaña se pone al día la tabla (una vez, no en cada repintado); el servidor no la repite en 10 min.
@@ -4285,9 +4323,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         [h('option', { value: '' }, 'Todos los procesos')].concat(ps.map(function (p) { return h('option', { value: p.id, selected: p.id === filtroProc ? 'selected' : null }, p.nombre); }))) : null,
       h('select', { 'aria-label': 'Cliente o reunión', onchange: function () { filtroInst = this.value; ponerFiltroUrl(); pintar(); } },
         [h('option', { value: '' }, filtroProc ? 'Todos los de este proceso' : 'Todos los clientes y reuniones')].concat(insts.map(function (i) { return h('option', { value: i.k, selected: i.k === filtroInst ? 'selected' : null }, i.t); }))),
-      coments.length ? h('button', { class: 'btn principal', title: 'Copia tus comentarios en un texto para pegarlo en un chat de tu IA', onclick: function () {
-        copiarAClaude(textoComentarios(coments), 'Copiado. Pégalo en un chat de tu IA y lo aplica');
-      } }, [svg('copiar'), 'Copiar a IA · ' + coments.length]) : null,
+      coments.length ? h('button', { class: 'btn principal', title: directoIA() ? 'Le manda tus comentarios a tu IA' : 'Copia tus comentarios en un texto para pegarlo en un chat de tu IA', onclick: function () {
+        aLaIA(textoComentarios(coments), coments.length + (coments.length === 1 ? ' comentario' : ' comentarios') + ' de Mis procesos', { de: 'comentarios', copiado: 'Copiado. Pégalo en un chat de tu IA y lo aplica' });
+      } }, [icoIA(), rotIA() + ' · ' + coments.length]) : null, coments.length ? estadoIA('comentarios') : null,
       coments.length ? h('button', { class: 'btn suave', title: 'Borra todos los comentarios', onclick: function () {
         if (enRemoto() || !puente) return sinPuente();
         var antes = coments.slice(); D.comentarios_procesos = []; comentAbierto = null; guardar(); pintar();
@@ -4311,7 +4349,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
             h('span', { class: 'que-toca' }, [x.quien ? iconoPaso(x) : null, h('span', {}, [x.texto, x.pp ? ppEstadoFila(x.pp) : x.nota ? h('small', {}, x.nota) : x.estado === 'retrasado' && (x.falta || x.quien === 'claude') ? h('small', {}, x.falta || (loActivaYo(x) ? fraseQuien(x) : 'Le tocaba a Claude y no ha salido')) : x.quien ? h('small', {}, loActivaYo(x) || loRevisaYo(x) ? fraseQuien(x) : QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) ? estadoRayoFila(rayoDe(x)) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' ? ' tarde' : '') }, cuando),
-            WEB || x.pp && x.pp.tipo === 'rutina' ? h('span') : h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
+            cerrada() || x.pp && x.pp.tipo === 'rutina' ? h('span') : h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
             h('span', { class: 'acc-toca' }, x.pp ? ppBotones(x) : [conRayo(x) ? botonRayo(x) : null, x.clave ? botonPosponer(x) : null, typeof x.k === 'number' && !x.p.sincronizado ? h('button', { class: 'btn suave at-hecho', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
@@ -4337,7 +4375,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function nuevoExpediente(p) {
     var es = p.ejecuciones || [], uni = p.unidad || 'caso';
     return (function nuevo() {
-      if (WEB || enRemoto() || !puente) return sinPuente();
+      if (cerrada() || enRemoto() || !puente) return sinPuente();
       var ref = '';
       dialogo(function (cerrar) {
         var inp = h('input', { type: 'text', placeholder: p.ejemplo_unidad || '', oninput: function () { ref = this.value; } });
@@ -4375,7 +4413,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var es = p.ejecuciones || [];
     function nueva() {
       if (pasosEnOrden(p).some(function (x) { return x.tipo; })) return nuevoExpediente(p);
-      if (WEB || enRemoto() || !puente) return sinPuente();
+      if (cerrada() || enRemoto() || !puente) return sinPuente();
       var nom = '', tipo = 'cliente';
       dialogo(function (cerrar) {
         var inp = h('input', { type: 'text', placeholder: 'Guillermo', oninput: function () { nom = this.value; } });
@@ -4391,7 +4429,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       });
     }
     var nodo = h('section', { class: 'seguimiento' }, [
-      h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), p.sincronizado || WEB ? null : h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
+      h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), p.sincronizado || cerrada() ? null : h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
       h('div', { class: 'leyenda-estado' }, (pasosEnOrden(p).some(loRevisaYo) ? estadosDe({ lo_revisa: 'yo', quien: 'claude' }) : ESTADOS).map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat(p.sincronizado ? [h('span', {}, 'Lo marcan tu app y tus skills; se pone al día solo cada minuto.')] : [h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]).concat(!p.sincronizado && p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : []))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
@@ -4495,7 +4533,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     p.then(function () { if (location.hash === donde && actual === 'cerebro') pintar(); }, function () { if (location.hash === donde && actual === 'cerebro') pintar(); });
     return p;
   }
-  function cerEspera(p) { return p.error && WEB && webMac.apagado ? h('p', { class: 'cb-cargando' }, 'Tus fichas solo se ven con tu Mac encendido.') : p.error ? h('p', { class: 'cb-error' }, 'No se ha podido leer: ' + p.error) : h('p', { class: 'cb-cargando' }, 'Leyendo tu cerebro…'); }
+  function cerEspera(p) { return p.error && WEB && webMac.apagado ? h('p', { class: 'cb-cargando' }, 'Tu cerebro solo se ve con tu Mac encendido.') : p.error ? h('p', { class: 'cb-error' }, 'No se ha podido leer: ' + p.error) : h('p', { class: 'cb-cargando' }, 'Leyendo tu cerebro…'); }
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
   function cuando(iso) {
     var d = new Date(iso); if (isNaN(d)) return '';
@@ -4528,7 +4566,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function cerBuscador(valor) {
     var t = null;
-    var inp = h('input', { id: 'cb-q', type: 'search', value: valor || '', placeholder: WEB ? 'Buscar en tus fichas' : 'Buscar en fichas, resultados y fuentes', 'aria-label': 'Buscar en el cerebro', oninput: function () {
+    var inp = h('input', { id: 'cb-q', type: 'search', value: valor || '', placeholder: cerrada() ? 'Buscar en tus fichas' : 'Buscar en fichas, resultados y fuentes', 'aria-label': 'Buscar en el cerebro', oninput: function () {
       var q = this.value; clearTimeout(t);
       t = setTimeout(function () {
         if (!q.trim()) { location.replace(hashCerebro('portada')); return; }
@@ -4548,7 +4586,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (c.vista === 'carpeta') return h('div', { class: 'cb' }, carpetaCerebro(c.ruta));
     if (c.vista === 'uso') return h('div', { class: 'cb cb-ancho' }, usoCerebro(c.ruta));
     if (c.vista === 'indice') return h('div', { class: 'cb' }, indiceCerebro());
-    var p = cerDatos('/api/cerebro/fichas'), pz = WEB ? { datos: { resultados: {}, fuentes: {} } } : cerDatos('/api/cerebro/zonas');   // en la web, solo las fichas
+    var p = cerDatos('/api/cerebro/fichas'), pz = cerrada() ? { datos: { resultados: {}, fuentes: {} } } : cerDatos('/api/cerebro/zonas');   // en la web sin abrir, solo las fichas
     if (!p.datos || !pz.datos) return h('div', { class: 'cb' }, [cerBuscador(''), cerEspera(p.error ? p : pz)]);
     var d = p.datos, z = pz.datos;
     function puerta(nombre, zona, txt) {
@@ -4562,26 +4600,29 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }
     return h('div', { class: 'cb cb-ancho' }, [
       cerBuscador(''),   // TDAH (10-dic): el buscador primero; las cuentas, en una línea gris
-      h('p', { class: 'estado-frase' }, [h('i'), d.principales + ' fichas · ' + (d.total - d.principales) + ' partes' + (WEB ? '' : ' · ' + z.resultados.total + ' resultados · ' + z.fuentes.total + ' fuentes')]),
+      h('p', { class: 'estado-frase' }, [h('i'), d.principales + ' fichas · ' + (d.total - d.principales) + ' partes' + (cerrada() ? '' : ' · ' + z.resultados.total + ' resultados · ' + z.fuentes.total + ' fuentes')]),
       h('a', { class: 'tarjeta cb-larga', href: hashCerebro('indice') }, [svg('cerebro'), h('div', { class: 'txt' }, [h('b', {}, 'Índice'), h('p', {}, 'Lo que el cerebro sabe, un tema por ficha. Pulsa para ver todas.')]), h('span', { class: 'n' }, d.principales + ' fichas · ' + (d.total - d.principales) + ' partes'), svg('sigue')]),
       h('a', { class: 'tarjeta cb-larga', href: hashCerebro('uso') }, [svg('reloj'), h('div', { class: 'txt' }, [h('b', {}, 'Ver uso de las fichas')]), h('span', { class: 'n' }, 'mapa de calor y ranking'), svg('sigue')]),
-      WEB ? null : h('div', { class: 'cb-puertas' }, [
+      cerrada() ? null : h('div', { class: 'cb-puertas' }, [
         puerta('Resultados', z.resultados, 'Lo entregado, por área y fecha: informes, páginas y datos.'),
         puerta('Fuentes', z.fuentes, 'De dónde sale lo que dicen las fichas: sesiones, grabaciones de Plaud y material.')]),
     ]);
   }
+  var cerTodo = null;
   function pintarResultados() {
     var hueco = document.getElementById('cb-resultados'); if (!hueco) return;
-    var q = cer.q || '', ruta = '/api/cerebro/buscar?q=' + encodeURIComponent(q);
+    var q = cer.q || '', todo = !WEB || cerTodo === q, ruta = '/api/cerebro/buscar?q=' + encodeURIComponent(q) + (todo || cerrada() ? '' : '&solo=fichas');   // en la web, primero las fichas: lo demás se pide aparte
     var p = cerPedir(ruta);
     var poner = function () {
       if (cer.vista !== 'buscar' || cer.q !== q) return;
       hueco.textContent = '';
       if (!p.datos) { hueco.appendChild(cerEspera(p)); return; }
       var d = p.datos, total = d.fichas.length + d.resultados.length + d.fuentes.length;
-      if (!total) { hueco.appendChild(h('div', { class: 'vacio' }, 'Nada en tu cerebro con «' + q + '».')); return; }
+      var mas = todo || cerrada() ? null : h('p', { style: 'margin-top:18px' }, h('button', { class: 'btn', onclick: function () { cerTodo = q; pintarResultados(); } }, [svg('lupa'), 'Buscar también en resultados y fuentes']));
+      if (!total) { if (mas) hueco.appendChild(mas); hueco.appendChild(h('div', { class: 'vacio' }, 'Nada en tu cerebro con «' + q + '».')); return; }
       hueco.appendChild(grupo('Fichas', d.fichas, function (f) { return h('a', { class: 'cb-fila', href: hashCerebro('ficha', f.id) }, [h('b', {}, f.titulo), f.parte ? h('span', { class: 'ruta' }, 'Parte de ' + f.parte) : null, f.frase ? h('p', {}, cerTexto(f.frase)) : null, f.recorte ? h('p', { class: 'recorte' }, cerTexto(f.recorte)) : null]); }));
-      (WEB ? [] : [['Resultados', d.resultados], ['Fuentes', d.fuentes]]).forEach(function (g) {
+      if (mas) hueco.appendChild(mas);
+      (!todo || cerrada() ? [] : [['Resultados', d.resultados], ['Fuentes', d.fuentes]]).forEach(function (g) {
         hueco.appendChild(grupo(g[0], g[1], function (a) {
           var hijos = [h('b', {}, a.titulo || a.nombre), h('span', { class: 'ruta' }, a.ruta), a.recorte ? h('p', { class: 'recorte' }, cerTexto(a.recorte)) : null];
           return cerRutaArchivo(a, hijos, 'cb-fila');
@@ -5498,9 +5539,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var hay = cl.falta === 'conectar';
     return h('div', { class: 'bloqueo' }, [h('div', { class: 'grande' }, svg('calendario')),
       h('h2', {}, hay ? 'Conecta tu Google Calendar' : 'Falta preparar la conexión con Google'),
-      h('p', {}, hay ? 'Se abre Google, eliges tu cuenta y das permiso. Solo se usa en este ordenador.' : 'Se hace una vez y tu IA te lleva de la mano: tú solo inicias sesión en Google. Copia el prompt y pégalo en un chat.'),
-      hay ? h('a', { class: 'btn principal', href: '/api/calendario/conectar' }, 'Conectar')
-        : h('button', { class: 'btn principal', onclick: function () { copiarAClaude('Conéctame Google Calendar a la pestaña Calendario de ' + dondeEsta() + '. Sigue el apartado «Calendario» del INSTRUCCIONES.md de esa carpeta. Haz tú todo lo que puedas, dame los pasos de uno en uno y déjame a mí solo iniciar sesión y dar el permiso. No me pidas claves por el chat.'); } }, [svg('copiar'), 'Copiar a IA'])]);
+      h('p', {}, hay ? 'Se abre Google, eliges tu cuenta y das permiso. Solo se usa en este ordenador.' : conIA('Se hace una vez y tu IA te lleva de la mano: tú solo inicias sesión en Google. Pulsa «Enviar a IA».')),
+      hay && WEB ? h('p', {}, 'Esto se hace una vez, en tu ordenador: Google solo devuelve el permiso allí.') : hay ? h('a', { class: 'btn principal', href: '/api/calendario/conectar' }, 'Conectar')
+        : h('button', { class: 'btn principal', onclick: function () { aLaIA('Conéctame Google Calendar a la pestaña Calendario de ' + dondeEsta() + '. Sigue el apartado «Calendario» del INSTRUCCIONES.md de esa carpeta. Haz tú todo lo que puedas, dame los pasos de uno en uno y déjame a mí solo iniciar sesión y dar el permiso. No me pidas claves por el chat.', 'Conectar Google Calendar', { de: 'calendario' }); } }, [icoIA(), rotIA()]), estadoIA('calendario')]);
   }
   function vistaCalendario() {
     if (cl.falta) { if (!cl.cargando && Date.now() - cl.en > 15000) clLeer(); return clSinConectar(); }
@@ -5574,9 +5615,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return h('div', { class: 'cl' + (semana ? ' semana' : '') }, [cab, cabCols, filaTodo, cuerpo]);
   }
 
-  // ---------- Decisiones (decisiones.mjs): opciones, comentario y un solo «Copiar a IA» ----------
+  // ---------- Decisiones (decisiones.mjs): opciones, comentario y un solo «Enviar a IA» ----------
   var dc = { lista: null, error: null, verTomadas: false, abiertas: {}, enVuelo: 0, t: {}, sinGuardar: {}, cola: Promise.resolve() };
-  // Tres estados: por decidir → «Tu IA está en ello» (al copiar las contestadas) → cerradas (cuando dice qué ha hecho).
+  // Tres estados: por decidir → «Tu IA está en ello» (al enviar las contestadas) → cerradas (cuando dice qué ha hecho).
   function dcEnEllo() { return (dc.lista || []).filter(function (d) { return d.estado === 'en ello'; }); }
   function dcPendientes() { return (dc.lista || []).filter(function (d) { return d.estado !== 'tomada' && d.estado !== 'descartada' && d.estado !== 'en ello'; }); }
   function dcContestada(d) { return !!((d.elegidas || []).length || (d.comentario || '').trim()); }
@@ -5640,7 +5681,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function dcCopiar() {
     var l = dcPendientes().filter(dcContestada);
     l.forEach(dcSoltarComentario);
-    copiarAClaude(dcTexto(), null, function () { dcEntregar(l); avisar('Copiado. Pégalo en un chat de tu IA', function () { dcEntregar(l, true); }); });
+    var t = dcTexto(), n = l.length, va = function () { aLaIA(t, n + (n === 1 ? ' decisión' : ' decisiones'), { de: 'decisiones', hecho: function () { dcEntregar(l); }, deshacer: function () { dcEntregar(l, true); }, copiado: 'Copiado. Pégalo en un chat de tu IA' }); };
+    if (directoIA()) dc.cola = dc.cola.then(va); else va();   // primero se guarda lo último que has marcado
   }
   function dcElegido(d) {
     var el = (d.opciones || []).filter(function (o) { return (d.elegidas || []).indexOf(o.id) >= 0; }).map(function (o) { return o.texto; }).join(' · ');
@@ -5713,7 +5755,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return h('div', {}, [
       pend.length ? h('div', {}, pend.map(dcTarjeta)) : h('div', { class: 'vacio' }, 'Nada por decidir.'),
       pend.length ? h('div', { class: 'tarjeta dc-barra' }, [h('span', {}, dcCuantas()),
-        h('button', { class: 'btn principal', disabled: pend.some(dcContestada) ? null : 'disabled', onclick: dcCopiar }, [svg('copiar'), 'Copiar a IA'])]) : null,
+        h('button', { class: 'btn principal', disabled: pend.some(dcContestada) ? null : 'disabled', onclick: dcCopiar }, [icoIA(), rotIA()])]) : null, estadoIA('decisiones'),
       ello.length ? h('div', { class: 'dc-tomadas' }, [
         h('button', { class: 'btn suave', 'aria-expanded': dc.verEllo ? 'true' : 'false', onclick: function () { dc.verEllo = !dc.verEllo; pintar(); } }, [svg(dc.verEllo ? 'arriba' : 'abajo'), 'Tu IA está en ello · ' + ello.length]),
         dc.verEllo ? h('div', { class: 'tarjeta dc-tomada-caja' }, ello.map(function (d) {
@@ -5873,7 +5915,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function bzContar() {
     var n = bzParaClaude().length;
     var b = document.getElementById('bz-copiar'); if (!b) return;
-    b.lastChild.textContent = n ? 'Copiar a IA (' + n + ')' : 'Copiar a IA';
+    b.lastChild.textContent = rotIA() + (n ? ' (' + n + ')' : '');
     b.classList.toggle('principal', !!n);
     var v = document.getElementById('bz-vaciar'); if (v) v.hidden = !n;
   }
@@ -5882,11 +5924,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     lista.forEach(function (x) { var c = bzComentario(x).trim(); bzGuardar(x.id, { copiado: c }); });
     bzContar();
   }
-  // «Vaciar»: deja a cero el «Copiar a IA» sin copiar nada (los comentarios no se borran de sus tarjetas).
+  // «Vaciar»: deja a cero el «Enviar a IA» sin enviar nada (los comentarios no se borran de sus tarjetas).
   function bzVaciar() {
     var lista = bzParaClaude(); if (!lista.length) return;
     bzMarcarCopiados(lista);
-    avisar('Vaciado: ' + lista.length + (lista.length === 1 ? ' comentario ya no sale' : ' comentarios ya no salen') + ' en «Copiar a IA».');
+    avisar('Vaciado: ' + lista.length + (lista.length === 1 ? ' comentario ya no sale' : ' comentarios ya no salen') + ' en «' + rotIA() + '».');
   }
   function bzLista() { return (bz.datos && bz.datos.bandeja && Array.isArray(bz.datos.bandeja.elementos)) ? bz.datos.bandeja.elementos.filter(function (x) { return x && x.id; }) : []; }
   function bzCopiar() {
@@ -5906,8 +5948,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       else if (ex.recibido) t += 'Lo he marcado: recibido.\n';
       t += 'Mi comentario:\n' + bzComentario(x).trim() + '\n';
     });
-    copiarAClaude(t, 'Copiado: ' + con.length + (con.length === 1 ? ' comentario' : ' comentarios') + '. Pégalo en un chat de tu IA');
-    bzMarcarCopiados(con);
+    var cuantos = con.length + (con.length === 1 ? ' comentario' : ' comentarios');
+    aLaIA(t, cuantos + ' del Buzón', { de: 'buzon', hecho: function () { bzMarcarCopiados(con); }, aviso: 'Enviado a tu IA: ' + cuantos, copiado: 'Copiado: ' + cuantos + '. Pégalo en un chat de tu IA' });
   }
   // Los enlaces de un mensaje se pueden pinchar (se abren en otra pestaña).
   function bzConEnlaces(t) {
@@ -5979,7 +6021,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     function enlazar() { var u = bzEnlace(x, area.value); if (u) { enviar.setAttribute('href', u); enviar.removeAttribute('aria-disabled'); } else { enviar.removeAttribute('href'); enviar.setAttribute('aria-disabled', 'true'); } }
     var area = h('textarea', { class: 'bz-texto', rows: 1, 'aria-label': 'Respuesta', oninput: function () { bz.borr[x.id] = this.value; enlazar(); bzGuardarLuego(x.id, 'texto', this.value); } });
     area.value = bzTexto(x); enlazar();
-    var areaC = h('textarea', { id: 'bz-com-' + x.id, class: 'bz-texto bz-com solo-aqui', rows: 1, 'aria-label': 'Comentario para tu IA', placeholder: x.clave && (bzEstado().ignorados || {})[x.clave] ? 'Por qué no te interesa, si quieres (le llega a tu IA con «Copiar a IA»)…' : 'Qué quieres que haga tu IA con esto…', oninput: function () { bz.com[x.id] = this.value; bzGuardarLuego(x.id, 'comentario', this.value); bzContar(); } });
+    var areaC = h('textarea', { id: 'bz-com-' + x.id, class: 'bz-texto bz-com solo-aqui', rows: 1, 'aria-label': 'Comentario para tu IA', placeholder: x.clave && (bzEstado().ignorados || {})[x.clave] ? 'Por qué no te interesa, si quieres (le llega a tu IA con «' + rotIA() + '»)…' : 'Qué quieres que haga tu IA con esto…', oninput: function () { bz.com[x.id] = this.value; bzGuardarLuego(x.id, 'comentario', this.value); bzContar(); } });
     areaC.value = bzComentario(x);
     var estado = h('span', { class: 'bz-estado' + (env && (env.estado === 'abierto' || env.estado === 'fallido') ? ' mal' : '') },
       env && env.estado === 'enviando' ? (porGmail ? 'Enviando desde tu Gmail…' : 'Enviando por WhatsApp…')
@@ -6326,8 +6368,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function bzSinConectar() {
     return h('div', { class: 'bloqueo' }, [h('div', { class: 'grande' }, svg('buzon')),
       h('h2', {}, 'Conecta tu WhatsApp y tu correo'),
-      h('p', {}, 'Los mensajes que esperan respuesta llegarán aquí solos. No se contesta nada por ti. Copia el prompt, pégalo en un chat y tu IA lo deja conectado.'),
-      h('button', { class: 'btn principal', onclick: function () { copiarAClaude('Conéctame WhatsApp y Gmail a la pestaña Buzón de ' + dondeEsta() + '. Sigue el apartado «Buzón» del INSTRUCCIONES.md de esa carpeta: que los mensajes lleguen solos y que no se responda nada por mí. Haz tú todo lo que puedas y déjame a mí solo iniciar sesión y dar permisos. No me pidas claves por el chat.'); } }, [svg('copiar'), 'Copiar a IA'])]);
+      h('p', {}, conIA('Los mensajes que esperan respuesta llegarán aquí solos. No se contesta nada por ti. Para que tu IA lo conecte, pulsa «Enviar a IA».')),
+      h('button', { class: 'btn principal', onclick: function () { aLaIA('Conéctame WhatsApp y Gmail a la pestaña Buzón de ' + dondeEsta() + '. Sigue el apartado «Buzón» del INSTRUCCIONES.md de esa carpeta: que los mensajes lleguen solos y que no se responda nada por mí. Haz tú todo lo que puedas y déjame a mí solo iniciar sesión y dar permisos. No me pidas claves por el chat.', 'Conectar el Buzón', { de: 'buzon' }); } }, [icoIA(), rotIA()]), estadoIA('buzon')]);
   }
   // Lo último que ha llegado, arriba. El que no trae fecha se queda junto al que tenía delante.
   function bzPorLlegada(l) {
@@ -6359,11 +6401,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       return h('option', { value: g, selected: bz.cat === g ? 'selected' : null }, g + ' · ' + (nCat[g] || 0)); })));
     var barra = h('div', { class: 'bz-barra' }, [filtro('todos', 'Todos'), filtro('whatsapp', 'WhatsApp'), filtro('correo', 'Correo'), cats.length > 1 || bz.cat ? selCat : null,
       h('span', { id: 'bz-llegada', class: 'hora' }, bzTextoLlegada(b.hora)), bzBotonActualizar(),
-      h('button', { id: 'bz-copiar', class: 'btn', onclick: bzCopiar }, [svg('copiar'), h('span', {}, 'Copiar a IA')]),
-      h('button', { id: 'bz-vaciar', class: 'btn suave solo-aqui', title: 'Quita del «Copiar a IA» los comentarios que quedan, sin copiarlos', onclick: bzVaciar }, 'Vaciar')]);
-    // «Nuevo mensaje» va arriba a la derecha, encima de «Copiar a IA».
+      h('button', { id: 'bz-copiar', class: 'btn', onclick: bzCopiar }, [icoIA(), h('span', {}, rotIA())]),
+      h('button', { id: 'bz-vaciar', class: 'btn suave solo-aqui', title: 'Quita del «' + rotIA() + '» los comentarios que quedan, sin pasárselos', onclick: bzVaciar }, 'Vaciar')]);
+    // «Nuevo mensaje» va arriba a la derecha, encima de «Enviar a IA».
     var arriba = h('div', { class: 'bz-arriba solo-aqui' }, [h('button', { class: 'btn bz-nuevo-btn' + (bz.nv.abierto ? ' abierto' : ''), 'aria-expanded': bz.nv.abierto ? 'true' : 'false', onclick: function () { bz.nv.abierto = !bz.nv.abierto; pintar(); if (bz.nv.abierto) setTimeout(function () { var i = document.getElementById('bz-buscar'); if (i && !bz.nv.para) i.focus(); }, 0); } }, [svg('lapiz'), h('span', {}, 'Nuevo mensaje')])]);
-    var cuerpo = [bandaSinClaude(), arriba, barra].filter(Boolean);
+    var cuerpo = [bandaSinClaude(), arriba, barra, estadoIA('buzon')].filter(Boolean);
     if (bz.nv.abierto) cuerpo.push(bzNuevo());
     var lle = (bzInfo && bzInfo.llegada) || bz.datos.llegada;
     if (!bzLista().length && !(lle && lle.sitios.length)) return h('div', { class: 'bz' }, [arriba, bz.nv.abierto ? bzNuevo() : null, bzSinConectar()]);
@@ -6423,7 +6465,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     apps: ['Tus apps en cuadrícula; los artefactos, en su filtro.', 'Las retiradas van plegadas al final.'],
     procesos: ['Retrasado: ya tendría que estar hecho; debajo dice qué falta.', 'Toca hoy: es para hoy.', 'Próximamente: aún no es su día.', 'El rayo y «Ejecutar» se lo mandan a Claude ya; la fila dice si lo ha recogido, si lo está haciendo y cómo acaba.', '«Hecho» salta al paso siguiente.', 'El despertador la pospone: no sale hasta el día que elijas. Las pospuestas están al final.', '«Pasar todo a hoy» vacía lo retrasado; se puede deshacer.', 'Dentro de un proceso, el número rojo enseña los pasos de cada skill.'],
     buzon: ['Lo último que ha llegado, arriba. Filtra por canal o por categoría.', 'Cada tarjeta: quién te escribe, qué dice y dónde contestarle.', 'Nada sale solo: pulsa «Enviar» o ábrelo en tu WhatsApp o tu Gmail con el texto puesto.', 'Lo que no quieras contestar, descártalo: se queda abajo, en «Descartados».'],
-    decisiones: ['Cada tarjeta es una decisión que ha dejado una rutina: marca una opción o escribe un comentario.', '«Copiar a IA» copia las contestadas y las pasa a «Tu IA está en ello».', 'Cuando acaba, quedan en «Cerradas» con lo que hizo.']
+    decisiones: ['Cada tarjeta es una decisión que ha dejado una rutina: marca una opción o escribe un comentario.', '«Enviar a IA» le manda las contestadas y las pasa a «Tu IA está en ello».', 'Cuando acaba, quedan en «Cerradas» con lo que hizo.']
   };
   function botonLeer(p) {
     return h('button', { type: 'button', class: 'tema leer-btn', title: 'Cómo se lee (tecla ?)', 'aria-expanded': leer.abierto ? 'true' : 'false', onclick: function () { leer.abierto = !leer.abierto; pintar(); } }, [h('b', { class: 'leer-q' }, '?'), h('span', {}, 'Cómo se lee')]);
@@ -6435,7 +6477,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (p.id === 'rutinas' && diaOn) lineas = ['«Hoy»: lo que ha corrido hoy y lo que falta, con su hora. Con las flechas, los días de antes.'].concat(lineas);
     document.body.appendChild(h('aside', { class: 'leer-panel', role: 'dialog', 'aria-label': 'Cómo se lee' }, [
       h('div', { class: 'leer-cab' }, [h('p', { class: 'ceja' }, 'Cómo se lee'), h('button', { type: 'button', class: 'tr-icono', 'aria-label': 'Cerrar', onclick: function () { leer.abierto = false; pintar(); } }, svg('cerrar'))]),
-      h('h2', {}, p.h1), h('p', { class: 'leer-sub' }, p.sub),
+      h('h2', {}, p.h1), h('p', { class: 'leer-sub' }, conIA(p.sub)),
       lineas.length ? h('ol', { class: 'leer-lista' }, lineas.map(function (l) { return h('li', {}, l); })) : null,
       h('div', { class: 'leer-teclas' }, [['J / K', 'siguiente / anterior'], ['E', 'hecho'], ['S', 'saltar'], ['1 … 9', 'cambiar de pestaña'], ['?', '«Cómo se lee»']].map(function (t) { return h('div', {}, [h('kbd', {}, t[0]), h('span', {}, t[1])]); }))
     ]));
@@ -6532,7 +6574,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var activa = document.querySelector('.navs .item.activo');
     if (activa && activa.parentNode.scrollWidth > activa.parentNode.clientWidth) activa.parentNode.scrollLeft = activa.offsetLeft - 12;
   }
-  if (WEB) { webBase = webFoto(); webEscuchar(); document.documentElement.classList.add('en-web'); }
+  if (WEB) { webBase = webFoto(); webEscuchar(); document.documentElement.classList.add('en-web'); ponerCerrada(); }
   aplicarTema(); aplicarMarca(); pintar(); comprobarPuente();
 })();
 </script>

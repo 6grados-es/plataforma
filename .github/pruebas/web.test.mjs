@@ -7,29 +7,12 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { montar, EJEMPLO } from './montar.mjs';
 import { conExtras, ON, id as nid } from './extras.mjs';
-import { webFalsa } from './web-falsa.mjs';
-import { deUrl, azar, llaveDe, cierraOrden, abreRespuesta, nombreCopia, rutasCopia, huella, hoyLocal, masDias } from '../../web-cifra.mjs';
+import { webFalsa, aparato } from './web-falsa.mjs';
+import { azar, llaveDe, cierraOrden, abreRespuesta, nombreCopia, rutasCopia, huella, hoyLocal, masDias } from '../../web-cifra.mjs';
 import { RUTAS, filtro, aplicar, copiador } from '../../web.mjs';
 
-const TXT = new TextDecoder(), espera = ms => new Promise(k => setTimeout(k, ms)), RAIZ = path.resolve(import.meta.dirname, '..', '..');
+const espera = ms => new Promise(k => setTimeout(k, ms)), RAIZ = path.resolve(import.meta.dirname, '..', '..');
 const tandas = async (l, f, n = 8) => { l = [...l]; await Promise.all(Array.from({ length: n }, async () => { while (l.length) await f(l.shift()); })); };   // de ocho en ocho: seguido tarda minutos y de golpe ahoga el puente
-// Un aparato de mentira: lo mismo que hace sw.js.
-function aparato(w, galleta) {
-  const post = (que, b, h = {}) => fetch(w.url + '/api/w/' + que, { method: 'POST', headers: { 'content-type': 'application/json', origin: w.url, cookie: galleta, ...h }, body: JSON.stringify(b) });
-  const a = { id: null, llave: null, post };
-  a.manda = async (ap, llave, orden, { id = crypto.randomUUID(), cola = false, abre = llave, max = 45000 } = {}) => {
-    const x = await cierraOrden(llave, ap, id, { t: Date.now(), ...orden }); let v = await (await post('pedir', { id, aparato: ap, cola, x })).json(); const fin = Date.now() + max;
-    while (v.vivo && v.estado !== 'hecha' && v.estado !== 'no' && Date.now() < fin) v = await (await post('recoger', { id, parte: 0 })).json();
-    if (v.estado !== 'hecha') return { v, id, x }; if (v.x === 'no') return { no: true, id, x };
-    const partes = [v.x]; for (let i = 1; i < v.de; i++) partes.push((await (await post('recoger', { id, parte: i })).json()).x);
-    const r = await abreRespuesta(abre, id, partes); return { s: r.cab.s, t: r.cab.t, cuerpo: r.cuerpo, j: /json/.test(r.cab.t) ? JSON.parse(TXT.decode(r.cuerpo)) : null, id, x };
-  };
-  a.entra = async () => { const j = await (await post('llave', {})).json(); a.id = j.id; a.llave = await llaveDe(deUrl(j.llave)); return j; };
-  a.copia = async ruta => { const n = nombreCopia(ruta), v = await (await post('copia', { clave: await huella(n) })).json(); return v.x ? JSON.parse(TXT.decode((await abreRespuesta(a.llave, 'copia|' + n, [v.x])).cuerpo)) : null; };
-  a.ve = r => a.manda(a.id, a.llave, { m: 'GET', r }); a.haz = (r, c, o) => a.manda(a.id, a.llave, { m: 'POST', r, c }, o);
-  return a;
-}
-
 test('la puerta: sin sesión no sale nada, y solo entra su persona', async () => {
   const w = await webFalsa(); try {
     const pide = (r, h = {}, m = 'GET') => fetch(w.url + r, { method: m, headers: h, redirect: 'manual' });

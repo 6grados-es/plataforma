@@ -50,7 +50,7 @@ function conIcono(html) {
 let cerebro = null;
 async function elCerebro() {
   if (!abierta('cerebro')) return null;
-  if (!cerebro) { const { buscarRaiz, crearCerebro } = await import('./cerebro.mjs'); const raiz = buscarRaiz(DIR); if (raiz) cerebro = crearCerebro(raiz); }
+  if (!cerebro) { const { buscarRaiz, cerebroAparte } = await import('./cerebro.mjs'); const raiz = buscarRaiz(DIR); if (raiz) cerebro = cerebroAparte(raiz); }
   return cerebro;
 }
 // Rutinas › «Hoy» y su bloque en Inicio: lo que se ha ejecutado solo ese día (dia.mjs). Solo con {"dia": {…rutas…}} en ajustes.json.
@@ -117,11 +117,12 @@ function rayoGuion() {
   try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }
 }
 function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
-function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60).map(({ fallo, ...r }) => r) } : { encendido: false, lista: [] }; }
+function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60).map(({ fallo, texto, ...r }) => r) } : { encendido: false, lista: [] }; }
 // El rayo de la pestaña Skills: de la web solo llega el nombre de la skill; tiene que estar en datos.js y no estar retirada ni por hacer.
 function guardarRayo(r) {
   const nueva = leerRayos().concat([r]).slice(-200);
-  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1)); fs.renameSync(RAYOS + '.tmp', RAYOS);
+  for (const x of nueva) if (x.texto && (x.estado === 'hecho' || x.estado === 'fallo')) delete x.texto;   // ya no hace falta
+  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1), { mode: 0o600 }); fs.renameSync(RAYOS + '.tmp', RAYOS);
 }
 function lanzarRayoSkill(nombre, guion) {
   if (typeof nombre !== 'string' || !/^[\w:.-]{1,80}$/.test(nombre)) throw Object.assign(new Error('nombre de skill no válido'), { status: 400 });
@@ -152,11 +153,26 @@ function lanzarRayoArreglo(ficha, guion) {
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
 }
-function lanzarRayo({ proceso, instancia, paso, skill, arreglo }) {
+// «Enviar a IA»: lo que has escrito o marcado en una pestaña (comentarios, decisiones, cambios por aplicar) le llega a tu IA tal cual. `de`
+// dice de qué botón sale, para enseñar ahí mismo si lo ha recogido.
+function lanzarRayoEncargo({ texto, titulo, de }, guion) {
+  const t = typeof texto === 'string' ? texto.trim() : '';
+  if (!t || t.length > 60000) throw Object.assign(new Error(t ? 'es demasiado largo: mándalo en dos veces' : 'no hay nada que enviar'), { status: 400 });
+  if (de !== undefined && (typeof de !== 'string' || !/^[\w:. -]{1,120}$/.test(de))) throw Object.assign(new Error('petición no válida'), { status: 400 });
+  const ahora = Date.now(), vivo = leerRayos().find(r => r.tipo === 'encargo' && r.texto === t && ['pendiente', 'entregado', 'en marcha'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000);
+  if (vivo) return vivo;                                                             // dos clics seguidos son el mismo encargo
+  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'encargo', proceso: null, skill: null, script: null, de: de || null,
+    nombre: String(titulo || 'Encargo').replace(/\s+/g, ' ').trim().slice(0, 120), sub: 'Tu plataforma', paso: 'Encargo escrito', texto: t, estado: 'pendiente', creado: new Date(ahora).toISOString() };
+  guardarRayo(r);
+  spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
+  return r;
+}
+function lanzarRayo({ proceso, instancia, paso, skill, arreglo, texto, titulo, de }) {
   const guion = rayoGuion();
   if (!guion) throw Object.assign(new Error('el rayo está apagado en este ordenador'), { status: 404 });
   if (skill !== undefined) return lanzarRayoSkill(skill, guion);
   if (arreglo !== undefined) return lanzarRayoArreglo(arreglo, guion);
+  if (texto !== undefined) return lanzarRayoEncargo({ texto, titulo, de }, guion);
   const p = (leerDatos().procesos || []).find(x => x.id === proceso);
   const e = p && (p.ejecuciones || []).find(x => (x.id || x.nombre) === instancia);
   const z = p && (p.fases || []).flatMap(f => f.pasos || []).find(x => x.id === paso);
@@ -587,7 +603,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/rayo') return json(res, 200, estadoRayo());   // la fila lo mira cada 3 s mientras hay uno vivo
     if (req.method === 'POST' && url.pathname === '/api/rayo') {
-      const r = lanzarRayo(await cuerpo(req));
+      const { texto, ...r } = lanzarRayo(await cuerpo(req));
       return json(res, 200, { ok: true, rayo: r, ...estadoRayo() });
     }
     if (req.method !== 'GET') return json(res, 404, { error: 'no existe' });

@@ -8,7 +8,9 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { deUrl, llaveDe, cierraOrden, abreRespuesta, nombreCopia, huella } from '../../web-cifra.mjs';
+
+const TXT = new TextDecoder(), RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sha = t => createHash('sha256').update(t).digest('hex'), oye = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const lee = req => new Promise(ok => { let c = ''; req.on('data', x => { c += x; }); req.on('end', () => ok(c)); });
@@ -65,4 +67,21 @@ export async function webFalsa({ persona = 'ana', rpc } = {}) {
   w.ajustar = (conf, mas = {}) => { const f = path.join(conf, 'ajustes.json'), a = JSON.parse(fs.readFileSync(f, 'utf8')); a.web = { direccion: w.url, ...mas }; fs.writeFileSync(f, JSON.stringify(a)); fs.mkdirSync(path.join(conf, 'web', 'aparatos'), { recursive: true }); fs.writeFileSync(path.join(conf, 'web', 'aparatos', w.comun.id + '.json'), JSON.stringify({ ...w.comun, nombre: 'La web', comun: true, creado: new Date().toISOString() })); fs.writeFileSync(path.join(conf, 'web', 'llave.json'), JSON.stringify({ url: w.bdUrl, anon: 'anon', llave: w.llave })); };
   w.cerrar = () => { s.close(); bd.close(); s.closeAllConnections?.(); bd.closeAllConnections?.(); };
   w.sha = sha; return w;
+}
+
+// Un aparato de mentira: lo mismo que hace sw.js.
+export function aparato(w, galleta) {
+  const post = (que, b, h = {}) => fetch(w.url + '/api/w/' + que, { method: 'POST', headers: { 'content-type': 'application/json', origin: w.url, cookie: galleta, ...h }, body: JSON.stringify(b) });
+  const a = { id: null, llave: null, post };
+  a.manda = async (ap, llave, orden, { id = crypto.randomUUID(), cola = false, abre = llave, max = 45000 } = {}) => {
+    const x = await cierraOrden(llave, ap, id, { t: Date.now(), ...orden }); let v = await (await post('pedir', { id, aparato: ap, cola, x })).json(); const fin = Date.now() + max;
+    while (v.vivo && v.estado !== 'hecha' && v.estado !== 'no' && Date.now() < fin) v = await (await post('recoger', { id, parte: 0 })).json();
+    if (v.estado !== 'hecha') return { v, id, x }; if (v.x === 'no') return { no: true, id, x };
+    const partes = [v.x]; for (let i = 1; i < v.de; i++) partes.push((await (await post('recoger', { id, parte: i })).json()).x);
+    const r = await abreRespuesta(abre, id, partes); return { s: r.cab.s, t: r.cab.t, cuerpo: r.cuerpo, j: /json/.test(r.cab.t) ? JSON.parse(TXT.decode(r.cuerpo)) : null, id, x };
+  };
+  a.entra = async () => { const j = await (await post('llave', {})).json(); a.id = j.id; a.llave = await llaveDe(deUrl(j.llave)); return j; };
+  a.copia = async ruta => { const n = nombreCopia(ruta), v = await (await post('copia', { clave: await huella(n) })).json(); return v.x ? JSON.parse(TXT.decode((await abreRespuesta(a.llave, 'copia|' + n, [v.x])).cuerpo)) : null; };
+  a.ve = r => a.manda(a.id, a.llave, { m: 'GET', r }); a.haz = (r, c, o) => a.manda(a.id, a.llave, { m: 'POST', r, c }, o);
+  return a;
 }

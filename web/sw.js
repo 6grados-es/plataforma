@@ -46,7 +46,7 @@ async function motor(que, b) {
   }
 }
 async function alMac(ap, m, r, c, seg) {
-  const id = crypto.randomUUID(), cola = m === 'POST' && COLA.has(r) && !(r === '/api/rayo' && c && c.proceso !== undefined), hasta = Date.now() + (m === 'GET' ? 45000 : 60000);
+  const id = crypto.randomUUID(), cola = m === 'POST' && COLA.has(r) && !(r === '/api/rayo' && c && (c.proceso !== undefined || c.texto !== undefined)), hasta = Date.now() + (m === 'GET' ? 45000 : 60000);
   let v = await motor('pedir', { id, aparato: ap.id, cola, x: await cierraOrden(ap.llave, ap.id, id, { m, r, c, t: Date.now() }) });
   while (v.vivo && v.estado !== 'hecha' && v.estado !== 'no' && Date.now() < hasta) v = await motor('recoger', { id, parte: 0 });
   if (v.estado === 'hecha') {
@@ -59,6 +59,7 @@ async function alMac(ap, m, r, c, seg) {
   throw falla('lento', m === 'GET' ? 'Tu Mac tarda en contestar.' : 'Tu Mac no ha contestado: comprueba si se ha hecho antes de repetirlo.', 504);
 }
 const json = (j, s = 200) => new Response(JSON.stringify(j), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const nota = m => new Response(String(m || 'No se ha podido abrir.'), { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });   // en su propia pestaña
 const enCurso = new Map();
 async function api(req, u) {
   let ap; try { ap = await miLlave(); } catch (e) { return json({ error: e.message, web: e.tipo }, e.status || 500); }
@@ -69,11 +70,13 @@ async function api(req, u) {
       const { cab, cuerpo } = await p;
       if (!/json/.test(cab.t)) return archivo(req, cab, cuerpo);
       const txt = new TextDecoder().decode(cuerpo);
+      if (req.mode === 'navigate' && cab.s !== 200) return nota(JSON.parse(txt).error);
       if (cab.s === 200 && GUARDA.test(u.pathname)) await guarda(ap, ruta, JSON.parse(txt)).catch(() => {});
       return new Response(txt, { status: cab.s, headers: { 'Content-Type': cab.t, 'Cache-Control': 'no-store' } });
     } catch (e) {
       const v = e.tipo === 'sesion' || e.tipo === 'quitado' ? null : (e.tipo !== 'red' && await copia(ap, ruta)) || (GUARDA.test(u.pathname) ? await visto(ap, ruta) : null);
       if (v) { dice({ que: 'guardado', de: v.t }); return json(v.j); }
+      if (req.mode === 'navigate') return nota(e.message);
       return json({ error: e.message, web: e.tipo }, e.status || 500);
     }
   }
@@ -88,6 +91,8 @@ async function api(req, u) {
 function archivo(req, cab, b) {
   const h = { 'Content-Type': cab.t, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Content-Security-Policy': "default-src 'none'; sandbox" };
   if (cab.d) h['Content-Disposition'] = 'attachment';
+  // Un archivo del cerebro se abre en su pestaña, aislado como en tu ordenador: su código no puede leer nada de aquí ni pedir nada en tu nombre.
+  if (cab.a) { h['Content-Security-Policy'] = 'sandbox allow-scripts allow-popups'; h['Referrer-Policy'] = 'no-referrer'; if (cab.t === 'application/pdf') delete h['Content-Security-Policy']; }
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
   if (!m || (!m[1] && !m[2])) return new Response(b, { status: cab.s, headers: h });
   const n = b.length, i = m[1] ? Number(m[1]) : Math.max(0, n - Number(m[2])), f = m[1] && m[2] ? Math.min(n - 1, Number(m[2])) : n - 1;

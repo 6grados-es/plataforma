@@ -6,7 +6,9 @@
 //   node web.mjs llave             hace la llave de la web, o la cambia por otra (WEB_LLAVE, README) · node web.mjs estado
 // Se enciende con `web` en ajustes.json: { "direccion": "https://…", "privado": ["palabra", …] }. La llave de la base va en
 // web/llave.json, en la misma carpeta de ajustes y solo para tu usuario.
-// De la web nunca llega una orden de terminal ni un texto que sea un encargo a tu IA: solo lo de LEE y HACE, con sus campos.
+// De la web nunca llega una orden de terminal: solo lo de LEE y HACE, con sus campos. De fábrica tampoco llega texto escrito para tu IA ni se
+// crea nada: eso (LEE_ABIERTA, HACE_ABIERTA) solo con "abierto": true en `web`, que lo decide su dueño: quien entre con su cuenta podrá
+// dar órdenes escritas a su IA y escribir en su nombre.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,8 +89,29 @@ const HACE = {
   '/api/tabla': { forma: {} },
   '/api/web/cambios': { cola: true, forma: { cambios: v => Array.isArray(v) && v.length > 0 && v.length <= 60 } },
 };
-const enCola = (r, b) => { const q = HACE[r].cola; return typeof q === 'function' ? q(b) : !!q; };
-export const COLA = Object.keys(HACE).filter(r => HACE[r].cola), RUTAS = { lee: Object.keys(LEE), hace: Object.keys(HACE) };
+// Con "abierto": true, además, todo lo que se hace en tu ordenador menos conectar Google Calendar, que vuelve a esta dirección local.
+const DEL_CEREBRO = RE(/^(?:fichas|resultados|fuentes)\/[^\0]{1,400}$/), CARPETA = RE(/^(?:resultados|fuentes)(?:\/[^\0]{1,400})?$/);
+const LEE_ABIERTA = {
+  '/api/cerebro/zonas': {}, '/api/cerebro/carpeta': { ruta: CARPETA }, '/api/cerebro/archivo': { ruta: v => v === 'INDICE.md' || DEL_CEREBRO(v) }, '/api/cerebro/crudo': { ruta: DEL_CEREBRO },
+  '/api/cerebro/buscar': { '?q': TXT(200), '?solo': UNO('fichas') }, '/api/cerebro/historial': { ruta: DEL_CEREBRO }, '/api/cerebro/version': { ruta: DEL_CEREBRO, v: RE(/^[0-9a-f]{7,40}$/) },
+  '/api/mcp': {},
+};
+const plano = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const HACE_ABIERTA = {
+  '/api/rayo': { cola: b => !!b && b.proceso === undefined && b.texto === undefined, forma: b => b && b.texto !== undefined ? { texto: TXT(60000, 1), '?titulo': TXT(200), '?de': RE(/^[\w:. -]{1,120}$/) } : HACE['/api/rayo'].forma(b) },
+  '/api/decisiones/responder': { cola: true, forma: { id: NOMBRE, '?elegidas': IDS, '?comentario': TXT(4000) } },
+  '/api/buzon': { forma: b => b && b.id !== undefined ? { id: CLAVE, cambios: c => { campos(c, { '?texto': TXT(20000), '?comentario': TXT(20000), '?copiado': TXT(20000), '?descartado': SI_NO, '?recibido': SI_NO, '?abierto': SI_NO, '?responder': SI_NO }); return true; } } : HACE['/api/buzon'].forma(b) },
+  '/api/buzon/nuevo': { mensaje: true, forma: b => b && b.canal !== undefined ? { canal: UNO('correo'), correo: TXT(300, 3), '?nombre': TXT(200), '?asunto': TXT(300), texto: TXT(20000, 1) } : { telefono: TXT(40, 5), '?nombre': TXT(200), texto: TXT(20000, 1) } },
+  '/api/buzon/llamar': { forma: { telefono: TXT(40, 5), '?nombre': TXT(200) } },
+  '/api/propuestas/comentario': { cola: true, forma: { id: CLAVE, texto: TXT(2000) } },
+  '/api/cambio': { cola: true, forma: { cambio: v => plano(v) && RE(/^[a-z-]{3,40}$/)(v.que) && JSON.stringify(v).length < 20000 } },
+  '/api/abrir': { forma: { nombre: TXT(200, 1) } },
+  '/api/mcp/conectar': { forma: { con: UNO('claude', 'codex') } }, '/api/mcp/desconectar': { forma: {} },
+};
+const lista_ = (de, mas, ab) => r => ab && Object.hasOwn(mas, r) ? mas[r] : Object.hasOwn(de, r) ? de[r] : null;
+const enCola = (h, b) => typeof h.cola === 'function' ? h.cola(b) : !!h.cola;
+const conCola = o => Object.keys(o).filter(r => o[r].cola);
+export const COLA = [...new Set([...conCola(HACE), ...conCola(HACE_ABIERTA)])], RUTAS = { lee: Object.keys(LEE), hace: Object.keys(HACE), leeAbierta: Object.keys(LEE_ABIERTA), haceAbierta: Object.keys(HACE_ABIERTA) };
 
 // ---------- lo privado: no sale en la web ----------
 // `privado` de ajustes.json: trozos de expresión regular. Lo que casa se quita antes de cifrar: la fila de una lista, la línea de una ficha.
@@ -102,21 +125,50 @@ export function filtro(palabras) {
   return { mal, limpia };
 }
 const PRIVADO = 'Privado';
-function recorta(ruta, j, F) {
+function recorta(ruta, j, F, abierto = false) {
   if (ruta === '/api/buzon' || ruta === '/api/buzon/contactos') return j;              // sus mensajes son suyos: van cifrados y no se tocan
   if (ruta === '/api/calendario') {                                                    // una cita privada se ve como hueco ocupado, sin decir qué es
     const tapa = v => Array.isArray(v) ? v.map(tapa) : v && typeof v === 'object' ? (F.mal(v.titulo) ? { id: v.id, calId: v.calId, cals: v.cals, inicio: v.inicio, fin: v.fin, todoElDia: v.todoElDia, color: v.color, invitados: 0, titulo: PRIVADO, editable: false } : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'descripcion' || k === 'lugar' ? F.limpia(x) : tapa(x)]))) : v;
     return tapa(j);
   }
-  if (ruta === '/api/estado') { const { remoto, web, ...e } = j; return { ...F.limpia(e), pantallas: j.pantallas, buzon: j.buzon ? { ...j.buzon, llamar: false } : null }; }
-  if (j && j.enlaces) for (const x of Object.values(j.enlaces)) if (x && x.ruta) x.abre = false;   // fuentes y resultados se nombran, pero no se abren
-  if (ruta === '/api/cerebro/buscar') return F.limpia({ ...j, resultados: [], fuentes: [] });
+  if (ruta === '/api/estado') { const { remoto, web, ...e } = j; return { ...F.limpia(e), pantallas: j.pantallas, ...(abierto ? { web: { abierto } } : {}), buzon: j.buzon ? { ...j.buzon, llamar: abierto && !!j.buzon.llamar } : null }; }
+  if (!abierto && j && j.enlaces) for (const x of Object.values(j.enlaces)) if (x && x.ruta) x.abre = false;   // fuentes y resultados se nombran, pero no se abren
+  if (!abierto && ruta === '/api/cerebro/buscar') return F.limpia({ ...j, resultados: [], fuentes: [] });
+  if (ruta === '/api/cerebro/archivo') return { ...F.limpia({ ...j, texto: null }), texto: String(j.texto || '').split('\n').filter(l => !F.mal(l)).join('\n') };   // línea a línea
   return F.limpia(j);
 }
 
 // ---------- cambios en datos.js: por identificador, uno a uno ----------
 const ESTADOS = ['en-marcha', 'por-revisar', 'hecho'], PESTANAS = /^(hoy|tareas|calendario|buzon|decisiones|rutinas|procesos|skills|apps|conectores|cerebro)$/;
-export function aplicar(D, est, cambios) {
+// Con la web abierta se cambia cualquier fila de estas listas. Llega cómo estaba en la web y cómo queda, y aquí solo se toca esa diferencia:
+// así no se pisa lo que haya cambiado mientras ni se pierde lo privado, que la web no ha visto.
+const FILAS = ['rutinas', 'condiciones', 'skills', 'apps', 'quitadas', 'conectores', 'procesos', 'comentarios_procesos'], SUELTOS = ['marca', 'aplazados', 'areas', 'menu', 'visibles'];
+export const claveFila = x => plano(x) ? x.id || x.nombre || x.servicio || x.cuenta || x.alias || null : null;
+const igual = (a, b) => a === b || !!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => igual(a[k], b[k]));
+const conClave = l => l.every(claveFila) && new Set(l.map(claveFila)).size === l.length;
+export function junta(real, antes, nuevo, F = filtro([])) {
+  if (igual(antes, nuevo)) return real;
+  if (plano(real) && plano(antes) && plano(nuevo)) {
+    const r = { ...real };
+    for (const k of new Set([...Object.keys(antes), ...Object.keys(nuevo)])) {
+      if (['__proto__', 'constructor', 'prototype'].includes(k) || igual(antes[k], nuevo[k])) continue;
+      if (k === 'abrir') throw err(403, 'qué programa abre una app se cambia en tu ordenador');
+      if (nuevo[k] === undefined) delete r[k]; else r[k] = junta(real[k], antes[k], nuevo[k], F);
+    }
+    return r;
+  }
+  if (Array.isArray(real) && Array.isArray(nuevo)) {
+    const a = Array.isArray(antes) ? antes : [];
+    if (real.length && [real, a, nuevo].every(conClave)) {
+      const de = (l, k) => l.find(x => claveFila(x) === k), ks = nuevo.map(claveFila), r = real.filter(x => !de(a, claveFila(x)) || ks.includes(claveFila(x))).map(x => { const k = claveFila(x), v = de(nuevo, k); return v ? junta(x, de(a, k) || x, v, F) : x; });
+      for (const x of nuevo) if (!de(real, claveFila(x)) && !de(a, claveFila(x))) r.push(x);
+      return r;
+    }
+    return nuevo.concat(real.filter(x => !F.limpia([x]).length));
+  }
+  return nuevo;
+}
+export function aplicar(D, est, cambios, { abierto = false, F = filtro([]) } = {}) {
   const avisos = [], de = (l, f, que) => { const x = (l || []).find(f); if (!x) throw err(404, 'ya no encuentro ' + que); return x; };
   for (const c of cambios) {
     const k = c && c.k;
@@ -155,6 +207,15 @@ export function aplicar(D, est, cambios) {
       D.menu = { secciones: s.map(x => { const o = campos(x, { id: RE(/^[\w-]{1,40}$/), '?nombre': TXT(40), items: v => Array.isArray(v) && v.length < 20 && v.every(i => PESTANAS.test(i)) }); return o; }) };
     } else if (k === 'visibles') {
       if (!c.visibles || typeof c.visibles !== 'object') throw err(400, 'no vale'); D.visibles = Object.fromEntries(Object.entries(c.visibles).filter(([i, v]) => PESTANAS.test(i) && typeof v === 'boolean'));
+    } else if (abierto && k === 'fila') {
+      const FILA = v => plano(v) && !!claveFila(v), o = campos(c, { k: UNO('fila'), lista: UNO(...FILAS), id: CLAVE, '?antes': FILA, '?valor': FILA }), l = D[o.lista] = D[o.lista] || [], i = l.findIndex(x => claveFila(x) === o.id);
+      if (o.valor && claveFila(o.valor) !== o.id || o.antes && claveFila(o.antes) !== o.id) throw err(400, 'fila no válida');
+      if (!o.antes && o.valor) { if (o.valor.abrir) throw err(403, 'qué programa abre una app se cambia en tu ordenador'); if (i >= 0) throw err(409, 'eso ya está'); l.push(o.valor); }
+      else if (i < 0) throw err(404, 'eso ya no está en tu plataforma');
+      else if (!o.valor) l.splice(i, 1); else l[i] = junta(l[i], o.antes, o.valor, F);
+    } else if (abierto && k === 'suelto') {
+      const o = campos(c, { k: UNO('suelto'), clave: UNO(...SUELTOS), '?antes': plano, '?valor': plano });
+      if (!o.valor) delete D[o.clave]; else D[o.clave] = o.antes && D[o.clave] ? junta(D[o.clave], o.antes, o.valor, F) : o.valor;
     } else throw err(403, 'eso se cambia en tu ordenador');
   }
   return avisos;
@@ -169,34 +230,38 @@ async function local(metodo, ruta, cuerpo) {
 const TOPE = 20 * 1024 * 1024;
 const enJson = (s, j) => ({ cab: { s, t: 'application/json; charset=utf-8' }, cuerpo: JSON.stringify(j) });
 let turno = Promise.resolve();   // lo que cambia algo va de uno en uno y en orden
-export async function tratar({ m, r, c }, { edad = 0, F = filtro([]) } = {}) {
+export async function tratar({ m, r, c }, { edad = 0, F = filtro([]), abierto = false } = {}) {
   const u = new URL(String(r || ''), 'http://x'), ruta = u.pathname; if (u.origin !== 'http://x') throw err(400, 'ruta no válida');
   if (m === 'GET') {
-    const img = /^\/api\/decisiones\/img\/[a-z0-9][a-z0-9-]*\.(png|jpe?g|webp|gif)$/i.test(ruta), forma = img ? {} : Object.hasOwn(LEE, ruta) ? LEE[ruta] : null;
+    const img = /^\/api\/decisiones\/img\/[a-z0-9][a-z0-9-]*\.(png|jpe?g|webp|gif)$/i.test(ruta), forma = img ? {} : lista_(LEE, LEE_ABIERTA, abierto)(ruta);
     if (!forma) throw err(403, 'Eso solo se ve en tu ordenador.');
     const q = campos(Object.fromEntries(u.searchParams), forma);
     if (ruta === '/api/cerebro/ficha' && F.mal(q.id) || q.ruta && F.mal(q.ruta) || ruta === '/api/cerebro/buscar' && F.mal(q.q)) throw err(404, 'no existe');
-    if (ruta === '/api/cerebro/buscar') q.solo = 'fichas';                             // el resto no sale, y leerlo entero para el panel un rato
+    if (ruta === '/api/cerebro/buscar' && !abierto) q.solo = 'fichas';                             // el resto no sale, y leerlo entero para el panel un rato
     const s = new URLSearchParams(q).toString(), x = await local('GET', ruta + (s ? '?' + s : '')), tipo = x.headers.get('content-type') || '';
     if (/json/.test(tipo)) {
       const j = await x.json();
-      if (ruta === '/api/cerebro/ficha' && x.ok && F.mal([j.titulo, j.frase].concat(j.tambien || []).join(' '))) throw err(404, 'no existe');
-      return enJson(x.status, x.ok ? recorta(ruta, j, F) : { error: String(j.error || 'no se ha podido') });
+      if (/^\/api\/cerebro\/(ficha|archivo)$/.test(ruta) && x.ok && F.mal([j.titulo, j.frase].concat(j.tambien || []).join(' '))) throw err(404, 'no existe');
+      return enJson(x.status, x.ok ? recorta(ruta, j, F, abierto) : { error: String(j.error || 'no se ha podido') });
     }
-    if (!x.ok || !/^(image\/(png|jpeg|webp|gif)|audio\/|video\/|application\/(pdf|ogg|octet-stream|zip|msword|vnd\.)|text\/(plain|csv))/.test(tipo)) throw err(x.ok ? 403 : x.status, 'no se ha podido abrir aquí');
+    const pagina = ruta === '/api/cerebro/crudo';
+    if (pagina && !x.ok) throw err(x.status, 'no se ha podido abrir');
+    if (!pagina && (!x.ok || !/^(image\/(png|jpeg|webp|gif)|audio\/|video\/|application\/(pdf|ogg|octet-stream|zip|msword|vnd\.)|text\/(plain|csv))/.test(tipo))) throw err(x.ok ? 403 : x.status, 'no se ha podido abrir aquí');
     if (Number(x.headers.get('content-length') || 0) > TOPE) throw err(413, 'Pesa demasiado para la web: ábrelo en tu ordenador.');
-    return { cab: { s: 200, t: tipo, ...(x.headers.get('content-disposition') ? { d: 'attachment' } : {}) }, cuerpo: new Uint8Array(await x.arrayBuffer()) };
+    const cuerpo = new Uint8Array(await x.arrayBuffer());
+    if (pagina && /^text\/|svg/.test(tipo) && F.mal(new TextDecoder().decode(cuerpo).replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g, ''))) throw err(403, 'Tiene algo de lo que has marcado como privado: ábrelo en tu ordenador.');
+    return { cab: { s: 200, t: tipo, ...(pagina ? { a: 1 } : {}), ...(x.headers.get('content-disposition') ? { d: 'attachment' } : {}) }, cuerpo };   // `a`: se abre aislada (sw.js)
   }
-  const h = m === 'POST' && Object.hasOwn(HACE, ruta) ? HACE[ruta] : null;
+  const h = m === 'POST' ? lista_(HACE, HACE_ABIERTA, abierto)(ruta) : null;
   if (!h || u.search) throw err(403, 'Eso se hace en tu ordenador.');
-  if (edad > (enCola(ruta, c) ? 86400 : 60)) throw err(410, h.mensaje ? 'Ha tardado demasiado en llegar: el mensaje NO se ha enviado.' : 'Ha tardado demasiado en llegar y no se ha hecho.');
+  if (edad > (enCola(h, c) ? 86400 : 60)) throw err(410, h.mensaje ? 'Ha tardado demasiado en llegar: el mensaje NO se ha enviado.' : 'Ha tardado demasiado en llegar y no se ha hecho.');
   const b = campos(c || {}, typeof h.forma === 'function' ? h.forma(c) : h.forma);
-  if (ruta === '/api/rayo' && Object.values(b).some(F.mal)) throw err(404, 'no lo encuentro');
+  if (ruta === '/api/rayo' && b.texto === undefined && Object.values(b).some(F.mal)) throw err(404, 'no lo encuentro');
   if (ruta === '/api/calendario/cambiar' && b.titulo === PRIVADO) throw err(403, 'esa cita se cambia en tu ordenador');
   const va = turno.then(async () => {
-    if (ruta !== '/api/web/cambios') { const x = await local('POST', ruta, b), j = await x.json().catch(() => ({})); return enJson(x.status, x.ok ? recorta(ruta, j, F) : { error: String(j.error || 'no se ha podido') }); }
+    if (ruta !== '/api/web/cambios') { const x = await local('POST', ruta, b), j = await x.json().catch(() => ({})); return enJson(x.status, x.ok ? recorta(ruta, j, F, abierto) : { error: String(j.error || 'no se ha podido') }); }
     for (let i = 0; i < 4; i++) {
-      const est = await (await local('GET', '/api/estado')).json(), { datos, version } = await (await local('GET', '/api/datos')).json(), avisos = aplicar(datos, est, b.cambios);
+      const est = await (await local('GET', '/api/estado')).json(), { datos, version } = await (await local('GET', '/api/datos')).json(), avisos = aplicar(datos, est, b.cambios, { abierto, F });
       const x = await local('POST', '/api/guardar', { datos, version }), j = await x.json(); if (x.status === 409) continue;
       if (!x.ok) throw err(x.status, String(j.error || 'no se ha podido guardar'));
       for (const cambio of avisos) await local('POST', '/api/cambio', { cambio });
@@ -213,7 +278,7 @@ export async function atender(o, op = {}) {
   if (!/^ap-[a-f0-9]{16}$/.test(o.aparato) || !/^[0-9a-f-]{36}$/.test(o.id || '')) return null;
   const f = path.join(APARATOS, o.aparato + '.json'), a = lee(f); if (!a) return null;     // una llave que ya no vale: no se contesta
   let x, llave; try { llave = await llaveDe(deUrl(a.llave)); x = await abreOrden(llave, o.aparato, o.id, o.x); } catch { return null; }   // no abre: no es suya
-  const F = op.F || filtro((ajustesWeb() || {}).privado);
+  const aj = ajustesWeb() || {}, F = op.F || filtro(aj.privado);
   if (!(Date.parse(a.visto) > Date.now() - 3600000)) pon(f, { ...a, visto: new Date().toISOString() });
   let r;
   try {
@@ -225,7 +290,7 @@ export async function atender(o, op = {}) {
       if (v[o.id]) return cierraRespuesta(llave, o.id, { s: v[o.id].s ? 200 : 409, t: 'application/json' }, JSON.stringify(v[o.id].s ? { ok: true, repetida: true } : { error: 'Se cortó a medias: míralo antes de repetirlo.' }));
       v[o.id] = { t: Date.now() }; pon(VISTAS, v);
     }
-    r = await tratar(x, { edad, F });
+    r = await tratar(x, { edad, F, abierto: aj.abierto === true });
     if (x.m === 'GET') calendariosDe(x.r); else if (op.cambio) op.cambio();
     if (x.m !== 'GET') { const v = lee(VISTAS, {}) || {}; v[o.id] = { t: Date.now(), s: r.cab.s }; pon(VISTAS, v); }
   } catch (e) { r = enJson(e.status || 500, { error: e.status ? e.message : 'No se ha podido hacer.' }); if (!e.status) console.error(new Date().toISOString(), 'error', e.message); }
@@ -243,7 +308,7 @@ const DE_FUERA = /^\/api\/(dia|tareas|calendario)/;
 export function copiador(rpc, op = {}) {
   const hechas = new Map(), toca = new Map(); let vez = Promise.resolve(), antes = null;
   async function una(ruta, a, F) {
-    const nombre = nombreCopia(ruta), r = await tratar({ m: 'GET', r: ruta }, { F }); if (!nombre || r.cab.s !== 200 || !/json/.test(r.cab.t)) return;
+    const nombre = nombreCopia(ruta), r = await tratar({ m: 'GET', r: ruta }, { F, abierto: (ajustesWeb() || {}).abierto === true }); if (!nombre || r.cab.s !== 200 || !/json/.test(r.cab.t)) return;
     let j = JSON.parse(r.cuerpo); if (ruta === '/api/buzon') j = F.limpia(j);
     const { ahora, ...igual } = j, h = await huella(a.id + JSON.stringify(igual)), v = hechas.get(nombre); if (v && v.h === h && v.t > Date.now() - 12 * 3600000) return;
     const partes = await cierraRespuesta(await llaveDe(deUrl(a.llave)), 'copia|' + nombre, { ...r.cab, de: Date.now() }, JSON.stringify(j)); if (partes.length !== 1) return;

@@ -1,7 +1,7 @@
 // cerebro.mjs — la pestaña «Cerebro» de la plataforma: lee el cerebro de este ordenador. SOLO LECTURA.
 //
-// Lo usa servidor.mjs (el puente local): nada de esto sale por el puente web ni se guarda en la carpeta de la plataforma
-// (que se publica): el texto del cerebro solo viaja de este ordenador a esta misma web en localhost.
+// Lo usa servidor.mjs: nada de esto se guarda en la carpeta de la plataforma (que se publica). El texto del cerebro va de este ordenador a esta
+// misma web en localhost y, si está encendida la web (web.mjs), cifrado al navegador de su dueño: las fichas o, con `abierto`, todo.
 //
 //   GET /api/cerebro/fichas               todas las fichas (las principales, con sus partes)
 //   GET /api/cerebro/ficha?id=oferta      una ficha: título, frase, «También», secciones y enlaces ya resueltos
@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const PERMITIDOS = ['fichas', 'resultados', 'fuentes', 'INDICE.md'];
 const TEXTO_TOPE = 2 * 1024 * 1024;
@@ -519,11 +520,10 @@ export function crearCerebro(RAIZ) {
     return { real, tipo, peso: st.size };
   }
 
-  // Calentar la búsqueda al arrancar (la primera lee todos los archivos; después solo los que cambian).
-  setTimeout(() => { try { buscar('precalentar'); } catch {} }, 3000).unref?.();
-
   return {
     raiz: RAIZ,
+    // Leer por adelantado resultados y fuentes (la primera búsqueda los necesita todos; después, solo lo que cambia), dejando sitio a lo que se pida.
+    async calentar() { let n = 0; for (const z of ZONAS) for (const rel of archivos(z)) { try { leido(rel); } catch {} if (++n % 20 === 0) await new Promise((k) => setImmediate(k)); } },
     crudo,
     resumen() { const idx = indice(); return { hay: true, fichas: idx.mapa.size }; },
     // Responde a /api/cerebro/…: devuelve la respuesta o null si la ruta no es de aquí.
@@ -545,6 +545,25 @@ export function crearCerebro(RAIZ) {
   };
 }
 
+// Lo que recorre miles de archivos (carpetas, buscar en todo, el uso) va en un hilo aparte: hecho aquí, la plataforma entera se quedaba parada
+// mientras tanto. Lo demás es rápido y se contesta en el momento.
+const LENTAS = new Set(['/api/cerebro/zonas', '/api/cerebro/carpeta', '/api/cerebro/buscar', '/api/cerebro/uso']);
+export function cerebroAparte(RAIZ) {
+  const aqui = crearCerebro(RAIZ), espera = new Map(); let hilo = null, n = 0;
+  const cae = () => { hilo = null; for (const e of espera.values()) e.mal(new Fallo(500, 'no se ha podido leer el cerebro')); espera.clear(); };
+  const enHilo = () => {
+    if (hilo) return hilo;
+    const w = hilo = new Worker(new URL(import.meta.url), { workerData: { cerebro: RAIZ } }); w.unref();
+    w.on('message', ({ id, v, error, estado }) => { const e = espera.get(id); if (!e) return; espera.delete(id); if (error) e.mal(new Fallo(estado || 500, error)); else e.ok(v); });
+    w.on('error', () => { if (hilo === w) cae(); }); w.on('exit', () => { if (hilo === w) cae(); });
+    return w;
+  };
+  setTimeout(enHilo, 3000).unref?.();
+  return { ...aqui, async responder(url) {
+    if (!LENTAS.has(url.pathname) || url.searchParams.get('solo') === 'fichas') return aqui.responder(url);
+    return new Promise((ok, mal) => { const id = ++n; espera.set(id, { ok, mal }); enHilo().postMessage({ id, url: url.pathname + url.search }); });
+  } };
+}
 function tituloDe(texto) {
   const m = String(texto || '').match(/^#\s+(.+)$/m) || String(texto || '').match(/"titulo"\s*:\s*"([^"]{1,200})"/);
   return m ? m[1].trim() : null;
@@ -607,4 +626,10 @@ function emparejar(lineas) {
     }
     i = g - 1;
   }
+}
+
+if (!isMainThread && workerData && workerData.cerebro) {
+  const c = crearCerebro(workerData.cerebro);
+  parentPort.on('message', async ({ id, url }) => { try { parentPort.postMessage({ id, v: await c.responder(new URL('http://x' + url)) }); } catch (e) { parentPort.postMessage({ id, error: e.message, estado: e.status }); } });
+  setTimeout(() => c.calentar().catch(() => {}), 1000);
 }
