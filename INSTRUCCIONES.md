@@ -145,6 +145,7 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 
 ### Decisiones
 - Lo que una rutina deja para que la persona decida, con opciones para marcar. `node servidor.mjs pantallas decisiones on`, y las rutinas las añaden con `node decisiones.mjs anadir --rutina <id de la rutina> <fichero.json>` (el formato y las demás órdenes, en la cabecera de `decisiones.mjs`).
+- Pon las opciones que hagan falta (dos o más) y ninguna «Otra»: cada tarjeta acaba en una caja donde la persona escribe otra respuesta. Si escribe, eso manda sobre lo marcado.
 - Un chat no deja decisiones aquí: pregunta en el propio chat. Cuando la persona te pegue sus decisiones, ejecútalas y ciérralas con `node decisiones.mjs tomada <id> "qué se hizo"`.
 
 ### Apps

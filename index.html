@@ -322,6 +322,11 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .dc-op .txt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .dc-op.on { background: var(--tinta); border-color: var(--tinta); color: var(--pagina); }
 .dc-op.on i svg { visibility: visible; }
+.dc-otra { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linea-fuerte); border-radius: 12px; padding: 10px 12px; cursor: text; }
+.dc-otra:hover, .dc-otra:focus-within { border-color: var(--tinta); }
+.dc-otra > svg { width: 15px; height: 15px; flex: none; margin-top: 3px; }
+.dc-otra .pp-texto { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 0; padding: 0; background: none; color: inherit; outline: 0; }
+.dc-otra.on { background: var(--tinta); border-color: var(--tinta); color: var(--pagina); }
 .dc-rec { font-size: 11px; border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; opacity: .75; flex: none; }
 .dc-barra { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 18px; margin-top: 6px; }
 .dc-barra span { color: var(--tinta-2); font-size: 14px; }
@@ -1256,7 +1261,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     { id: 'calendario', grupo: 'hoy', corto: 'Tu Google Calendar, para mover y crear.', titulo: 'Calendario', icono: 'calendario', h1: 'Tu calendario', sub: 'Tu Google Calendar: crea, mueve, alarga y borra. A los invitados no se les avisa.' },
     { id: 'procesos', grupo: 'hoy', corto: 'Qué toca ahora en cada caso.', titulo: 'Mis procesos', icono: 'pasos', h1: 'Tus procesos', sub: 'Qué toca ahora en cada cliente o caso, y cómo haces cada cosa, paso a paso.' },
     { id: 'buzon', grupo: 'hoy', corto: 'Lo que espera respuesta.', titulo: 'Buzón', icono: 'buzon', h1: 'Tu buzón', sub: 'Los WhatsApp y correos que esperan respuesta llegan solos. Nada se contesta solo: escribes, y sale cuando tú pulsas. Si quieres que tu IA haga algo, escríbelo en el comentario y pulsa «Copiar a IA».' },
-    { id: 'decisiones', grupo: 'hoy', corto: 'Marca, comenta y copia.', titulo: 'Decisiones', icono: 'balanza', h1: 'Tus decisiones', sub: 'Lo que tus rutinas han dejado para que decidas. Marca una opción o escribe un comentario en cada una y, al acabar, pulsa «Copiar a IA» y pégalo en un chat.' },
+    { id: 'decisiones', grupo: 'hoy', corto: 'Marca o escribe, y copia.', titulo: 'Decisiones', icono: 'balanza', h1: 'Tus decisiones', sub: 'Lo que tus rutinas han dejado para que decidas. Marca una opción o escribe tu respuesta en cada una y, al acabar, pulsa «Copiar a IA» y pégalo en un chat.' },
     { id: 'conectores', grupo: 'sistema', corto: 'Lo que tu IA puede usar por ti.', nivel: 'Nivel 1', titulo: 'Conectores', icono: 'enchufe', h1: 'Tus conectores', sub: 'Lo que tu IA puede usar por ti. Cada servicio, con sus cuentas: cuál funciona, de qué tipo es y con qué cuenta entra.' },
     { id: 'skills', grupo: 'sistema', corto: 'Lo que tu IA sabe hacer como tú.', nivel: 'Nivel 2', titulo: 'Skills', icono: 'rayo', h1: 'Tus skills', sub: 'Lo que tu IA sabe hacer como tú lo haces. El rayo de cada una se la pasa para que la lance ya; y se programa de tres formas: a una hora, cuando pasa algo o después de otra skill.' },
     { id: 'rutinas', grupo: 'sistema', corto: 'Lo que tu IA lanza sola.', nivel: 'Nivel 3', titulo: 'Rutinas', icono: 'reloj', h1: 'Tus rutinas', sub: 'Lo que tu IA lanza sola, de tres formas: a una hora, cuando se cumple una condición o en secuencia, cuando una skill termina y llama a la siguiente.' },
@@ -1545,7 +1550,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // quitan secciones. `D.menu` = { secciones: [{ id, nombre, items: [ids] }] }; el de antes, { hoy: [ids], sistema: [ids] }, se sigue leyendo;
   // lo que no esté ahí (una pestaña nueva) sale al final de su categoría de siempre.
   // El orden de fábrica:
-  var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['rutinas', 'procesos', 'skills', 'apps', 'conectores'] }];
+  var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['conectores', 'skills', 'rutinas', 'procesos', 'apps'] }];
   var miMenu = D.menu || null;
   if (!miMenu) { try { miMenu = JSON.parse(localStorage.getItem('plataforma-menu') || 'null'); } catch (e) {} }
   function ordenMenu(grupos, guardado) {
@@ -4293,6 +4298,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function dcEscribir(d, texto) {
     d.comentario = texto; dc.sinGuardar[d.id] = true;
+    var fila = document.querySelector('[data-dc-otra="' + d.id + '"]'); if (fila) fila.classList.toggle('on', dcSoloEscrita(d));
     clearTimeout(dc.t[d.id]); dc.t[d.id] = setTimeout(function () { dcSoltarComentario(d); }, 600);
     dcPonerBarra();
   }
@@ -4325,11 +4331,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function dcTexto() {
     var l = dcPendientes().filter(dcContestada), faltan = dcPendientes().length - l.length;
-    return 'He decidido esto en mi plataforma (Decisiones). Para cada una: mira qué hay que hacer con `node decisiones.mjs una <id>` (en ' + dondeEsta() + '), hazlo (el comentario manda sobre la opción) y márcala con `… decisiones.mjs tomada <id> "qué se ha hecho"`.\n\n' +
+    return 'He decidido esto en mi plataforma (Decisiones). Para cada una: mira qué hay que hacer con `node decisiones.mjs una <id>` (en ' + dondeEsta() + '), hazlo (lo que escribo manda sobre la opción) y márcala con `… decisiones.mjs tomada <id> "qué se ha hecho"`.\n\n' +
       l.map(function (d, i) {
         var el = d.opciones.filter(function (o) { return (d.elegidas || []).indexOf(o.id) >= 0; });
-        return (i + 1) + '. ' + d.titulo + ' [id: ' + d.id + ']\n   Elijo: ' + (el.length ? el.map(function (o) { return o.texto + ' (' + o.id + ')'; }).join(' · ') : 'ninguna, mira el comentario') +
-          ((d.comentario || '').trim() ? '\n   Comentario: ' + d.comentario.trim() : '');
+        return (i + 1) + '. ' + d.titulo + ' [id: ' + d.id + ']' + (el.length ? '\n   Elijo: ' + el.map(function (o) { return o.texto + ' (' + o.id + ')'; }).join(' · ') : '') +
+          ((d.comentario || '').trim() ? '\n   ' + (el.length ? 'Comentario: ' : 'Mi respuesta, ninguna de las opciones: ') + d.comentario.trim() : '');
       }).join('\n') + (faltan ? '\n\nSin contestar: ' + faltan + ' (se quedan pendientes).' : '');
   }
   function dcCuantas() { var p = dcPendientes(); return p.filter(dcContestada).length + ' de ' + p.length + ' contestadas'; }
@@ -4357,6 +4363,13 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       return h('p', {}, b.texto);
     }));
   }
+  // La última línea siempre es una caja: vale como respuesta si no marcas ninguna, o como detalle de la que marques.
+  function dcSoloEscrita(d) { return !(d.elegidas || []).length && !!(d.comentario || '').trim(); }
+  function dcOtra(d) {
+    return h('label', { class: 'dc-otra' + (dcSoloEscrita(d) ? ' on' : ''), 'data-dc-otra': d.id }, [svg('lapiz'),
+      h('textarea', { class: 'pp-texto', rows: 1, placeholder: (d.elegidas || []).length ? 'Añade un detalle, si quieres…' : 'Otra respuesta: escríbela aquí…', 'aria-label': 'Tu respuesta a ' + d.titulo,
+        oninput: function (e) { dcEscribir(d, e.target.value); }, onblur: function () { dcSoltarComentario(d); } }, d.comentario || '')]);
+  }
   function dcTarjeta(d, i) {
     var abierta = !!dc.abiertas[d.id], hayDetalle = [d.detalle, d.camino, d.puntos].some(function (x) { return (x || []).length; });
     var enlaces = (d.enlaces || []).filter(function (e) { return seguro(e.url); });
@@ -4368,9 +4381,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         var on = (d.elegidas || []).indexOf(o.id) >= 0;
         return h('button', { type: 'button', class: 'dc-op' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-dc': d.id + '/' + o.id, title: o.recomendada && o.porque ? o.porque : null, onclick: function () { dcMarcar(d, o); } },
           [h('i', { class: d.varias ? 'cuadro' : '' }, svg('bien')), h('span', { class: 'txt' }, o.texto), o.recomendada ? h('span', { class: 'dc-rec' }, 'Recomiendo') : null]);
-      })),
-      h('textarea', { class: 'pp-texto', rows: 1, placeholder: 'Comentario…', 'aria-label': 'Comentario sobre ' + d.titulo,
-        oninput: function (e) { dcEscribir(d, e.target.value); }, onblur: function () { dcSoltarComentario(d); } }, d.comentario || ''),
+      }).concat(dcOtra(d))),
       hayDetalle || enlaces.length ? h('div', { class: 'dc-pie' }, [
         hayDetalle ? h('button', { type: 'button', class: 'btn suave dc-mas', 'aria-expanded': abierta ? 'true' : 'false', onclick: function () {
           dc.abiertas[d.id] = !abierta; pintar();

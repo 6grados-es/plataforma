@@ -155,6 +155,7 @@ test('nada de una persona concreta en lo que se baja un cliente', () => {
 
 test('menú: se lee el de antes, se mueven pestañas y secciones, y ninguna pestaña se pierde', () => {
   const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), i = html.indexOf('  function ordenMenu('), f = html.indexOf('  function menuDe()');
+  assert.match(html, /items: \['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'\] \}, \{ id: 'sistema', t: 'Tu Claude', items: \['conectores', 'skills', 'rutinas', 'procesos', 'apps'/, 'el orden de fábrica');
   const m = new Function(html.slice(i, f) + 'return { ordenMenu, moverMenu, moverSeccion, renombrarSeccion, crearSeccion, quitarSeccion };')();
   const G = [{ id: 'hoy', t: 'Hoy', items: ['a', 'b'] }, { id: 'sistema', t: 'Tu Claude', items: ['c', 'd'] }], ve = g => m.ordenMenu(G, g).map(x => x.t + ':' + x.items.join('')).join(' ');
   assert.equal(ve(null), 'Hoy:ab Tu Claude:cd'); assert.equal(ve({ hoy: ['d', 'a'], sistema: ['c'] }), 'Hoy:dab Tu Claude:c');
