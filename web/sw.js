@@ -26,7 +26,7 @@ async function motor(que, b) {
   }
 }
 async function alMac(ap, m, r, c) {
-  const id = crypto.randomUUID(), cola = m === 'POST' && COLA.has(r), hasta = Date.now() + (m === 'GET' ? 45000 : 60000);
+  const id = crypto.randomUUID(), cola = m === 'POST' && COLA.has(r) && !(r === '/api/rayo' && c && c.proceso !== undefined), hasta = Date.now() + (m === 'GET' ? 45000 : 60000);
   let v = await motor('pedir', { id, aparato: ap.id, cola, x: await cierraOrden(ap.llave, ap.id, id, { m, r, c, t: Date.now() }) });
   while (v.vivo && v.estado !== 'hecha' && v.estado !== 'no' && Date.now() < hasta) v = await motor('recoger', { id, parte: 0 });
   if (v.estado === 'hecha') {

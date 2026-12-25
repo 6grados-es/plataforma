@@ -84,7 +84,7 @@ export function montar({ google, puerto, pantallas = {}, datos = {}, ajustes = {
   const arrancar = async () => {
     proceso = spawn(process.execPath, ['servidor.mjs'], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] });
     proceso.stdout.on('data', x => { registro += x; }); proceso.stderr.on('data', x => { registro += x; });
-    for (let i = 0; i < 50; i++) { try { if ((await fetch(url + '/api/estado')).ok) return; } catch {} await new Promise(ok => setTimeout(ok, 100)); }
+    for (let i = 0; i < 300; i++) { try { if ((await fetch(url + '/api/estado')).ok) return; } catch {} await new Promise(ok => setTimeout(ok, 100)); }
     throw new Error('no arranca: ' + registro);
   };
   const pide = async (ruta, cuerpo, mas = {}) => { const r = await fetch(url + ruta, Object.assign(cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json', origin: url }, body: JSON.stringify(cuerpo) } : {}, mas)); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j, r }; };

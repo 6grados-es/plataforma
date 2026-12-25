@@ -64,10 +64,11 @@ const LEE = {
   '/api/cerebro/fichas': {}, '/api/cerebro/ficha': { id: RE(/^[\w-]{1,120}$/) }, '/api/cerebro/buscar': { '?q': TXT(200) }, '/api/cerebro/uso': {},
   '/api/cerebro/historial': { ruta: RE(/^fichas\/[\w-]{1,120}\.md$/) }, '/api/cerebro/version': { ruta: RE(/^fichas\/[\w-]{1,120}\.md$/), v: RE(/^[0-9a-f]{7,40}$/) },
 };
-// Las que hacen algo: ruta → { forma, cola }. `cola`: con el ordenador apagado espera (24 h). Un mensaje, nunca.
+// Las que hacen algo: ruta → { forma, cola }. `cola`: con el ordenador apagado espera (24 h). No espera nada que pueda acabar en un
+// mensaje a alguien y salir horas después: ni enviar, ni el sí a una propuesta, ni el rayo de un paso de un proceso.
 const HACE = {
-  '/api/tareas/cambiar': { cola: true, forma: b => b && ['nombre', 'fecha'].includes(b.accion) ? { id: IDN, accion: UNO('nombre', 'fecha'), valor: b.accion === 'fecha' ? FECHA : TXT(500, 1) } : { id: IDN, accion: UNO('hecha', 'deshacer-hecha', 'archivar', 'desarchivar') } },
-  '/api/tareas/nueva': { forma: { titulo: TXT(500, 1), '?fecha': FECHA } },
+  // Crear o cambiar el nombre de una tarea, no: el texto de una tarea puede ser justo lo que después hace tu IA.
+  '/api/tareas/cambiar': { cola: true, forma: b => b && b.accion === 'fecha' ? { id: IDN, accion: UNO('fecha'), valor: FECHA } : { id: IDN, accion: UNO('hecha', 'deshacer-hecha', 'archivar', 'desarchivar') } },
   '/api/tareas/bloque': { forma: { pagina: IDN, id: IDN, accion: UNO('marcar'), valor: SI_NO } },   // marcar casillas; escribir dentro de la página, en tu ordenador
   '/api/calendario/cambiar': { forma: b => ({ accion: UNO('crear', 'mover', 'renombrar', 'borrar'), ...(b && b.accion === 'crear' ? {} : { id: RE(/^[\w-]{1,1100}$/) }), '?calId': TXT(300, 1), '?titulo': TXT(500, 1), '?inicio': TXT(40, 10), '?fin': TXT(40, 10) }) },
   '/api/buzon': { forma: b => b && b.ignorar !== undefined ? { ignorar: TXT(300, 1), '?titulo': TXT(200) } : b && b.quitarIgnorado !== undefined ? { quitarIgnorado: TXT(300, 1) } : { id: CLAVE, cambios: c => { campos(c, { '?texto': TXT(20000), '?descartado': SI_NO, '?recibido': SI_NO, '?abierto': SI_NO, '?responder': SI_NO }); return true; } } },
@@ -76,12 +77,13 @@ const HACE = {
   '/api/decisiones/responder': { cola: true, forma: { id: NOMBRE, elegidas: IDS } },   // el comentario no: es texto que lee tu IA
   '/api/decisiones/descartar': { cola: true, forma: { id: NOMBRE, '?deshacer': SI_NO } },
   '/api/decisiones/entregar': { forma: { ids: IDS, '?volver': SI_NO } },
-  '/api/propuestas/ejecutar': { cola: true, forma: { id: CLAVE } }, '/api/propuestas/hecha': { cola: true, forma: { id: CLAVE, '?deshacer': SI_NO } },
-  '/api/rayo': { cola: true, forma: b => b && b.skill !== undefined ? { skill: NOMBRE } : b && b.arreglo !== undefined ? { arreglo: NOMBRE } : { proceso: CLAVE, instancia: CLAVE, paso: CLAVE } },
+  '/api/propuestas/ejecutar': { forma: { id: CLAVE } }, '/api/propuestas/hecha': { cola: true, forma: { id: CLAVE, '?deshacer': SI_NO } },
+  '/api/rayo': { cola: b => !!b && b.proceso === undefined, forma: b => b && b.skill !== undefined ? { skill: NOMBRE } : b && b.arreglo !== undefined ? { arreglo: NOMBRE } : { proceso: CLAVE, instancia: CLAVE, paso: CLAVE } },
   '/api/skill': { cola: true, forma: { nombre: NOMBRE, activada: SI_NO } },
   '/api/tabla': { forma: {} },
   '/api/web/cambios': { cola: true, forma: { cambios: v => Array.isArray(v) && v.length > 0 && v.length <= 60 } },
 };
+const enCola = (r, b) => { const q = HACE[r].cola; return typeof q === 'function' ? q(b) : !!q; };
 export const COLA = Object.keys(HACE).filter(r => HACE[r].cola), RUTAS = { lee: Object.keys(LEE), hace: Object.keys(HACE) };
 
 // ---------- lo privado: no sale en la web ----------
@@ -183,7 +185,7 @@ export async function tratar({ m, r, c }, { edad = 0, F = filtro([]) } = {}) {
   }
   const h = m === 'POST' && Object.hasOwn(HACE, ruta) ? HACE[ruta] : null;
   if (!h || u.search) throw err(403, 'Eso se hace en tu ordenador.');
-  if (edad > (h.cola ? 86400 : 60)) throw err(410, h.mensaje ? 'Ha tardado demasiado en llegar: el mensaje NO se ha enviado.' : 'Ha tardado demasiado en llegar y no se ha hecho.');
+  if (edad > (enCola(ruta, c) ? 86400 : 60)) throw err(410, h.mensaje ? 'Ha tardado demasiado en llegar: el mensaje NO se ha enviado.' : 'Ha tardado demasiado en llegar y no se ha hecho.');
   const b = campos(c || {}, typeof h.forma === 'function' ? h.forma(c) : h.forma);
   if (ruta === '/api/rayo' && Object.values(b).some(F.mal)) throw err(404, 'no lo encuentro');
   if (ruta === '/api/calendario/cambiar' && b.titulo === PRIVADO) throw err(403, 'esa cita se cambia en tu ordenador');

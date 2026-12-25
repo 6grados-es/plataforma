@@ -4963,7 +4963,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); guardar(this, true); } else if (e.key === 'Escape') guardar(this, false); },
           onblur: function () { guardar(this, true); } })
       : h('button', { type: 'button', class: 'tr-nombre', title: 'Cambiar el nombre', onclick: function () {
-          tr.editando = t.id; pintar();
+          if (WEB) return trVerPagina(t); tr.editando = t.id; pintar();
           var i = document.querySelector('.tr-fila input.renombrar'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
         } }, trDuracion(t.titulo).nombre);
     var dur = tr.editando === t.id ? null : trDuracion(t.titulo).dur;
@@ -5011,7 +5011,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function trFocoNueva() { var i = document.querySelector('.tr-nueva input[type=text]'); if (i) i.focus(); }
   function trCajaNueva() {
     var n = tr.nueva; if (!n) return null;
-    return h('div', { class: 'tarjeta tr-nueva' }, [
+    return h('div', { class: 'tarjeta tr-nueva solo-aqui' }, [
       h('input', { type: 'text', class: 'tr-nueva-in', value: n.titulo, placeholder: 'Qué hay que hacer', 'aria-label': 'Nombre de la tarea nueva', maxlength: 300, oninput: function () { n.titulo = this.value; },
         onkeydown: function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); trGuardarNueva(); } else if (e.key === 'Escape') { tr.nueva = null; pintar(); } } }),
       h('input', { type: 'date', class: 'tr-nueva-in', value: n.fecha || trHoy(), 'aria-label': 'Para qué día', onchange: function () { n.fecha = this.value; } }),
@@ -5109,7 +5109,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         dibujar(); cuerpo.scrollTop = y;
       }, function (e) { if (!vivo) return; error = e.message; if (!datos) dibujar(); });
     }
-    function ponerSolo() { tit.readOnly = solo; if (nueva.parentNode) nueva.parentNode.style.display = solo || WEB ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
+    function ponerSolo() { tit.readOnly = solo || !!WEB; if (nueva.parentNode) nueva.parentNode.style.display = solo || WEB ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
     var reloj = setInterval(function () { if (!document.hidden) leer(); }, 5000);
     velo.appendChild(h('div', { class: 'tr-pag', role: 'dialog', 'aria-modal': 'true', 'aria-label': t.titulo }, [
       h('div', { class: 'tr-pag-cab' }, [tit, h('button', { type: 'button', class: 'tr-icono', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrar }, svg('cerrar'))]),
