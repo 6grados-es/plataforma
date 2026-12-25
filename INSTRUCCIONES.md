@@ -48,7 +48,7 @@ Enciende solo las que la persona pida. Inicio, Tareas, Calendario, Buzón y Deci
 11. **Se usa en el ordenador.** El puente web (dar órdenes desde el móvil) está desactivado: no lo ofrezcas ni intentes encenderlo. Si la persona la quiere en internet, en su Vercel, es solo para mirar.
    - Para que arranque sola al encender el ordenador: `node servidor.mjs arranque` (Mac: LaunchAgent `es.6grados.plataforma`; Windows: tarea programada al iniciar sesión; solo dice «✔» si la ha visto en marcha). Comprueba que http://localhost:4700 responde.
    - Si la carpeta está en Documentos, iCloud o Google Drive y el registro (`~/.config/plataforma/registro.log`) dice «Operation not permitted», muévela a `~/Plataforma`.
-   - Para actualizar `index.html` y `servidor.mjs` en una plataforma ya instalada: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash` (cambia solo los ficheros de la plantilla; `datos.js` y `cambios.json` no se tocan) y, si estaba con `arranque`, vuelve a lanzar `node servidor.mjs arranque`.
+   - Para actualizar `index.html` y `servidor.mjs` en una plataforma ya instalada: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash` (Mac). En Windows: baja `https://raw.githubusercontent.com/6grados-es/plataforma/main/actualizar.mjs` dentro de la carpeta `Plataforma` y lánzalo con `node`; guarda una copia, no toca los datos y, si hay cambios propios, para sin tocar nada (cambia solo los ficheros de la plantilla; `datos.js` y `cambios.json` no se tocan) y, si estaba con `arranque`, vuelve a lanzar `node servidor.mjs arranque`.
 
 ## Forma de `datos.js`
 ```js

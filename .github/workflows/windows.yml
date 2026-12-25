@@ -3,7 +3,7 @@ name: Rutinas en Windows
 on:
   push:
     branches: [devel]
-    paths: ['rutinas-reales.mjs', 'servidor.mjs', 'mcp.mjs', '.github/**']
+    paths: ['**.mjs', '**.html', '**.py', 'huellas.json', '.github/**']
 permissions:
   contents: read
 jobs:
@@ -12,10 +12,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # actualizar.test.mjs saca versiones antiguas del historial
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test .github/pruebas/rutinas-windows.test.mjs
       - run: node --test .github/pruebas/arranque-windows.test.mjs
+      - run: node --test .github/pruebas/actualizar.test.mjs
       # Como un cliente: usuario sin permisos de administrador, con tildes y un espacio en el nombre
       - name: arranque con un usuario normal
         shell: powershell
@@ -34,6 +36,12 @@ jobs:
           Get-Content C:\pr\sale.txt,C:\pr\error.txt -Encoding UTF8
           $t=Get-ScheduledTask 'Plataforma 6 Grados'; $t.Principal.UserId; $t.Principal.RunLevel
           if (-not (Select-String -Path C:\pr\sale.txt -Pattern 'En marcha' -Quiet)) { exit 1 }
+          # Y ahora, con ese mismo usuario y la web abierta, se pone al día sola
+          $env:PLATAFORMA_RAMA='devel'
+          $p=Start-Process $n 'actualizar.mjs' -WorkingDirectory $d -Credential (New-Object PSCredential($u,$c)) -LoadUserProfile -PassThru -RedirectStandardOutput C:\pr\sale2.txt -RedirectStandardError C:\pr\error2.txt
+          if (-not $p.WaitForExit(180000)) { 'no acaba' }
+          Get-Content C:\pr\sale2.txt,C:\pr\error2.txt -Encoding UTF8
+          if (-not (Select-String -Path C:\pr\sale2.txt -Pattern 'al d.a y en marcha.*Arranca sola' -Quiet)) { exit 1 }
       # «Conectar mi IA» con Claude Code de verdad, instalado como lo instala un cliente
       - shell: powershell
         run: |
