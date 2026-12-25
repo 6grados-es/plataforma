@@ -60,7 +60,7 @@ function powershell(orden) {
 }
 // Quién ocupa el puerto. Solo se cierra si es «node … servidor.mjs» y dice que sirve esta carpeta.
 function elDelPuerto() {
-  const t = powershell(`$c=Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if ($c) { $p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$c.OwningProcess); [string]$c.OwningProcess+'|'+$p.CommandLine }`);
+  const t = powershell(`$c=Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if ($c) { $p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$c.OwningProcess); [string]$c.OwningProcess+'|'+$p.CommandLine }; exit 0`);   // sin el exit, un puerto libre cuenta como error
   const [pid, ...resto] = t.split('|'); return t ? { pid: Number(pid), orden: resto.join('|') } : null;
 }
 async function mirarPuerto() {

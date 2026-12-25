@@ -33,7 +33,7 @@ test('huellas.json está al día (si no: node .github/huellas.mjs)', () => {
 });
 test('todas las versiones publicadas se ponen al día sin tocar los datos', async () => {
   const todas = git('log', '--first-parent', '--format=%h', 'HEAD', '--', 'servidor.mjs').toString().trim().split('\n'), paso = Math.ceil(todas.length / 8);
-  for (const c of todas.filter((_, i) => i % paso === 0)) { const d = vieja(c, 'v-' + c), [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, c + ' ' + t); misDatos(d); nueva(d); assert.equal(alLado(d).length, 1, 'solo queda la copia'); }
+  await Promise.all(todas.filter((_, i) => i % paso === 0).map(async c => { const d = vieja(c, 'v-' + c), [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, c + ' ' + t); misDatos(d); nueva(d); assert.equal(alLado(d).length, 1, 'solo queda la copia'); }));
 });
 test('una retocada no se toca', async () => {
   const d = vieja('c8f368c', 'retocada'); fs.appendFileSync(path.join(d, 'index.html'), '<!-- mi pestaña -->'); const antes = foto(d);
@@ -51,7 +51,8 @@ test('en Windows, reinicia de verdad', { skip: !WIN || !process.env.CI }, async 
     assert.equal(cod, 0, s); assert.match(s, /✔ Plataforma al día y en marcha/); misDatos(d); const q = pid(); assert.ok(q && q !== p, 'es otro proceso');
     assert.equal((await fetch(`http://127.0.0.1:${PUERTO}/`)).status, 200); assert.equal(ps("@(Get-ScheduledTask 'Plataforma 6 Grados').Count"), '1'); assert.equal(alLado(d).length, 1);
     const doble = spawn(process.execPath, ['servidor.mjs'], { cwd: d, env: { ...process.env, PLATAFORMA_PUERTO: String(PUERTO) } }); assert.equal(await new Promise(ok => doble.on('close', ok)), 0, 'un arranque casero además no estorba'); assert.equal(pid(), q);
-    const [c2, s2] = await corre(d); assert.equal(c2, 0, 'se puede repetir: ' + s2); apagar();
+    const [c2, s2] = await corre(d); assert.equal(c2, 0, 'se puede repetir: ' + s2);
+    apagar(); assert.equal(pid(), ''); const [c3, s3] = await corre(d); assert.equal(c3, 0, 'también con la plataforma cerrada: ' + s3); assert.ok(pid());
   });
   await t.test('si la nueva no arranca, vuelve la de antes', async () => {
     const roto = path.join(os.tmpdir(), 'plataforma-rota-' + process.pid); fs.cpSync(RAIZ, roto, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) }); fs.writeFileSync(path.join(roto, 'servidor.mjs'), 'throw new Error("rota")');
