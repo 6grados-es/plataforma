@@ -5166,7 +5166,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }
     var seg = trVista() === 'seg', selector = h('div', {}, [h('div', { class: 'dc-vistas tr-cab' }, [
       h('div', { class: 'segmento' }, [boton('hoy', 'Hoy', nHoy), boton('prox', 'Próximos 7 días', nProx), trNotion ? boton('seg', 'Seguimiento', tr.seg ? tr.seg.propias.length + tr.seg.delegadas.length : 0) : null]),
-      seg ? null : h('button', { type: 'button', class: 'btn principal', 'aria-expanded': tr.nueva ? 'true' : 'false', onclick: function () { if (!tr.nueva) { tr.nueva = { titulo: '', fecha: prox && trHoy() ? trMasDias(trHoy(), 1) : '' }; pintar(); } trFocoNueva(); } }, [svg('mas'), 'Nueva tarea'])
+      seg || WEB ? null : h('button', { type: 'button', class: 'btn principal', 'aria-expanded': tr.nueva ? 'true' : 'false', onclick: function () { if (!tr.nueva) { tr.nueva = { titulo: '', fecha: prox && trHoy() ? trMasDias(trHoy(), 1) : '' }; pintar(); } trFocoNueva(); } }, [svg('mas'), 'Nueva tarea'])
     ]), seg ? null : trCajaNueva()]);
     if (seg) return h('div', {}, [selector, vistaSeguimiento()]);
     var j = prox ? tr.prox : tr.datos;
