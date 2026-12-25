@@ -16,6 +16,7 @@
 //   "enlaces": [{ "texto": "Propuesta", "url": "https://…" }],
 //   "opciones": [{ "id": "a", "texto": "…", "haz": "qué hace tu IA si la eliges",
 //                  "recomendada": true, "porque": "…", "sola": true (en «varias», quita las demás) }],
+//   Opciones, las que hagan falta (dos o más). No pongas «Otra»: la tarjeta acaba siempre en una caja para escribir otra respuesta.
 //   Lo que hace falta para decidir va DENTRO de la tarjeta: título, «contexto» y una opción por línea.
 //   "detalle": [{ "titulo": "…" } | { "texto": "…" } | { "lista": ["…"] } | { "img": "/ruta/local.png|https://…", "pie": "…" }]
 //              se despliega con «Ver más»; las imágenes se ven ahí y se amplían al pincharlas. Una ruta local se copia a
