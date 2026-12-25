@@ -25,6 +25,16 @@ Servía para dar órdenes al ordenador desde el móvil, a través de un servidor
 
 - Para que arranque sola al encender el ordenador: `node servidor.mjs arranque`.
 
+## También en la web (`web.mjs`, apagado de serie)
+
+La misma página, publicada en una dirección propia, que pide los datos a este ordenador en el momento. Se enciende con `web` en `ajustes.json` (`{ "direccion": "https://…", "privado": ["…"] }`) y con la llave de la base en `web/llave.json`, en la misma carpeta de ajustes.
+
+- Entra una sola persona (`WEB_PERSONA`), con la puerta única de 6 Grados, y se comprueba en cada petición. Además, cada aparato se empareja con un código de un solo uso: Configuración › «Abrir en otro aparato».
+- Todo viaja cifrado entre el aparato y el ordenador (`web-cifra.mjs`). La web y la base no tienen la llave y no guardan nada en claro.
+- Desde la web solo se puede pedir lo que está en `LEE` y `HACE`, en `web.mjs`. Ningún texto libre acaba en un encargo a la IA. Del cerebro salen las fichas, no las fuentes ni los resultados. Lo que casa con `privado` no sale.
+- Con el ordenador apagado se ve lo último visto en ese aparato, y lo que se puede apuntar espera 24 horas. Un mensaje no espera nunca.
+- Publicarla: `web/base.sql` en la base, `node web/montar.mjs <carpeta>` y subir esa carpeta con las variables `WEB_DIRECCION`, `WEB_PERSONA`, `WEB_SESION`, `WEB_DB_URL`, `WEB_DB_ANON` y `WEB_DB_CLAVE`. Prueba: `node --test .github/pruebas/web.test.mjs`.
+
 ## Dos ramas (equipo de 6 Grados)
 
 - `main` es la **estable**: lo que baja cada cliente (instalador, zip y `git clone`). Nunca se trabaja directamente en ella.

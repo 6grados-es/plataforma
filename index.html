@@ -78,6 +78,7 @@ button.marca-logo:hover .cambiar, button.marca-logo:focus-visible .cambiar { opa
 .conexion i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta-3); }
 .conexion.on i { background: var(--ok); } .conexion.off i { background: var(--mal); }
 .banda.apagado { border-color: var(--mal); }
+.en-web .solo-aqui { display: none !important; }   /* lo que solo se hace en tu ordenador (web.mjs) */
 .qr { display: flex; justify-content: center; align-items: center; min-height: 200px; background: #fff; border-radius: 12px; padding: 12px; color: #111; font-size: 13px; }
 .qr svg { width: 220px; height: 220px; max-width: 100%; }
 .dialogo .aviso-llave { font-size: 12.5px; }
@@ -1667,7 +1668,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function accionApp(a) {
     var u = seguro(a.url);
     if (u) return h('a', { class: 'btn', href: u, target: '_blank', rel: 'noopener' }, ['Abrir', svg('flecha')]);
-    if (a.abrir) {
+    if (a.abrir && !WEB) {
       var esApp = /\.(app|exe|lnk)\/?$/i.test(a.abrir);
       return h('button', { class: 'btn', title: a.abrir, onclick: function () {
         if (!puente) return sinPuente();
@@ -2115,7 +2116,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     });
   }
   function filaWeb(cerrar) {
-    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este aparato'), h('button', { class: 'btn suave', onclick: function () { location.href = '/salir'; } }, 'Salir')])];
+    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este aparato'), h('button', { class: 'btn suave', onclick: function () { var c = navigator.serviceWorker.controller; if (c) c.postMessage('salir'); setTimeout(function () { location.href = '/salir'; }, 250); } }, 'Salir')])];
     return infoWeb ? [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Abrir en otro aparato'), h('button', { class: 'btn suave', onclick: function () { cerrar(); abrirEnOtro(); } }, 'Abrir')])] : [];
   }
 
@@ -2188,6 +2189,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     api('/api/cambio', { cambio: c }).then(function (j) { listaCambios = j.lista || []; pendientes = listaCambios.length; pintar(); }).catch(function () {});
   }
   function sinPuente() {
+    if (WEB) return avisar('Eso se cambia en tu ordenador.');
     avisar(enRemoto() ? 'Desde aquí se encienden y apagan skills, se pausan rutinas y se quitan apps. Esto otro se cambia en tu ordenador, con «Abrir plataforma».'
       : 'Para cambiar cosas, abre la plataforma con «Abrir plataforma» (doble clic) en su carpeta.');
   }
@@ -2421,7 +2423,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // Imagen de perfil (arriba a la izquierda): se elige un archivo, se reduce a 160 px y se guarda dentro de datos.js.
   function imagenMarca(M) { return M.logo && (seguro(M.logo) || /^data:image\/(png|jpe?g|webp|gif);base64,/.test(M.logo)); }
   function menuImagen(boton) {
-    if (!puente) return sinPuente();
+    if (WEB || !puente) return sinPuente();
     var M = D.marca;
     if (!imagenMarca(M)) return elegirImagen();
     menuFlot(boton, [{ texto: 'Cambiar la imagen', accion: elegirImagen }, { texto: 'Quitar la imagen', accion: function () {
@@ -2515,7 +2517,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function reconfigurar(s, c) { copiarAClaude(promptReconfigurar(s, c), 'Copiado. Pégalo en un chat de tu IA y te ayuda a conectar ' + s.servicio); }
 
   // «Conectar mi IA» (mcp.mjs): con un clic, Claude o Codex leen y apuntan en esta plataforma desde cualquier chat.
-  function botonIA() { return puente ? h('button', { class: 'btn suave conecta-ia', onclick: conectarIA }, [svg('chispa'), 'Conectar mi IA']) : null; }
+  function botonIA() { return puente && !WEB ? h('button', { class: 'btn suave conecta-ia', onclick: conectarIA }, [svg('chispa'), 'Conectar mi IA']) : null; }
   function conectarIA() {
     var caja = h('div', { class: 'caja-ia' }, h('p', {}, 'Mirando…')), mirar = null, cierra = null, PRUEBA = '¿Qué tengo hoy en mi plataforma?';
     function pinta(j, haciendo) {
@@ -2584,7 +2586,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
 
   // Programar: crea una rutina que lanza una skill (o lo que el cliente escriba) a una hora o cuando pasa algo.
   function programarSkill(s, libre) {
-    if (!puente) return sinPuente();
+    if (WEB || !puente) return sinPuente();
     editarDisparador(s ? 'Programar «' + tit(s) + '»' : '¿Cuándo se lanza?', null, function (disp, donde, modo) { crearRutina(s, libre, disp, donde, modo); }, s && s.nombre, 'en tu ordenador', 'automatico');
   }
   function crearRutina(s, libre, disp, donde, modo) {
@@ -2688,7 +2690,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         h('button', { class: 'interruptor' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': (on ? 'Apagar' : 'Encender') + ' el puente web', onclick: function () { cerrar(); if (on) apagarPuente(); else encenderPuente(); } })])];
   }
   function nuevaRutina() {
-    if (!puente) return sinPuente();
+    if (WEB || !puente) return sinPuente();
     // Primero el panel de días y hora (es lo que se espera al elegir «Por hora»), después qué lanza.
     editarDisparador('Nueva rutina · ¿cuándo se lanza?', null, function (disp, donde, modo) {
       elegirSkill('¿Qué lanza ' + disp.texto.charAt(0).toLowerCase() + disp.texto.slice(1) + '?', 'Elige la skill o dilo con tus palabras.', null, null, function (n, t) {
@@ -2712,7 +2714,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     avisar('Ya no lanza nada al terminar', function () { ponerCadena(s, p.skill, p.texto, p.modo); });
   }
   function encadenarSkill(s) {
-    if (!puente) return sinPuente();
+    if (WEB || !puente) return sinPuente();
     elegirSkill('Cuando termine «' + tit(s) + '»…', 'Claude lo añade como último paso de la skill cuando le pases los cambios.', s.despues, s.nombre, function (n, t) {
       ponerCadena(s, n, t);
     }, s.despues ? function (cerrar) {
@@ -2737,7 +2739,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function porDentro() { return D.skills.filter(function (s) { return (s.llama_a || []).length; }); }   // las que llaman a otras mientras trabajan
   function despuesDe(s, previa) {   // «s» se lanza cuando termine «previa»
-    if (!puente) return sinPuente();
+    if (WEB || !puente) return sinPuente();
     elegirSkill('¿Después de qué skill se lanza «' + tit(s) + '»?', 'Cuando termine la que elijas, llamará a «' + tit(s) + '». Claude lo añade como último paso de esa skill.', previa ? { skill: previa } : null, s.nombre, function (n) {
       var a = skillPorNombre(n);
       if (!a) return avisar('Elige una skill de la lista');
@@ -3000,7 +3002,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var nodo = h('div', {}, [
       h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn abre-menu', onclick: function (e) {
         menuFlot(e.currentTarget, [{ texto: 'Por hora', accion: nuevaRutina }, { texto: 'Por condición', accion: function () { editarCondicion(null); } }, { texto: 'Secuencial', accion: function () {
-          if (!puente) return sinPuente();
+          if (WEB || !puente) return sinPuente();
           elegirSkill('Nueva secuencia: ¿qué skill va primero?', 'Después eliges cuál se lanza cuando termine.', null, null, function (n) { var a = skillPorNombre(n); if (!a) return avisar('Elige una skill de la lista'); encadenarSkill(a); });
         } }]);
       } }, [svg('mas'), 'Nueva rutina'])]),
@@ -3536,7 +3538,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return nodo;
   }
   function editarRutina(r) {
-    if (!puente) return sinPuente();
+    if (WEB || !puente) return sinPuente();
     editarDisparador('¿Cuándo se lanza «' + r.nombre + '»?', r.disparador, function (disp, donde) {
       r.disparador = disp; r.cuando = disp.texto; r.donde = donde; r.pendiente = r.pendiente || 'cambiar';
       var s = D.skills.filter(function (x) { return x.nombre === r.skill; })[0]; if (s) s.programada = disp.texto;
@@ -3607,7 +3609,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function vistaPorHora() {
     var rs = D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; });
     var nodo = h('div', {}, [
-      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Por hora'), h('button', { class: 'btn', onclick: nuevaRutina }, [svg('mas'), 'Nueva rutina'])]),
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Por hora'), h('button', { class: 'btn solo-aqui', onclick: nuevaRutina }, [svg('mas'), 'Nueva rutina'])]),
       h('p', { class: 'sub' }, 'Tareas que Claude lanza solo, los días de la semana y a la hora que elijas. En «Me lo propone», cuando le toca espera tu sí. Con ▶ la lanzas ahora, con el lápiz cambias cuándo y con el interruptor la pausas. Si una falla, el martillo se la pasa a Claude para que la arregle.')
     ]);
     if (!rs.length) { nodo.appendChild(h('div', { class: 'vacio' }, 'Aún no hay rutinas. Pulsa «Nueva rutina» o, en Skills, «Programar».')); return nodo; }
@@ -3697,7 +3699,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // la rutina la lee en su siguiente pasada, así que no hace falta «Copiar a IA».
   function rutinaCondiciones() { return D.rutinas.filter(function (r) { return r.evalua_condiciones; })[0]; }
   function editarCondicion(c, skillPrevia) {
-    if (enRemoto() || !puente) return sinPuente();
+    if (WEB || enRemoto() || !puente) return sinPuente();
     var nueva = !c, x = Object.assign({ condicion: '', skill: skillPrevia || '', accion: '', modo: 'propone', activa: true }, c || {});
     dialogo(function (cerrar) {
       var si = h('textarea', { rows: 1, placeholder: 'Acaba una reunión de equipo', oninput: function () { x.condicion = this.value; } }); si.value = x.condicion;
@@ -4314,7 +4316,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
             h('span', { class: 'quien-toca' }, [h('b', {}, x.nombre), h('small', {}, x.sub)]),
             h('span', { class: 'que-toca' }, [x.quien ? iconoPaso(x) : null, h('span', {}, [x.texto, x.pp ? ppEstadoFila(x.pp) : x.nota ? h('small', {}, x.nota) : x.estado === 'retrasado' && (x.falta || x.quien === 'claude') ? h('small', {}, x.falta || (loActivaYo(x) ? fraseQuien(x) : 'Le tocaba a Claude y no ha salido')) : x.quien ? h('small', {}, loActivaYo(x) || loRevisaYo(x) ? fraseQuien(x) : QUIEN[x.quien] ? QUIEN[x.quien].t : '') : null, conRayo(x) ? estadoRayoFila(rayoDe(x)) : null])]),
             h('span', { class: 'cuando-toca' + (x.estado === 'retrasado' ? ' tarde' : '') }, cuando),
-            x.pp && x.pp.tipo === 'rutina' ? h('span') : h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
+            WEB || x.pp && x.pp.tipo === 'rutina' ? h('span') : h('button', { class: 'btn-coment' + (abierto ? ' on' : ''), title: nc ? nc + (nc === 1 ? ' comentario' : ' comentarios') : 'Comentar', 'aria-label': 'Comentarios', onclick: function () { comentAbierto = abierto ? null : kc; pintar(); } }, [svg('bocadillo'), nc ? h('b', {}, String(nc)) : null]),
             h('span', { class: 'acc-toca' }, x.pp ? ppBotones(x) : [conRayo(x) ? botonRayo(x) : null, x.clave ? botonPosponer(x) : null, typeof x.k === 'number' && !x.p.sincronizado ? h('button', { class: 'btn suave at-hecho', onclick: function () {
               if (enRemoto() || !puente) return sinPuente();
               marcarHasta(x.e, x.p, x.k); guardar(); pintar(); avisar('Hecho: ' + x.texto);
@@ -4340,7 +4342,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function nuevoExpediente(p) {
     var es = p.ejecuciones || [], uni = p.unidad || 'caso';
     return (function nuevo() {
-      if (enRemoto() || !puente) return sinPuente();
+      if (WEB || enRemoto() || !puente) return sinPuente();
       var ref = '';
       dialogo(function (cerrar) {
         var inp = h('input', { type: 'text', placeholder: p.ejemplo_unidad || '', oninput: function () { ref = this.value; } });
@@ -4378,7 +4380,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var es = p.ejecuciones || [];
     function nueva() {
       if (pasosEnOrden(p).some(function (x) { return x.tipo; })) return nuevoExpediente(p);
-      if (enRemoto() || !puente) return sinPuente();
+      if (WEB || enRemoto() || !puente) return sinPuente();
       var nom = '', tipo = 'cliente';
       dialogo(function (cerrar) {
         var inp = h('input', { type: 'text', placeholder: 'Guillermo', oninput: function () { nom = this.value; } });
@@ -4394,7 +4396,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       });
     }
     var nodo = h('section', { class: 'seguimiento' }, [
-      h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), p.sincronizado ? null : h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
+      h('div', { class: 'titulo-seccion', style: 'margin:0' }, [h('h2', {}, 'En qué punto está cada uno'), p.sincronizado || WEB ? null : h('button', { class: 'btn', onclick: nueva }, [svg('mas'), 'Añadir'])]),
       h('div', { class: 'leyenda-estado' }, (pasosEnOrden(p).some(loRevisaYo) ? estadosDe({ lo_revisa: 'yo', quien: 'claude' }) : ESTADOS).map(function (v) { return h('span', {}, [casillaEstado(v), NOM_ESTADO[v]]); }).concat(p.sincronizado ? [h('span', {}, 'Lo marcan tu app y tus skills; se pone al día solo cada minuto.')] : [h('span', {}, es.some(function (e) { return e.auto; }) ? 'Se pone al día solo con ' + (p.fuente_auto || 'sus datos') + (p.seguimiento_al_dia ? ' (' + new Date(p.seguimiento_al_dia).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '; el resto lo marcas tú pulsando la casilla.' : 'Pulsa una casilla para cambiarla.')]).concat(!p.sincronizado && p.secuencial ? [h('span', {}, 'Va en orden: pulsar una casilla marca hecho todo lo de antes.' + (p.ciclico ? ' Es un ciclo: cuando se agenda la siguiente reunión, empieza otra vez.' : ''))] : []))
     ]);
     if (!es.length) { nodo.appendChild(h('div', { class: 'vacio', style: 'margin-top:14px' }, 'Aún no sigues este proceso con nadie. Pulsa «Añadir».')); return nodo; }
@@ -4531,7 +4533,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function cerBuscador(valor) {
     var t = null;
-    var inp = h('input', { id: 'cb-q', type: 'search', value: valor || '', placeholder: 'Buscar en fichas, resultados y fuentes', 'aria-label': 'Buscar en el cerebro', oninput: function () {
+    var inp = h('input', { id: 'cb-q', type: 'search', value: valor || '', placeholder: WEB ? 'Buscar en tus fichas' : 'Buscar en fichas, resultados y fuentes', 'aria-label': 'Buscar en el cerebro', oninput: function () {
       var q = this.value; clearTimeout(t);
       t = setTimeout(function () {
         if (!q.trim()) { location.replace(hashCerebro('portada')); return; }
@@ -5057,7 +5059,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       api('/api/tareas/bloque', { pagina: t.id, id: b.id, accion: 'texto', valor: n }).catch(function (e) { avisar('No se pudo guardar en Notion: ' + e.message); leer(); });
     }
     function texto(b) {
-      if (b.editable && !solo && !/^nuevo-/.test(b.id)) {
+      if (b.editable && !solo && !WEB && !/^nuevo-/.test(b.id)) {
         return h('span', { class: 'tr-b-txt', contenteditable: 'plaintext-only', spellcheck: 'true',
           onkeydown: function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.blur(); } },
           onblur: function () { guardarTexto(b, this); } }, b.texto.map(function (x) { return x.t; }).join(''));
@@ -5107,7 +5109,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         dibujar(); cuerpo.scrollTop = y;
       }, function (e) { if (!vivo) return; error = e.message; if (!datos) dibujar(); });
     }
-    function ponerSolo() { tit.readOnly = solo; if (nueva.parentNode) nueva.parentNode.style.display = solo ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
+    function ponerSolo() { tit.readOnly = solo; if (nueva.parentNode) nueva.parentNode.style.display = solo || WEB ? 'none' : ''; velo.classList.toggle('tr-solo', solo); }
     var reloj = setInterval(function () { if (!document.hidden) leer(); }, 5000);
     velo.appendChild(h('div', { class: 'tr-pag', role: 'dialog', 'aria-modal': 'true', 'aria-label': t.titulo }, [
       h('div', { class: 'tr-pag-cab' }, [tit, h('button', { type: 'button', class: 'tr-icono', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrar }, svg('cerrar'))]),
@@ -5695,7 +5697,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         return h('button', { type: 'button', class: 'dc-op' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-dc': d.id + '/' + o.id, title: o.recomendada && o.porque ? o.porque : null, onclick: function () { dcMarcar(d, o); } },
           [h('i', { class: d.varias ? 'cuadro' : '' }, svg('bien')), h('span', { class: 'txt' }, o.texto), o.recomendada ? h('span', { class: 'dc-rec' }, 'Recomiendo') : null]);
       })),
-      h('textarea', { class: 'pp-texto', rows: 1, placeholder: 'Comentario…', 'aria-label': 'Comentario sobre ' + d.titulo,
+      h('textarea', { class: 'pp-texto solo-aqui', rows: 1, placeholder: 'Comentario…', 'aria-label': 'Comentario sobre ' + d.titulo,
         oninput: function (e) { dcEscribir(d, e.target.value); }, onblur: function () { dcSoltarComentario(d); } }, d.comentario || ''),
       hayDetalle || enlaces.length ? h('div', { class: 'dc-pie' }, [
         hayDetalle ? h('button', { type: 'button', class: 'btn suave dc-mas', 'aria-expanded': abierta ? 'true' : 'false', onclick: function () {
@@ -5982,7 +5984,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     function enlazar() { var u = bzEnlace(x, area.value); if (u) { enviar.setAttribute('href', u); enviar.removeAttribute('aria-disabled'); } else { enviar.removeAttribute('href'); enviar.setAttribute('aria-disabled', 'true'); } }
     var area = h('textarea', { class: 'bz-texto', rows: 1, 'aria-label': 'Respuesta', oninput: function () { bz.borr[x.id] = this.value; enlazar(); bzGuardarLuego(x.id, 'texto', this.value); } });
     area.value = bzTexto(x); enlazar();
-    var areaC = h('textarea', { id: 'bz-com-' + x.id, class: 'bz-texto bz-com', rows: 1, 'aria-label': 'Comentario para tu IA', placeholder: x.clave && (bzEstado().ignorados || {})[x.clave] ? 'Por qué no te interesa, si quieres (le llega a tu IA con «Copiar a IA»)…' : 'Qué quieres que haga tu IA con esto…', oninput: function () { bz.com[x.id] = this.value; bzGuardarLuego(x.id, 'comentario', this.value); bzContar(); } });
+    var areaC = h('textarea', { id: 'bz-com-' + x.id, class: 'bz-texto bz-com solo-aqui', rows: 1, 'aria-label': 'Comentario para tu IA', placeholder: x.clave && (bzEstado().ignorados || {})[x.clave] ? 'Por qué no te interesa, si quieres (le llega a tu IA con «Copiar a IA»)…' : 'Qué quieres que haga tu IA con esto…', oninput: function () { bz.com[x.id] = this.value; bzGuardarLuego(x.id, 'comentario', this.value); bzContar(); } });
     areaC.value = bzComentario(x);
     var estado = h('span', { class: 'bz-estado' + (env && (env.estado === 'abierto' || env.estado === 'fallido') ? ' mal' : '') },
       env && env.estado === 'enviando' ? (porGmail ? 'Enviando desde tu Gmail…' : 'Enviando por WhatsApp…')
@@ -6027,7 +6029,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           mas.length ? det : null,
           estado]);
       })(),
-      h('label', { class: 'bz-etq' }, 'Comentario para tu IA'), areaC
+      h('label', { class: 'bz-etq solo-aqui' }, 'Comentario para tu IA'), areaC
     ]);
   }
   // Una fila de «Otras cosas»: una línea simple con ✓ Recibido y No me interesa; al pincharla se despliega como cualquier
@@ -6363,9 +6365,9 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var barra = h('div', { class: 'bz-barra' }, [filtro('todos', 'Todos'), filtro('whatsapp', 'WhatsApp'), filtro('correo', 'Correo'), cats.length > 1 || bz.cat ? selCat : null,
       h('span', { id: 'bz-llegada', class: 'hora' }, bzTextoLlegada(b.hora)), bzBotonActualizar(),
       h('button', { id: 'bz-copiar', class: 'btn', onclick: bzCopiar }, [svg('copiar'), h('span', {}, 'Copiar a IA')]),
-      h('button', { id: 'bz-vaciar', class: 'btn suave', title: 'Quita del «Copiar a IA» los comentarios que quedan, sin copiarlos', onclick: bzVaciar }, 'Vaciar')]);
+      h('button', { id: 'bz-vaciar', class: 'btn suave solo-aqui', title: 'Quita del «Copiar a IA» los comentarios que quedan, sin copiarlos', onclick: bzVaciar }, 'Vaciar')]);
     // «Nuevo mensaje» va arriba a la derecha, encima de «Copiar a IA».
-    var arriba = h('div', { class: 'bz-arriba' }, [h('button', { class: 'btn bz-nuevo-btn' + (bz.nv.abierto ? ' abierto' : ''), 'aria-expanded': bz.nv.abierto ? 'true' : 'false', onclick: function () { bz.nv.abierto = !bz.nv.abierto; pintar(); if (bz.nv.abierto) setTimeout(function () { var i = document.getElementById('bz-buscar'); if (i && !bz.nv.para) i.focus(); }, 0); } }, [svg('lapiz'), h('span', {}, 'Nuevo mensaje')])]);
+    var arriba = h('div', { class: 'bz-arriba solo-aqui' }, [h('button', { class: 'btn bz-nuevo-btn' + (bz.nv.abierto ? ' abierto' : ''), 'aria-expanded': bz.nv.abierto ? 'true' : 'false', onclick: function () { bz.nv.abierto = !bz.nv.abierto; pintar(); if (bz.nv.abierto) setTimeout(function () { var i = document.getElementById('bz-buscar'); if (i && !bz.nv.para) i.focus(); }, 0); } }, [svg('lapiz'), h('span', {}, 'Nuevo mensaje')])]);
     var cuerpo = [bandaSinClaude(), arriba, barra].filter(Boolean);
     if (bz.nv.abierto) cuerpo.push(bzNuevo());
     var lle = (bzInfo && bzInfo.llegada) || bz.datos.llegada;
@@ -6522,8 +6524,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var cuerpo = !abierta(p.id) ? bloqueada(p) : p.id === 'cerebro' ? vistaCerebro() : p.id === 'hoy' ? vistaInicio() : p.id === 'tareas' ? vistaTareas() : p.id === 'calendario' ? vistaCalendario() : p.id === 'buzon' ? vistaBuzon() : p.id === 'decisiones' ? vistaDecisiones() : p.id === 'conectores' ? vistaConectores() : p.id === 'skills' ? vistaSkills() : p.id === 'rutinas' ? vistaRutinas() : p.id === 'procesos' ? vistaProcesos() : vistaApps();
     var enPagina = p.id === 'procesos' && (D.procesos || []).some(function (x) { return x.id === procesoAbierto; }) || p.id === 'cerebro' && cer.vista !== 'portada' && cer.vista !== 'buscar';
     var chip = con.corto ? h('span', { class: 'conexion ' + con.clase, title: con.largo }, [h('i'), con.corto]) : null;
-    var apagado = webBanda() || remoto && remoto.cargado && !remoto.conectado && !puente
-      ? h('div', { class: 'banda apagado' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, 'Tu ordenador está apagado o dormido.'), ' Ahora solo se puede mirar. Cuando lo enciendas, podrás volver a cambiar cosas desde aquí.'])]) : null;
+    var apagado = webBanda() || (remoto && remoto.cargado && !remoto.conectado && !puente
+      ? h('div', { class: 'banda apagado' }, [h('i', { class: 'punto falla' }), h('span', { class: 'txt' }, [h('b', {}, 'Tu ordenador está apagado o dormido.'), ' Ahora solo se puede mirar. Cuando lo enciendas, podrás volver a cambiar cosas desde aquí.'])]) : null);
     var ancho = p.id === 'calendario' && abierta(p.id);   // el calendario se queda con toda la pantalla: sin título grande y a todo el ancho
     raiz.appendChild(h('div', { class: 'app' }, [menu, h('main', { class: 'contenido' + (ancho ? ' ancho' : '') }, ancho ? [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), h('span', { class: 'pp-fila-der' }, [chip, botonLeer(p)])]), apagado, cuerpo] : enPagina ? [apagado, cuerpo] : [h('div', { class: 'ceja-fila' }, [h('p', { class: 'ceja' }, p.titulo), h('span', { class: 'pp-fila-der' }, [chip, botonLeer(p)])]), h('h1', {}, p.h1), h('p', { class: 'sub corto' }, p.corto || p.sub), apagado, cuerpo])]));
     if (ancho && window.innerWidth <= 860) document.documentElement.style.setProperty('--alto-menu', menu.offsetHeight + 'px');
@@ -6535,7 +6537,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var activa = document.querySelector('.navs .item.activo');
     if (activa && activa.parentNode.scrollWidth > activa.parentNode.clientWidth) activa.parentNode.scrollLeft = activa.offsetLeft - 12;
   }
-  if (WEB) { webBase = webFoto(); webEscuchar(); }
+  if (WEB) { webBase = webFoto(); webEscuchar(); document.documentElement.classList.add('en-web'); }
   aplicarTema(); aplicarMarca(); pintar(); comprobarPuente();
 })();
 </script>

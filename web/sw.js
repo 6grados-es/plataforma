@@ -91,7 +91,10 @@ async function portada(req) {
 }
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('message', e => { if (e.data === 'recogidas') e.waitUntil(pon('apuntadas', 0)); });
+self.addEventListener('message', e => {
+  if (e.data === 'recogidas') e.waitUntil(pon('apuntadas', 0));
+  if (e.data === 'salir') e.waitUntil(cosa('readwrite', s => { const r = s.getAllKeys(); r.onsuccess = () => r.result.filter(k => String(k).startsWith('visto:')).forEach(k => s.delete(k)); return r; }));   // lo visto no se queda al salir
+});
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (u.origin !== self.location.origin || u.pathname.startsWith('/api/w/')) return;
   if (u.pathname === '/datos.js') return e.respondWith(datos());
