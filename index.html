@@ -2578,7 +2578,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
             h('small', {}, [est === 'ok' ? null : h('span', { class: 'mal-con' }, etq[est] || est)].concat(viveEn(c))),
             c.tipo ? h('span', { class: 'etq', title: tipoCon(c) ? tipoCon(c).sub : null }, [tipoCon(c) ? svg(tipoCon(c).ico) : null, h('span', {}, c.tipo)]) : h('span'),
             h('button', { class: 'recon' + (est === 'ok' ? '' : ' pide'), 'aria-label': 'Reconfigurar ' + s.servicio + ' · ' + nombre, title: 'Reconfigurar: copia el texto para tu Claude', onclick: function () { reconfigurar(s, c); } }, [svg('herramienta'), h('span', {}, 'Reconfigurar')]),
-            h('button', { class: 'mas', 'aria-label': 'Cambiar el nombre de ' + nombre, title: 'Cambiar el nombre', onclick: function () { renombrarCuenta(c, b); } }, svg('lapiz'))
+            h('button', { class: 'mas solo-aqui', 'aria-label': 'Cambiar el nombre de ' + nombre, title: 'Cambiar el nombre', onclick: function () { renombrarCuenta(c, b); } }, svg('lapiz'))
           ]);
         }))]);
     }
@@ -2936,7 +2936,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           }
           // Cerrada: solo el primer «cuándo» y «+N»; al abrirla, todos.
           if (!skAbiertas[s.nombre] && chips.length > 1) chips = [chips[0], h('button', { type: 'button', class: 'chip-cuando', title: 'Ver todos', onclick: function () { skAbiertas[s.nombre] = true; pintar(); } }, '+' + (chips.length - 1))];
-          chips.push(h('button', { class: 'chip-cuando chip-programar', onclick: function () { programarSkillFormas(s); } }, [svg('mas'), 'Programar']));
+          chips.push(h('button', { class: 'chip-cuando chip-programar solo-aqui', onclick: function () { programarSkillFormas(s); } }, [svg('mas'), 'Programar']));
           var conR = !retirada(s) && s.estado !== 'por-hacer';
           return h('div', { class: 'skill' + (skAbiertas[s.nombre] ? ' abierta' : '') }, [
             logo(s, true),
@@ -3000,7 +3000,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function vistaTodas() {
     var l = todasRutinas();
     var nodo = h('div', {}, [
-      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn abre-menu', onclick: function (e) {
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Todas tus rutinas'), h('button', { class: 'btn abre-menu solo-aqui', onclick: function (e) {
         menuFlot(e.currentTarget, [{ texto: 'Por hora', accion: nuevaRutina }, { texto: 'Por condición', accion: function () { editarCondicion(null); } }, { texto: 'Secuencial', accion: function () {
           if (WEB || !puente) return sinPuente();
           elegirSkill('Nueva secuencia: ¿qué skill va primero?', 'Después eliges cuál se lanza cuando termine.', null, null, function (n) { var a = skillPorNombre(n); if (!a) return avisar('Elige una skill de la lista'); encadenarSkill(a); });
@@ -3503,7 +3503,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function vistaSecuencial() {
     var l = cadenas();
     var nodo = h('div', {}, [
-      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Secuencial'), h('button', { class: 'btn', onclick: function () {
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Secuencial'), h('button', { class: 'btn solo-aqui', onclick: function () {
         if (!puente) return sinPuente();
         elegirSkill('Nueva secuencia: ¿qué skill va primero?', 'Después eliges cuál se lanza cuando termine.', null, null, function (n) {
           var a = skillPorNombre(n); if (!a) return avisar('Elige una skill de la lista');
@@ -3730,7 +3730,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var cs = D.condiciones, r = rutinaCondiciones();
     var nodo = h('div', {}, [
       h('p', { class: 'estado-frase' }, [h('i'), cs.length + ' condiciones: ' + cs.filter(function (c) { return c.activa && c.modo === 'propone'; }).length + ' te las propone y ' + cs.filter(function (c) { return c.activa && c.modo === 'automatico'; }).length + ' automáticas.']),
-      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Por condición'), h('button', { class: 'btn', onclick: function () { editarCondicion(null); } }, [svg('mas'), 'Nueva condición'])]),
+      h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Por condición'), h('button', { class: 'btn solo-aqui', onclick: function () { editarCondicion(null); } }, [svg('mas'), 'Nueva condición'])]),
       h('p', { class: 'sub' }, r
         ? 'Claude mira esta tabla ' + (r.disparador.texto || r.cuando || '').toLowerCase() + ' (rutina «' + r.nombre + '»'+ (r.activa ? '' : ', ahora en pausa') + '). Si se cumple una, lanza su skill o te la propone.'
         : 'Lo que no pasa a una hora fija: acaba una reunión, falta una hora para una sesión… Claude mira esta tabla cada hora y, si se cumple una, lanza su skill o te la propone.')
@@ -4430,7 +4430,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // «Añadir proceso»: lanza la skill alta-proceso.
   var ENCARGO_PROCESO = 'Lanza la skill /alta-proceso ahora: quiero dar de alta un proceso nuevo en «Mis procesos» de mi plataforma (' + 'la de este ordenador, en localhost:4700). Pregúntame qué proceso es y cómo lo hago paso a paso, y si ya lo tengo documentado en algún sitio (una hoja, fotos de una pizarra, notas, un correo). Si no tienes la skill alta-proceso, instálala antes desde https://github.com/6grados-es/6g-skills (carpeta alta-proceso, rama main) y sigue. No envíes nada a nadie de fuera.';
   function botonAnadirProceso() {
-    return h('button', { class: 'btn', onclick: function () {
+    return h('button', { class: 'btn solo-aqui', onclick: function () {
       var s = skillPorNombre('alta-proceso');
       var apagado = !puente || enRemoto() || !rayo.encendido || !s || s.estado === 'por-hacer' || s.estado === 'retirada';
       if (apagado) return copiarAClaude(ENCARGO_PROCESO, 'Copiado. Pégalo en tu Capturador y te pregunta por el proceso');
