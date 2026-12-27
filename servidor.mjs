@@ -19,7 +19,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { propuestas } from './propuestas.mjs';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, execFile, execFileSync } from 'node:child_process';
 import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
 import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
 import { crearMcp } from './mcp.mjs';
@@ -128,15 +128,17 @@ function relevarRayo() {
   if (!vieja && !(apunta && !fs.existsSync(fileURLToPath(apunta)))) return;
   if (vieja) fs.writeFileSync(g + '.antes', texto);
   fs.writeFileSync(g, RELEVO + ' este archivo solo llama al guion de tu carpeta Plataforma, que se pone al día con ella.\nawait import(' + JSON.stringify(pathToFileURL(mio).href) + ');\n');
-  console.log('El rayo se ha puesto al día. Escribe «mira el rayo» en tu Capturador para que vuelva a escuchar.');
-  if (vieja) try { cerrarEscuchas(g); } catch {}
+  console.log('El rayo se ha puesto al día. Dile a tu Capturador «arma el rayo» para que vuelva a escuchar.');
+  if (vieja) cerrarEscuchas(g).catch((e) => console.log('No he podido cerrar la escucha vieja del rayo (' + e.message.split('\n')[0].slice(0, 120) + '): cierra ese chat y ábrelo de nuevo.'));
 }
 // La escucha vieja se busca por su orden (su «siguiente» pisa el archivo donde apunta el número); el número apuntado, de respaldo.
-function cerrarEscuchas(g) {
+// Sin parar el servidor: en Windows la consulta de procesos tarda decenas de segundos.
+async function cerrarEscuchas(g) {
   const win = process.platform === 'win32', llano = (t) => (win ? String(t).replace(/\\/g, '/').toLowerCase() : String(t));
-  const lista = win
-    ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
-    : execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const [programa, args] = win
+    ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"]]
+    : ['ps', ['-axo', 'pid=,command=']];
+  const lista = await new Promise((ok, mal) => execFile(programa, args, { encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024, timeout: 180000 }, (e, salida) => (e ? mal(e) : ok(salida))));
   let apuntado = 0; try { apuntado = Number(JSON.parse(fs.readFileSync(path.join(CONFIG, 'rayo-vivo.json'), 'utf8')).pid) || 0; } catch {}
   for (const linea of lista.split(/\r?\n/)) {
     const [, pid, orden] = /^\s*(\d+)\s+(.*)$/.exec(linea) || [];
