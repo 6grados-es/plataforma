@@ -9,7 +9,7 @@ import path from 'node:path';
 const fallo = (code, message) => Object.assign(new Error(message), { code });
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DIRECCION = /^(https:\/\/[^\s#?]+|http:\/\/(localhost|127\.0\.0\.1):\d+(\/[^\s#?]*)?)$/;
-const json = (r) => { try { return JSON.parse(fs.readFileSync(r, 'utf8')); } catch { return {}; } };
+const json = (r) => { try { return JSON.parse(fs.readFileSync(r, 'utf8').replace(/^\uFEFF/, '')); } catch { return {}; } };
 
 export function ajustesAyuda(carpeta) {
   const a = json(path.join(carpeta, 'ayuda.json'));

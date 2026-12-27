@@ -9,7 +9,7 @@ const fallo = (code, message) => Object.assign(new Error(message), { code });
 
 export function ajustesMovil(carpeta) {
   let web = '', correo = '', env = '';
-  try { ({ web, correo } = JSON.parse(fs.readFileSync(path.join(carpeta, 'movil.json'), 'utf8'))); env = fs.readFileSync(path.join(carpeta, 'supabase.env'), 'utf8'); } catch { return null; }
+  try { ({ web, correo } = JSON.parse(fs.readFileSync(path.join(carpeta, 'movil.json'), 'utf8').replace(/^\uFEFF/, ''))); env = fs.readFileSync(path.join(carpeta, 'supabase.env'), 'utf8'); } catch { return null; }
   const e = {};
   for (const l of env.split(/\r?\n/)) { const m = l.match(/^\s*([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$/); if (m) e[m[1]] = m[2].trim(); }
   // la web lleva el pase detrás de la «#»: solo https (o este ordenador, para probar)
