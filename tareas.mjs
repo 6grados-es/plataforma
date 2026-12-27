@@ -35,6 +35,7 @@ function enArchivo(archivo) {
     async una(id) { return leer().find(t => t.id === id && !t.hecha && !t.archivada) || null; },
     async hechasDesde(iso) { return leer().filter(t => t.hecha && t.hecha_en && t.hecha_en >= iso).length; },
     async crear(t) { const l = leer(), n = { id: crypto.randomUUID(), hecha: false, archivada: false, orden: null, creada: new Date().toISOString(), ...t }; l.push(n); guardar(l); return n; },
+    async esta(id) { return leer().find(t => t.id === id) || null; },
     async cambiar(id, c) { const l = leer(), t = l.find(x => x.id === id); if (!t) throw err(404, 'esa tarea ya no está'); Object.assign(t, c); guardar(l); }
   };
 }
@@ -63,6 +64,7 @@ function enSupabase(k) {
     async una(id) { return (await pedir(k, 'GET', `tareas?select=${CAMPOS}&id=eq.${encodeURIComponent(id)}&hecha=eq.false&archivada=eq.false`)).filas[0] || null; },
     async hechasDesde(iso) { const r = await pedir(k, 'GET', `tareas?select=id&hecha=eq.true&hecha_en=gte.${encodeURIComponent(iso)}&limit=1`); return Number.isFinite(r.total) ? r.total : r.filas.length; },
     async crear(t) { return (await pedir(k, 'POST', 'tareas', t)).filas[0]; },
+    async esta(id) { return (await pedir(k, 'GET', `tareas?select=${CAMPOS}&id=eq.${encodeURIComponent(id)}`)).filas[0] || null; },
     async cambiar(id, c) { if (!(await pedir(k, 'PATCH', 'tareas?id=eq.' + encodeURIComponent(id), c)).filas.length) throw err(404, 'esa tarea ya no está'); }
   };
 }
@@ -104,6 +106,14 @@ export function crearTareas({ carpeta, ajustes = () => ({}) }) {
     async nueva({ titulo: t, fecha } = {}) {
       if (fecha && !esFecha(fecha)) throw err(400, 'fecha no válida');
       return { tarea: ver(await (await donde()).crear({ titulo: titulo(t), fecha: fecha || hoyEs() })) };
+    },
+    // Lo que sale de la caja de Inicio (captura.mjs) trae su propio id: pedirlo dos veces deja una sola tarea, también si ya la has hecho.
+    async deCaptura({ id, titulo: t, fecha }) {
+      try {
+        const s = await donde(), ya = await s.esta(id); if (ya) return ver(ya);
+        try { return ver(await s.crear({ id, titulo: titulo(t), fecha: esFecha(fecha) ? fecha : hoyEs() })); }
+        catch (e) { const x = await s.esta(id).catch(() => null); if (x) return ver(x); throw e; }
+      } catch (e) { e.limpio = true; throw e; }   // con su id no se puede duplicar: se reintenta sin esperar
     },
     async cambiar({ id, accion, valor } = {}) {
       if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw err(400, 'tarea no válida');

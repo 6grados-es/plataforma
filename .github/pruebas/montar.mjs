@@ -33,6 +33,7 @@ export async function googleFalso() {
       if (p.endsWith('/calendarList')) return da({ items: cal });
       const m = /\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/.exec(p);
       if (m) { const l = ev[decodeURIComponent(m[1])] || [], e = l.find(x => x.id === m[2]);
+        if (req.method === 'POST' && l.some(x => x.id === JSON.parse(c).id)) return da({ error: { message: 'The requested identifier already exists.' } }, 409);
         if (req.method === 'POST') { const n = Object.assign({ id: 'n' + Date.now(), organizer: { self: true } }, JSON.parse(c)); l.push(n); return da(n); }
         if (m[2] && !e) return da({ error: { message: 'no está' } }, 404);
         if (req.method === 'PATCH') return da(Object.assign(e, JSON.parse(c)));
@@ -88,7 +89,7 @@ export function montar({ google, puerto, pantallas = {}, datos = {}, ajustes = {
     throw new Error('no arranca (¿hay otro programa en el puerto ' + puerto + '?): ' + registro);
   };
   const pide = async (ruta, cuerpo, mas = {}) => { const r = await fetch(url + ruta, Object.assign(cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json', origin: url }, body: JSON.stringify(cuerpo) } : {}, mas)); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j, r }; };
-  return { casa, dir, conf, bz, wa, env, url, orden, arrancar, pide, conWa, registro: () => registro, parar: async () => { if (proceso && proceso.exitCode === null && proceso.signalCode === null) { proceso.kill(); await new Promise(ok => proceso.once('exit', ok)); } fs.rmSync(casa, { recursive: true, force: true }); } };
+  return { casa, dir, conf, bz, wa, env, url, orden, arrancar, pide, conWa, registro: () => registro, matar: async () => { proceso.kill('SIGKILL'); await new Promise(ok => proceso.once('exit', ok)); }, parar: async () => { if (proceso && proceso.exitCode === null && proceso.signalCode === null) { proceso.kill(); await new Promise(ok => proceso.once('exit', ok)); } fs.rmSync(casa, { recursive: true, force: true }); } };
 }
 
 export const EJEMPLO = {

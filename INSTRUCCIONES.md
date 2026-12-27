@@ -159,6 +159,13 @@ Un cliente OAuth de la persona, una sola vez, vale para los dos. Hazlo tú en su
 ### Deshacer en Tareas
 ⌘Z (Mac) o Ctrl+Z (Windows) deshace lo último hecho con una tarea: eliminar, hecha, cambiar de día o de nombre, también cuando el aviso «Deshacer» ya se ha ido. Escribiendo en una caja, deshace el texto de la caja.
 
+### La caja de Inicio (el Capturador)
+- En Inicio hay una caja, «Suelta aquí lo que sea…». Lo que se suelta se guarda al momento y se reparte solo: tareas, citas de su calendario y notas para su cerebro. Sale si está la pestaña Tareas y hay quien reparta: el rayo encendido o una API key de Claude. Sin ninguno de los dos, Inicio es el de siempre.
+- Con el rayo te llega a ti, en el chat Capturador, como «RAYO … · Lo que ha soltado en la caja de Inicio». **Tú decides el reparto y la plataforma crea las tareas y las citas**: contesta con `node captura.mjs reparte <id>` (la orden viene escrita en el encargo) y no las crees por tu cuenta, que saldrían dos veces. Las notas las guardas tú y lo dices con `node captura.mjs nota <id> <número> "dónde"`.
+- Lo que pida enviar, pagar, comprar o borrar queda como tarea. No lo hagas.
+- **API key** (opcional): la pone la persona en «Configuración › Capturador», nunca en el chat. Se comprueba y se queda en `~/.config/plataforma/claude-api.env`. Con ella, si en 5 minutos nadie ha cogido el apunte, lo reparte Claude Haiku: el texto del apunte sale hacia la API de Claude y se cobra en su cuenta de la API.
+- Si algo va mal: `node captura.mjs ver`. Cada apunte es un archivo en `~/.config/plataforma/capturas/` (repartido, en `hechas/`): no se borra ninguno.
+
 ### El rayo (⚡: que Claude lo haga ya)
 - Cada tarea (pestañas Tareas e Inicio), cada skill de la pestaña Skills (salvo las `por-hacer`) y cada paso con `skill` o `script` de «Qué toca ahora» llevan un botón con un rayo. Con el rayo **apagado** (como viene), el botón copia el encargo para pegarlo en el Capturador (en una tarea, la fila dice además cómo se monta). Con el rayo **encendido**, el encargo le llega solo al chat Capturador de la persona y la fila dice cómo va: «Enviado a Claude» → «Claude lo ha recogido» → lo que quedó (o «No salió: …»).
 - Una tarea: la haces entera y, antes de enviar, pagar, borrar o publicar, preguntas. Solo si ha quedado hecha, `node tareas.mjs hecha <id>` (lo dice el encargo).
