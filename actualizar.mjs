@@ -30,7 +30,8 @@ const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700), WIN = process.plat
 const SOLA = lleva('--sola'), SOLO_COPIAR = lleva('--solo-copiar');
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
 const APUNTE = path.join(CONFIG, 'actualizacion.json'), COPIAS = path.join(CONFIG, 'copias');
-const CERROJO = path.join(CONFIG, `actualizando-${crypto.createHash('sha1').update(DIR.toLowerCase()).digest('hex').slice(0, 8)}.lock`);
+const ESTA = crypto.createHash('sha1').update(DIR.toLowerCase()).digest('hex').slice(0, 8);   // cada carpeta, su cerrojo y sus copias
+const CERROJO = path.join(CONFIG, `actualizando-${ESTA}.lock`);
 const REPOSITORIO = 'https://github.com/6grados-es/plataforma';   // fijo: de ningún otro sitio se baja código
 const SISTEMA = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
 const MIS_DATOS = ['datos.js', 'cambios.json', path.join('procesos', 'mis-procesos.json')];
@@ -250,7 +251,7 @@ function recuperar() {
   apunta({ cambiando: null }); return hay;
 }
 function guardarCopia() {
-  const nombre = path.basename(DIR), sello = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), copia = path.join(COPIAS, `${nombre}-${sello}-${process.pid}`);
+  const nombre = `${path.basename(DIR)}-${ESTA}`, sello = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), copia = path.join(COPIAS, `${nombre}-${sello}-${process.pid}`);
   copiar(DIR, copia);
   for (const vieja of fs.readdirSync(COPIAS).filter(n => n.startsWith(nombre + '-')).sort().slice(0, -3)) borrar(path.join(COPIAS, vieja));
   return copia;
