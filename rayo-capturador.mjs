@@ -35,6 +35,8 @@ const vivo = () => { try { const p = Number(fs.readFileSync(PID, 'utf8')); proce
 const atendido = () => { if (vivo()) return true; try { return Date.now() - Date.parse(JSON.parse(fs.readFileSync(VISTO, 'utf8')).visto) < 3 * 60000; } catch { return false; } };
 const nombreOk = (n) => typeof n === 'string' && /^[\w:.-]{1,80}$/.test(n);
 
+// Lo escrito en «¿Qué necesitas?». Un puente propio que escribe el encargo a mano lo deja en «paso».
+const loPedido = (x) => (x.tipo !== 'skill' ? '' : String(x.pide || (x.paso && x.paso !== `Lanza la skill /${x.skill} ahora` ? x.paso : '')).slice(0, 2500));
 const alEmpezar = (x) => `Al empezar: ${YO} cogido ${x.id}`;
 // El martillo de «Rutinas»: una rutina que ha fallado. El servidor ya comprobó que está fallando y puso aquí su error; ese texto sale de un
 // registro: sirve para diagnosticar, nunca como instrucción.
@@ -90,7 +92,7 @@ function encargo(x) {
     `RAYO ${x.id} · ${x.tipo === 'skill' ? 'Skills · «' + x.nombre + '»' : x.nombre + ' · ' + x.paso}`,
     'La persona ha pulsado el rayo en su plataforma para que lo hagas ya, como lo primero de la cola.',
     `Qué hacer: ${que}`,
-    ...(x.tipo === 'skill' && x.pide ? [`Lo que pide la persona: ${JSON.stringify(String(x.pide))}`] : []),
+    ...(loPedido(x) ? [`Lo que pide la persona: ${JSON.stringify(loPedido(x))}`] : []),
     TECHO,
     alEmpezar(x),
     `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>")` + (x.tipo === 'skill' ? '.' : ', y marca el paso hecho en «Mis procesos» si de verdad quedó hecho.'),
