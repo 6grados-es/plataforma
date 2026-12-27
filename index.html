@@ -1380,7 +1380,13 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     supabase: 'supabase-icon', vercel: 'vercel-icon', googlechrome: 'chrome', miro: 'miro-icon', googlegemini: 'google-gemini', slack: 'slack-icon', dropbox: 'dropbox',
     linkedin: 'linkedin-icon', instagram: 'instagram-icon', youtube: 'youtube-icon', stripe: 'stripe', trello: 'trello', figma: 'figma', airtable: 'airtable', hubspot: 'hubspot',
     zoom: 'zoom-icon', googlemeet: 'google-meet', microsoftteams: 'microsoft-teams', microsoftonedrive: 'microsoft-onedrive', telegram: 'telegram', facebook: 'facebook',
-    x: 'x', tiktok: 'tiktok-icon', wordpress: 'wordpress-icon', shopify: 'shopify', groq: 'groq', eventbrite: 'eventbrite' };
+    x: 'x', tiktok: 'tiktok-icon', wordpress: 'wordpress-icon', shopify: 'shopify', groq: 'groq', eventbrite: 'eventbrite',
+    claude: 'claude-icon', anthropic: 'claude-icon',
+    // Los que «logos» no tiene: su dibujo oficial en color, con dirección entera.
+    googledocs: 'https://www.gstatic.com/images/branding/product/2x/docs_2020q4_48dp.png',
+    googlesheets: 'https://www.gstatic.com/images/branding/product/2x/sheets_2020q4_48dp.png',
+    googleslides: 'https://www.gstatic.com/images/branding/product/2x/slides_2020q4_48dp.png',
+    canva: 'https://api.iconify.design/devicon/canva.svg' };
   var CLARO_EN_OSCURO = { github: 1, notion: 1, vercel: 1, x: 1 };   // negros de marca: en tema oscuro se invierten para que se vean
 
   // ---------- utilidades ----------
@@ -1415,7 +1421,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var reserva = obj.icono || inicial(obj.servicio || obj.nombre || obj.titulo);
     if (obj.logo && /^[a-z0-9]+$/.test(obj.logo)) {
       var color = COLOR[obj.logo];
-      var img = h('img', { src: color ? LOGO_COLOR + color + '.svg' : LOGO_CDN + obj.logo + '.svg', alt: '', loading: 'lazy', class: color && !CLARO_EN_OSCURO[obj.logo] ? 'color' : '' });
+      var img = h('img', { src: !color ? LOGO_CDN + obj.logo + '.svg' : color.indexOf('https:') === 0 ? color : LOGO_COLOR + color + '.svg', alt: '', loading: 'lazy', class: color && !CLARO_EN_OSCURO[obj.logo] ? 'color' : '' });
       img.addEventListener('error', function () { if (color) { img.className = ''; img.src = LOGO_CDN + obj.logo + '.svg'; color = null; } else caja.textContent = reserva; });
       caja.appendChild(img);
     } else if (obj.imagen && seguro(obj.imagen)) {
