@@ -135,6 +135,13 @@ export function crearTareas(conf = {}) {
     return p;
   }
 
+  // La del rayo (⚡ de cada tarea): tuya y todavía viva. El nombre se lee aquí, no llega de la web.
+  async function una(id) {
+    const p = await tareaMia(id);
+    if (p.archived || p.in_trash || p.properties.Archivado?.checkbox || notion.prop.status(p, 'Estado de tarea') === 'Completada') throw err(404, 'esa tarea ya no está');
+    return { id: p.id, titulo: T(p), fecha: fechaDe(p) };
+  }
+
   // ---- La página de una tarea, para verla y tocarla dentro de la plataforma ----
   const EDITABLES = ['paragraph', 'heading_1', 'heading_2', 'heading_3', 'to_do', 'bulleted_list_item', 'numbered_list_item', 'toggle', 'quote', 'callout'];
   const trozo = t => ({ t: t.plain_text, href: t.href || null, b: !!t.annotations?.bold, i: !!t.annotations?.italic, s: !!t.annotations?.strikethrough, c: !!t.annotations?.code });
@@ -241,5 +248,5 @@ export function crearTareas(conf = {}) {
     return { ok: true };
   }
 
-  return { leer, proximos, nueva, seguimiento, cambiar, pagina, bloque, anadir };
+  return { leer, proximos, nueva, seguimiento, cambiar, pagina, bloque, anadir, una };
 }

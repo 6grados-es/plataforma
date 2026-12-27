@@ -549,6 +549,13 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .tr-fila:hover { background: var(--hueco); }
 .tr-nombre { border: 0; background: none; font: inherit; font-size: 14.5px; color: var(--tinta); text-align: left; padding: 6px 0; cursor: text; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
 .tr-fila input.renombrar { font: inherit; font-size: 14.5px; color: var(--tinta); background: var(--tarjeta); border: 1px solid var(--tinta); border-radius: 8px; padding: 5px 8px; width: 100%; min-width: 0; }
+.tr-texto { display: flex; flex-direction: column; min-width: 0; }
+.tr-texto .rayo-estado { margin: -2px 0 4px; line-height: 1.35; overflow-wrap: anywhere; }
+.tr-fila small.rayo-estado.mal { color: #c62828; }
+[data-tema='oscuro'] .tr-fila small.rayo-estado.mal { color: #ff8a80; }
+.tr-fila .btn-tarea { width: 30px; height: 30px; }
+.tr-fila .btn-tarea svg { width: 15px; height: 15px; }
+@media (max-width: 560px) { .tr-lista .tr-fila { gap: 4px; padding-right: 4px; } .tr-lista .tr-check { margin-right: 4px; } .tr-lista .tr-icono { width: 28px; } }
 .tr-fecha { position: relative; display: inline-flex; }
 .tr-fecha .chip-f { border: 1px solid var(--linea-fuerte); background: none; border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--tinta-2); white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
 .tr-fecha .chip-f svg { width: 13px; height: 13px; }
@@ -1847,6 +1854,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   var puente = false, pendientes = 0, listaCambios = [], carpeta = '', busca = '';
   var sinClaude = null;   // Claude sin sesión en este ordenador (servidor.mjs)
   var rayo = { encendido: false, lista: [] };          // el rayo de «Qué toca ahora» (servidor.mjs, ajuste "rayo")
+  var rayoTareas = false;                              // el servidor que está en marcha ya sabe mandar tareas
   // Modo remoto: la web publicada (sin puente local) con llave. `remoto.conectado`: el ordenador ha dado señales hace poco.
   var versionDatos = null, infoRemota = null;      // en local: versión de datos.js y si este ordenador está emparejado
   var remoto = null;                               // { conectado, visto, estado, ordenes, cargado }
@@ -1878,6 +1886,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function estadoLocal(j) {
     listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null; infoWeb = j.web || null; ponerCerrada();
     bzInfo = j.buzon || null;
+    rayoTareas = !!(j.rayo && j.rayo.tareas);
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
     tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null; propOn = !!j.propuestas; if (propOn) ppCargar();
@@ -4277,11 +4286,17 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var antes = {}; rayo.lista.forEach(function (r) { antes[r.id] = r.estado; });
     var distinto = JSON.stringify(rayo) !== JSON.stringify(j);
     rayo = j;
-    j.lista.forEach(function (r) { if (antes[r.id] && antes[r.id] !== r.estado && (r.estado === 'hecho' || r.estado === 'fallo')) avisar((r.estado === 'hecho' ? 'Hecho: ' : 'No salió: ') + r.nombre + (r.tipo === 'encargo' ? '' : ', «' + r.paso + '»')); });
+    j.lista.forEach(function (r) {
+      if (!antes[r.id] || antes[r.id] === r.estado || (r.estado !== 'hecho' && r.estado !== 'fallo')) return;
+      if (r.tipo !== 'tarea') return avisar((r.estado === 'hecho' ? 'Hecho: ' : 'No salió: ') + r.nombre + (r.tipo === 'encargo' ? '' : ', «' + r.paso + '»'));
+      // De una tarea, lo que diga Claude (puede ser «te espero»): si la ha marcado hecha, desaparece de la lista.
+      avisar((r.estado === 'hecho' ? 'Claude, sobre «' : 'No salió «') + r.nombre + '»' + (r.nota ? ': ' + r.nota : ''));
+      trAlDia();
+    });
     return distinto;
   }
   setInterval(function () {
-    if (!puente || ['procesos', 'skills', 'rutinas', 'buzon', 'decisiones', 'conectores', 'calendario'].indexOf(actual) < 0 || document.hidden || !rayo.lista.some(rayoVivo)) return;
+    if (!puente || ['procesos', 'skills', 'rutinas', 'buzon', 'decisiones', 'conectores', 'calendario', 'tareas', 'hoy'].indexOf(actual) < 0 || document.hidden || !rayo.lista.some(rayoVivo)) return;
     api('/api/rayo').then(function (j) { if (rayoNuevo(j) && !ocupado()) pintar(); }, function () {});
   }, 3000);
   // Al entrar en la pestaña se pone al día la tabla (una vez, no en cada repintado); el servidor no la repite en 10 min.
@@ -5025,7 +5040,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     } });
     return h('div', { class: 'tr-fila', 'data-at': 't:' + t.id }, [
       h('button', { type: 'button', class: 'tr-check', title: 'Hecha', 'aria-label': 'Marcar como hecha', onclick: function (e) { trHecha(t, e.currentTarget.closest('.tr-fila')); } }, svg('bien')),
-      nombre,
+      h('div', { class: 'tr-texto' }, [nombre, trEstadoRayo(t)]),
       dur ? h('span', { class: 'tr-dur', title: 'Lo que dura' }, dur) : null,
       h('span', { class: 'tr-fecha' }, [
         h('button', { type: 'button', class: 'chip-f', title: 'Cambiar la fecha', onclick: function () {
@@ -5034,11 +5049,38 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         inp
       ]),
       trNotion ? h('button', { type: 'button', class: 'tr-icono tr-abrir', title: 'Abrir la tarea', 'aria-label': 'Abrir la tarea', onclick: function () { if (/^nueva-/.test(t.id)) return avisar('Se está guardando en Notion: ábrela en un momento'); trVerPagina(t); } }, svg('ojo')) : null,
+      trBotonRayo(t),
       h('button', { type: 'button', class: 'tr-icono tr-quitar', title: 'Eliminar', 'aria-label': 'Eliminar', onclick: function () {
         var d = trQuitar(t); pintar();
         trCambiar(t, 'archivar', null, 'Eliminada', function () { trDevolver(t, d); pintar(); trCambiar(t, 'desarchivar'); });
       } }, svg('cerrar'))
     ]);
+  }
+  // El rayo de una tarea: Claude la hace ya. Mismo servidor, cola y estados que el de Skills.
+  function trRayo(t) {   // el último de esa tarea, de los dos últimos días
+    return rayo.lista.filter(function (r) { return r.tipo === 'tarea' && r.tarea === t.id && Date.now() - new Date(r.creado).getTime() < 2 * 864e5; }).pop() || null;
+  }
+  function trSinRayo() { return !puente || enRemoto() || !rayo.encendido || !rayoTareas; }
+  // Sin rayo montado el botón no se queda muerto: copia el encargo y la fila dice en una línea cómo se monta.
+  function trEstadoRayo(t) {
+    if (!trSinRayo()) return estadoRayoFila(trRayo(t));
+    if (!tr.sinRayo || tr.sinRayo.id !== t.id) return null;
+    return lineaEstado('', (tr.sinRayo.copiado ? 'Copiado: pégalo en tu IA. ' : '') + (rayo.encendido && !rayoTareas ? 'Para que llegue solo, reinicia la plataforma.'
+      : 'Para que llegue solo, dile: «Enciende el rayo de mi plataforma».'));
+  }
+  function trBotonRayo(t) {
+    var vivo = !trSinRayo() && rayoVivo(trRayo(t));
+    return h('button', { type: 'button', class: 'btn-coment btn-rayo btn-tarea', disabled: vivo ? 'disabled' : null, 'aria-label': 'Que Claude haga esta tarea',
+      title: vivo ? 'Ya se la has pasado a Claude' : trSinRayo() ? 'Copia el encargo para pegárselo a tu IA (el rayo no está montado)' : 'Que Claude la haga ya', onclick: function () {
+        if (trSinRayo()) {
+          var aviso = tr.sinRayo = { id: t.id, copiado: false }; pintar();
+          return copiarAClaude('Haz ya esta tarea de mi lista, entera: «' + t.titulo + '». Antes de enviar, pagar, borrar o publicar algo, pregúntame y espera mi sí. ' + (trNotion ? 'Si queda hecha, márcala como completada en el Gestor de Notion (página ' + t.id + ').' : 'Si queda hecha, márcala en ' + dondeEsta() + ' (node tareas.mjs hecha ' + t.id + ').'), null, function () { aviso.copiado = true; pintar(); });
+        }
+        // En la fila de guardados: una tarea recién escrita ya tiene su id y un nombre recién cambiado ya está guardado.
+        tr.cola = tr.cola.then(function () { return api('/api/rayo', { tarea: t.id }); }).then(function (j) {
+          rayoNuevo({ encendido: j.encendido, lista: j.lista || [] }); pintar(); avisar('Enviada a Claude: ' + t.titulo);
+        }, function (e) { avisar('No se pudo enviar: ' + e.message); });
+      } }, svg('rayo'));
   }
   // «Nueva tarea»: se escribe y con Intro entra al momento; la caja se queda abierta para la siguiente.
   function trGuardarNueva() {

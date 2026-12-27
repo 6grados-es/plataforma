@@ -51,6 +51,16 @@ if [ -f "$DEST/index.html" ]; then
   mkdir -p "$DEST/marcas" && cp -R "$ORIGEN/marcas"/. "$DEST/marcas"/ 2>/dev/null || true
   chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
   echo "  ✔ Plataforma puesta al día (tus datos siguen igual): $DEST"
+  # El rayo que ya estuviera escuchando lleva el programa de antes: se cierra y tu Capturador lo vuelve a armar.
+  for p in $(pgrep -f 'rayo-capturador\.mjs"? escuchar' 2>/dev/null || true); do
+    case "$(ps -o command= -p "$p" 2>/dev/null || true)" in *"$DEST/rayo-capturador.mjs"*) kill "$p" 2>/dev/null && echo "  ✔ El rayo se ha puesto al día: tu Capturador lo vuelve a armar con tu siguiente mensaje." ;; esac
+  done
+  # La que está en marcha sigue con el programa de antes hasta que se reinicia. Solo se reinicia la que arranca sola desde esta carpeta.
+  if grep -qF "<string>$DEST/servidor.mjs</string>" "$HOME/Library/LaunchAgents/es.6grados.plataforma.plist" 2>/dev/null && launchctl kickstart -k "gui/$(id -u)/es.6grados.plataforma" 2>/dev/null; then
+    echo "  ✔ Reiniciada: ya está en marcha con lo nuevo."
+  else
+    echo "  Si la tienes abierta, ciérrala y vuelve a abrirla («Abrir plataforma»), o reinicia el ordenador."
+  fi
   echo "PLATAFORMA=$DEST"; exit 0
 fi
 mkdir -p "$DEST"
