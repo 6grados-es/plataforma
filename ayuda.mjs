@@ -64,8 +64,12 @@ export async function dar(carpeta, { entendido, tareasEn } = {}) {
   if (!u.ok && u.estado !== 422 && !/exist|registered/i.test(JSON.stringify(u.j))) throw fallo(502, 'Supabase ' + u.estado + ' al preparar su usuario');
   // si el usuario es nuevo, queda cercado en las tareas; si ya existía, no se le toca lo que tuviera (ni la marca de antes)
   const fila = { correo: a.correo, nombre: a.nombre, desde: new Date().toISOString(), quitado: null, ...(u.ok ? { solo_ayuda: true } : {}) };
-  const r = await pide(a, 'POST', '/rest/v1/ayudantes', fila, { Prefer: 'resolution=merge-duplicates,return=representation' });
-  if (!r.ok) throw fallo(502, 'Supabase ' + r.estado + ' al darle acceso');
+  const r = await pide(a, 'POST', '/rest/v1/ayudantes', fila, { Prefer: 'resolution=merge-duplicates,return=representation' }).catch(() => ({ ok: false, estado: 'sin respuesta' }));
+  if (!r.ok) {
+    // el usuario que acabo de crear (y solo ese) se deshace: si se quedara, al reintentar pasaría por antiguo, sin cercar
+    if (u.ok && u.j?.id) await pide(a, 'DELETE', '/auth/v1/admin/users/' + encodeURIComponent(u.j.id)).catch(() => {});
+    throw fallo(502, 'Supabase ' + r.estado + ' al darle acceso');
+  }
   return estado(carpeta);
 }
 

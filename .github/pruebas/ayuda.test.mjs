@@ -24,6 +24,7 @@ async function supabaseFalso({ tabla = true } = {}) {
       if (u.pathname === '/rest/v1/ayudantes') {
         if (!tabla) return da({ code: 'PGRST205' }, 404);
         if (req.method === 'GET') return da(g.filas);
+        if (req.method === 'POST' && g.falla) { g.falla = false; return da({ message: 'rota' }, 500); }
         if (req.method === 'POST') { const antes = g.filas.find((f) => f.correo === b.correo); if (antes) Object.assign(antes, b); else g.filas.push({ solo_ayuda: false, quitado: null, ...b }); return da([b], 201); }
         if (req.method === 'PATCH') { for (const f of g.filas) if (f.correo === u.searchParams.get('correo').slice(3)) Object.assign(f, b); return da(null, 204); }
       }
@@ -32,6 +33,7 @@ async function supabaseFalso({ tabla = true } = {}) {
         if (g.usuarios.some((x) => x.email === b.email)) return da({ error_code: 'email_exists' }, 422);
         const n = { id: 'u' + (g.usuarios.length + 1), email: b.email }; g.usuarios.push(n); return da(n);
       }
+      if (u.pathname.startsWith('/auth/v1/admin/users/') && req.method === 'DELETE') { g.usuarios = g.usuarios.filter((x) => x.id !== u.pathname.split('/').pop()); return da({}); }
       da({}, 404);
     });
   });
@@ -62,6 +64,16 @@ test('sin tu sí no entra nadie; con él, sí; al quitarlo deja de verse y no se
   assert.equal(g.usuarios.length, 1);
   await dar(d, { entendido: true, tareasEn: 'supabase' });   // otra vez: el usuario ya está y sigue cercado
   assert.deepEqual(g.filas.map((f) => [f.solo_ayuda, f.quitado]), [[true, null]]);
+  g.s.close();
+});
+
+test('si no se guarda el acceso, se deshace el usuario recién creado y al reintentar queda cercado', async () => {
+  const g = await supabaseFalso(), d = carpetaCon(g.url);
+  g.falla = true;
+  await assert.rejects(dar(d, { entendido: true, tareasEn: 'supabase' }), /al darle acceso/);
+  assert.equal(g.usuarios.length, 0);
+  await dar(d, { entendido: true, tareasEn: 'supabase' });
+  assert.deepEqual(g.filas.map((f) => f.solo_ayuda), [true]);
   g.s.close();
 });
 
