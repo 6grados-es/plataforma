@@ -49,11 +49,17 @@ function di(t) {
   try { fs.mkdirSync(CONFIG, { recursive: true }); fs.appendFileSync(f, new Date().toISOString().slice(0, 19).replace('T', ' ') + ' · ' + t + '\n'); } catch {}
 }
 
+// Windows no deja renombrar encima de un archivo que otro está leyendo (o que retiene el antivirus): se insiste un momento.
+function renombrar(de, a) {
+  for (let i = 0; ; i++) try { return fs.renameSync(de, a); }
+  catch (e) { if (i > 30 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); }
+}
+
 // ---------- lo apuntado y el interruptor (lo usa también el servidor) ----------
 const apuntado = () => leeJson(APUNTE)[DIR] || {};
 function apunta(cambios) {
   const todo = leeJson(APUNTE); todo[DIR] = { ...todo[DIR], ...cambios };
-  fs.mkdirSync(CONFIG, { recursive: true }); const tmp = `${APUNTE}.${process.pid}`; fs.writeFileSync(tmp, JSON.stringify(todo, null, 1)); fs.renameSync(tmp, APUNTE);
+  fs.mkdirSync(CONFIG, { recursive: true }); const tmp = `${APUNTE}.${process.pid}`; fs.writeFileSync(tmp, JSON.stringify(todo, null, 1)); renombrar(tmp, APUNTE);
 }
 function leerDatos() { const caja = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(DIR, 'datos.js'), 'utf8'), caja, { timeout: 1000 }); return caja.window.PLATAFORMA; }
 // Por qué no se pone al día sola (o null si sí). Una carpeta con git es la de quien la programa: no se toca nunca.
@@ -257,11 +263,11 @@ function guardarCopia() {
   return copia;
 }
 // Archivo a archivo y de golpe cada uno (copiar al lado y renombrar); servidor.mjs, el último.
-async function poner(origen, archivos) {
+function poner(origen, archivos) {
   for (const a of [...archivos].sort((x, y) => (x === 'servidor.mjs') - (y === 'servidor.mjs'))) {
     const d = path.join(DIR, a), t = d + '.nuevo';
     fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(origen, a), t);
-    for (let i = 0; ; i++) try { fs.renameSync(t, d); break; } catch (e) { if (i > 8 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; await espera(200); }   // Windows: un antivirus lo retiene un momento
+    renombrar(t, d);
   }
   if (!WIN) try { fs.chmodSync(path.join(DIR, 'Abrir plataforma.command'), 0o755); } catch {}
 }
@@ -302,7 +308,7 @@ async function principal() {
     apunta({ cambiando: cambio });
     let solo = true;
     try {
-      await poner(origen, lista);
+      poner(origen, lista);
       MIS_DATOS.forEach((d, i) => { const y = lee(path.join(DIR, d)); if (datos[i] ? !y?.equals(datos[i]) : y) di(`Ojo: ${d} ha cambiado mientras copiaba (la plataforma estaba abierta). El de antes está en la copia.`); });
       const nueva = e => igual(e.carpeta, DIR) && e.pid !== antes?.pid && e.actualizacion;
       if (!sinReiniciar) {
