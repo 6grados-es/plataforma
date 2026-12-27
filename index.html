@@ -4112,7 +4112,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function cpPulso() {
     if (!cp.info || document.hidden || cp.fallo && Date.now() - cp.fallo < 10000) return;   // tras un fallo se dejan 10 s
     if (cpCola().length) cpManda();
-    if (actual === 'hoy' && (cp.lista.some(cpViva) || Date.now() - cp.en > 60000)) cpLee();
+    var viva = cp.lista.some(function (c) { return cpViva(c) && !c.espera; }), espera = cp.lista.some(function (c) { return c.espera; });   // lo que espera al ordenador se mira con más calma
+    if (actual === 'hoy' && (viva || Date.now() - cp.en > (espera ? 12000 : 60000))) cpLee();
   }
   setInterval(cpPulso, 3000);
   window.addEventListener('online', function () { cp.fallo = 0; cpPulso(); });
@@ -4129,15 +4130,15 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   var CP_SITIO = { tarea: 'Tareas', cita: 'Calendario', nota: 'Notas' };
   function cpFila(c) {
     var hechas = (c.piezas || []).filter(function (p) { return p.hecha && !p.quitado; }), sitios = hechas.map(function (p) { return CP_SITIO[p.tipo]; }).filter(function (x, i, l) { return l.indexOf(x) === i; });
-    var local = c.estado === 'local', mal = c.estado === 'fallo', ab = cp.abierta === c.id, ir = c.estado === 'hecha' && hechas.length === 1 && cpAbre(hechas[0]);
-    var dice = local ? (c.mal ? 'No vale' : 'Guardado en este dispositivo') : c.estado === 'guardada' ? 'Guardado' : c.estado === 'procesando' ? 'Procesando' : c.estado === 'quitando' ? 'Deshaciendo' : c.estado === 'quitada' ? 'Deshecho' : '→ ' + (sitios.join(' y ') || 'Hecho');
+    var local = c.estado === 'local', mal = c.estado === 'fallo', ab = cp.abierta === c.id, abre = function () { cp.abierta = ab ? null : c.id; cpPintaLista(); }, ir = c.estado === 'hecha' && (hechas.length === 1 && cpAbre(hechas[0]) || hechas.length > 1 && abre);
+    var dice = local ? (c.mal ? 'No vale' : 'Guardado en este dispositivo') : c.espera ? 'Espera a tu ' + (cp.info && cp.info.equipo || 'ordenador') : c.estado === 'guardada' ? 'Guardado' : c.estado === 'procesando' ? 'Procesando' : c.estado === 'quitando' ? 'Deshaciendo' : c.estado === 'quitada' ? 'Deshecho' : '→ ' + (sitios.join(' y ') || 'Hecho');
     var lado = mal ? h('button', { type: 'button', class: 'btn suave', onclick: function () { cpPide('reintentar', c, 'procesando'); } }, 'Reintentar')
-      : ir ? h('button', { type: 'button', class: 'cp-ir', onclick: ir }, dice) : h('span', { class: 'cp-dice' + (c.estado === 'procesando' ? ' vivo' : '') }, dice);
+      : ir ? h('button', { type: 'button', class: 'cp-ir', onclick: ir }, dice) : h('span', { class: 'cp-dice' + (c.estado === 'procesando' && !c.espera ? ' vivo' : '') }, dice);
     var fila = h('div', { class: 'cp-fila' + (ab ? ' abierta' : '') }, [
-      h('button', { type: 'button', class: 'cp-t', 'aria-expanded': ab ? 'true' : 'false', onclick: function () { cp.abierta = ab ? null : c.id; cpPintaLista(); } }, [svg(mal || c.mal ? 'falla' : c.estado === 'hecha' ? 'tic' : c.estado === 'quitada' ? 'vuelve' : 'reloj', 'ico'), h('span', {}, c.texto.replace(/\s+/g, ' ').trim())]), lado]);
+      h('button', { type: 'button', class: 'cp-t', 'aria-expanded': ab ? 'true' : 'false', onclick: abre }, [svg(mal || c.mal ? 'falla' : c.estado === 'hecha' ? 'tic' : c.estado === 'quitada' ? 'vuelve' : 'reloj', 'ico'), h('span', {}, c.texto.replace(/\s+/g, ' ').trim())]), lado]);
     if (!ab) return fila;
     return h('div', { class: 'cp-una' }, [fila, h('div', { class: 'cp-dentro' }, [
-      h('p', { class: 'cp-literal' }, c.texto), c.nota || c.mal ? h('p', { class: 'cp-nota' }, c.nota || c.mal) : null].concat((c.piezas || []).map(function (p) {
+      c.texto.length > 60 || /\n/.test(c.texto) ? h('p', { class: 'cp-literal' }, c.texto) : null, c.nota || c.mal ? h('p', { class: 'cp-nota' }, c.nota || c.mal) : null].concat((c.piezas || []).map(function (p) {
         var a = p.hecha && !p.quitado && cpAbre(p);
         return h('div', { class: 'cp-pieza' + (p.quitado ? ' quitada' : '') }, [h('span', {}, [h('b', {}, CP_SITIO[p.tipo] + (cpCuando(p) ? ' · ' + cpCuando(p) : '')), p.titulo + (p.donde ? ' (' + p.donde + ')' : '')]), a ? h('button', { type: 'button', class: 'btn suave', onclick: a }, 'Abrir') : null]);
       }), [c.estado === 'quitada' || c.estado === 'quitando' ? null : h('div', { class: 'cp-pie' }, h('button', { type: 'button', class: 'btn suave', onclick: function () {

@@ -101,7 +101,7 @@ export function crearCapturas({ carpeta, tareas, citas, rayo, nube = null, ahora
       p = citaComoTarea(p);
     }
     const T = await tareas(); if (!T) throw err(503, 'La pestaña Tareas está apagada.', { espera: true });
-    const t = await T.deCaptura({ id: idPieza(c.id, i), titulo: p.titulo, fecha: p.fecha || undefined, creada: c.creada, repetida, detalle: c.plan.piezas.length === 1 && c.texto.trim().length > p.titulo.length + 40 ? c.texto : '' });
+    const t = await T.deCaptura({ id: idPieza(c.id, i), titulo: p.titulo, fecha: p.fecha || undefined, creada: c.creada, repetida, salvo: Object.values(c.hechos).map(h => h.id), detalle: c.plan.piezas.length === 1 && c.texto.trim().length > p.titulo.length + 40 ? c.texto : '' });
     return { tipo: 'tarea', id: t.id, titulo: t.titulo, fecha: t.fecha, url: t.url || null };
   }
   // Donde se puede crear con nuestro id (este ordenador, tu Supabase, Google) repetir no duplica. Si el sitio pone el suyo y tarda en enseñar
@@ -111,6 +111,7 @@ export function crearCapturas({ carpeta, tareas, citas, rayo, nube = null, ahora
     let falta = false;
     for (let i = 0; i < c.plan.piezas.length; i++) {
       if (c.hechos[i]) continue;
+      if (c.nube && !(nube && nube.mia(c.id))) return;   // el turno ha pasado a la web
       const antes = c.intentos[i], repetida = !!antes || !!c.heredada;
       if (await reciente(antes)) { falta = true; continue; }
       if (c.plan.piezas[i].tipo !== 'nota') { c.intentos[i] = ahora(); guarda(c); }
@@ -164,10 +165,11 @@ export function crearCapturas({ carpeta, tareas, citas, rayo, nube = null, ahora
   }
   // Lo que llega de la web: un apunte nuevo, o lo que la web ya ha hecho con uno.
   function entra(x) { const c = { zona: 'Europe/Madrid', ...x, recibida: ahora(), nube: true, plan: null, hechos: {}, intentos: {} }; guarda(c); vivas.set(c.id, c); return c; }
-  function une(id, { plan, hechos, quitar, estado, otra }) {
+  function une(id, { plan, hechos, quitar, estado, otra, heredada }) {
     let c = vivas.get(id) || hechas.get(id); if (!c) return;
     let toca = false;
-    if (plan && !c.plan) { c.plan = plan; c.heredada = true; toca = true; }
+    if (heredada && !c.heredada) { c.heredada = true; toca = true; }   // la ha tenido la web: antes de crear, se mira si ya está
+    if (plan && !c.plan) { c.plan = plan; toca = true; }
     for (const [i, h] of Object.entries(hechos || {})) if (!c.hechos[i] || h.quitado && !c.hechos[i].quitado) { c.hechos[i] = h; delete c.intentos[i]; toca = true; }
     if (quitar && !c.quitar) { c.quitar = true; toca = true; if (hechas.has(id)) { reabre(c); } }
     if (otra && (c.otra || 0) < otra) { c.otra = otra; delete c.mal; delete c.rayo; c.conClave = true; toca = true; }
@@ -186,7 +188,7 @@ export function crearCapturas({ carpeta, tareas, citas, rayo, nube = null, ahora
     guardar, vuelta, vista,
     estado: () => ({ hay: hay(), clave: !!claveDe(carpeta), desde: desdeDe(carpeta), equipo, web: !!nube }),
     lista: () => [...vivas.values(), ...[...hechas.values()].sort((a, b) => b.creada - a.creada).slice(0, 40)].sort((a, b) => b.creada - a.creada).map(vista),
-    quitar(id) { const c = una(id); if (c.estado === 'quitada' || c.quitar) return vista(c); c.quitar = true; delete c.mal; if (!vivas.has(id)) reabre(c); else guarda(c); if (c.nube && nube) nube.avisa(id, 'quitar'); pronto(); return vista(c); },
+    quitar(id) { const c = una(id); if (c.estado === 'quitada' || c.quitar) return vista(c); c.quitar = true; delete c.mal; if (!vivas.has(id)) reabre(c); else guarda(c); if (c.nube && nube) nube.quitar(id).then(esta => { if (!esta) { c.nube = false; guarda(c); } pronto(); }, () => {}); pronto(); return vista(c); },
     reintentar(id) { const c = una(id); if (!vivas.has(id)) return vista(c); delete c.mal; delete c.rayo; c.conClave = !!claveDe(carpeta); c.intentos = Object.fromEntries(Object.entries(c.intentos).map(([i]) => [i, 1])); guarda(c); pronto(); return vista(c); },
     // La API key: se comprueba (sin gastar), se guarda aquí y, si hay web, se deja también allí. Lo que se devuelve nunca la lleva.
     async ponerClave(k) {
