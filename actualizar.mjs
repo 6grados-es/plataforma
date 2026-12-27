@@ -74,16 +74,20 @@ export function estadoActualizacion() {
   const a = apuntado(), no = apagada();
   return { encendida: !no, motivo: no, web_tambien: publicaWeb(), web: a.web || null, mirado: a.mirado || null, resultado: a.resultado || null, texto: a.texto || null, puesta: a.puesta || null };
 }
-// El servidor la lanza aparte (así sigue viva cuando lo reinicia): a los 2 minutos de arrancar y después cada 6 horas.
+// El servidor la lanza aparte (así sigue viva cuando lo reinicia): a los 2 minutos de arrancar y después cada 6 horas. Las horas
+// se miran en el reloj, no con un temporizador de 6 h (con el portátil dormido no cuentan). Sin internet, a la media hora.
 export function armarActualizador(puerto) {
+  const cada = Number(process.env.PLATAFORMA_ACTUALIZAR_CADA || 6 * 3600) * 1000;
+  let ultima = 0;
   const lanzar = () => {
+    ultima = Date.now();
     if (apagada()) return;
     const certificados = process.allowedNodeEnvironmentFlags.has('--use-system-ca') ? ['--use-system-ca'] : [];   // antivirus que revisan HTTPS
     spawn(process.execPath, [...certificados, path.join(DIR, 'actualizar.mjs'), '--sola'], { cwd: DIR, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, PLATAFORMA_PUERTO: String(puerto) } })
       .on('error', () => {}).unref();
   };
   setTimeout(lanzar, Number(process.env.PLATAFORMA_ACTUALIZAR_EN || 120) * 1000).unref();
-  setInterval(lanzar, Number(process.env.PLATAFORMA_ACTUALIZAR_CADA || 6 * 3600) * 1000).unref();
+  setInterval(() => { if (ultima && Date.now() - ultima >= (apuntado().resultado === 'sin-descarga' ? Math.min(cada, 1800000) : cada)) lanzar(); }, Math.min(cada, 300000)).unref();
 }
 
 // ---------- la versión nueva ----------

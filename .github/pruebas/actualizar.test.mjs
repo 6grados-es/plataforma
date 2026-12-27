@@ -42,6 +42,16 @@ test('la segunda puesta al día también entra', async () => {
   const d = vieja('c8f368c', 'dos-veces'); assert.equal((await corre(d, ['--solo-copiar']))[0], 0); fs.writeFileSync(path.join(d, 'huellas.json'), '["de una versión anterior"]'); await new Promise(s => setTimeout(s, 1100));
   const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, t); misDatos(d); nueva(d);
 });
+test('un cambio a medias (se apagó el ordenador) se deshace antes de seguir', async () => {
+  const d = vieja('c8f368c', 'apagon'), copia = path.join(base, 'copia-apagon'); fs.mkdirSync(copia, { recursive: true }); fs.copyFileSync(path.join(d, 'index.html'), path.join(copia, 'index.html'));
+  fs.writeFileSync(path.join(d, 'index.html'), 'a medio escribir'); fs.writeFileSync(path.join(d, 'pieza-nueva.mjs'), 'a medias');
+  fs.mkdirSync(path.join(base, 'config'), { recursive: true });
+  const f = path.join(base, 'config', 'actualizacion.json'), t0 = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+  fs.writeFileSync(f, JSON.stringify({ ...t0, [d]: { cambiando: { copia, archivos: ['index.html', 'pieza-nueva.mjs'], nuevos: ['pieza-nueva.mjs'] } } }));
+  const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, t); assert.match(t, /se quedó a medias/); misDatos(d); nueva(d);
+  assert.equal(fs.readFileSync(path.join(d, 'index.html'), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replace(/\r/g, ''));
+  assert.ok(!fs.existsSync(path.join(d, 'pieza-nueva.mjs'))); assert.equal(JSON.parse(fs.readFileSync(f, 'utf8'))[d].cambiando, null);
+});
 test('una retocada no se toca', async () => {
   const d = vieja('c8f368c', 'retocada'); fs.appendFileSync(path.join(d, 'index.html'), '<!-- mi pestaña -->'); const antes = foto(d);
   const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 2); assert.match(t, /cambios propios.*index\.html/); assert.deepEqual(foto(d), antes); assert.deepEqual(alLado(d), []);
