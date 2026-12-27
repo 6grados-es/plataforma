@@ -27,7 +27,7 @@ create function public.mi_web_captura(p_clave text, p_accion text, p jsonb defau
 language plpgsql security definer set search_path = public as $$
 declare
   v jsonb := mi_web(p_clave, 'copia', jsonb_build_object('persona', p->>'persona', 'clave', '-')) - 'x';
-  v_persona text := p->>'persona'; v_vivo boolean := (v->>'vivo')::boolean; f mi_web_capturas; v_l jsonb; v_deshecha boolean;
+  v_persona text := p->>'persona'; v_vivo boolean := (v->>'vivo')::boolean; f mi_web_capturas; v_l jsonb;
 begin
   if p_accion = 'guardar' then
     if (select count(*) from mi_web_capturas where persona = v_persona and estado is null) >= 1000 then raise exception 'tope'; end if;
@@ -63,9 +63,8 @@ begin
   -- Lo que lleva hecho quien tiene el turno. El primer reparto que se guarda es el que vale, y es el que se devuelve.
   elsif p_accion = 'marcar' then
     -- Si la persona la deshace mientras se reparte (quien la tiene aún no lo sabe), no se da por acabada: queda libre para deshacerla.
-    v_deshecha := exists (select 1 from mi_web_capturas where id = (p->>'id')::uuid and persona = v_persona and quitar for update) and not coalesce((p->>'quitar')::boolean, false);
-    update mi_web_capturas set plan = coalesce(plan, p->>'plan'), hechos = coalesce(p->>'hechos', hechos), nota = p->>'nota', estado = case when not v_deshecha then p->>'estado' end,
-        parada = not v_deshecha and coalesce((p->>'parada')::boolean, false), toca = case when v_deshecha then 'todos' else coalesce(p->>'toca', toca) end, cambiada = now(), hasta = now() + interval '100 seconds',
+    update mi_web_capturas set plan = coalesce(plan, p->>'plan'), hechos = coalesce(p->>'hechos', hechos), nota = p->>'nota', estado = case when not (quitar and not coalesce((p->>'quitar')::boolean, false)) then p->>'estado' end,
+        parada = not (quitar and not coalesce((p->>'quitar')::boolean, false)) and coalesce((p->>'parada')::boolean, false), toca = case when (quitar and not coalesce((p->>'quitar')::boolean, false)) then 'todos' else coalesce(p->>'toca', toca) end, cambiada = now(), hasta = now() + interval '100 seconds',
         desde = now() + make_interval(secs => coalesce((p->>'espera')::int, 0))
       where id = (p->>'id')::uuid and persona = v_persona and quien = 'web' and turno = (p->>'turno')::uuid returning * into f;
     if not found then raise exception 'turno'; end if;
