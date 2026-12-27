@@ -69,3 +69,20 @@ test('una publicada a medias (archivo sin huella) o en pausa no se pone', async 
   await enciende(version(base, 'seis', { 'index.html': t => t + '<!-- seis -->\n', 'actualizaciones.json': '{"pausa": true}\n' }));
   await hasta(e => e.actualizacion.resultado === 'pausa', 90000, 'la pausa'); assert.equal(lee('index.html'), mio);
 });
+test('la web de Vercel solo se vuelve a publicar si se enciende', { skip: WIN }, async () => {
+  fs.copyFileSync(path.join(base, 'version-dos', 'index.html'), path.join(dir, 'index.html'));
+  const falso = path.join(base, 'vercel'), visto = path.join(base, 'publicado.txt');
+  fs.writeFileSync(falso, `#!/bin/sh\necho "$PWD $*" >> "${visto}"\n`, { mode: 0o755 });
+  fs.mkdirSync(path.join(dir, '.vercel')); fs.writeFileSync(path.join(dir, '.vercel', 'project.json'), '{}');
+  const pon = async (nombre) => { await enciende(version(base, nombre, { 'index.html': t => t + `<!-- ${nombre} -->\n` })); await hasta(e => e.actualizacion.resultado === 'puesta' && lee('index.html').includes(nombre), 90000, nombre); await new Promise(s => setTimeout(s, 3000)); };
+  process.env.PLATAFORMA_VERCEL = falso;
+  await pon('siete'); assert.ok(!fs.existsSync(visto), 'apagado: no publica');
+  execFileSync(process.execPath, ['servidor.mjs', 'actualizaciones', 'web', 'on'], { cwd: dir, env: env() });
+  await pon('ocho'); assert.match(fs.readFileSync(visto, 'utf8'), /Plataforma deploy --prod --yes/);
+});
+test('mirar la web no cuenta como usarla: solo lo que guardas aplaza la actualización', async () => {
+  await enciende(path.join(base, 'version-dos'));
+  const a = await estado(); assert.ok(a.inactiva > 1000, 'recién arrancada, nadie la usa');
+  await fetch(`http://127.0.0.1:${PUERTO}/api/cambio`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cambio: { que: 'prueba' } }) });
+  assert.ok((await estado()).inactiva < 5);
+});

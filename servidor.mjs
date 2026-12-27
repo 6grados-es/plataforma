@@ -10,7 +10,8 @@
 //   node servidor.mjs desemparejar     borra la llave del puente web, si quedó una de antes
 //   node servidor.mjs arranque         que arranque solo al encender el ordenador y siga siempre en marcha (Mac y Windows)
 //   node servidor.mjs quitar-arranque  lo contrario
-//   node servidor.mjs actualizaciones  cómo va el ponerse al día sola; «off» lo apaga, «on» lo enciende, «ahora» lo hace ya
+//   node servidor.mjs actualizaciones  cómo va el ponerse al día sola; «off» lo apaga, «on» lo enciende, «ahora» lo hace ya;
+//                                      «web on» vuelve a publicar además en tu Vercel (solo si tu web es esta carpeta)
 // Sin dependencias. Solo escucha en este ordenador.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -698,13 +699,16 @@ if (orden === 'emparejar') {
   const que = process.argv[3];
   if (que === 'ahora') spawn(process.execPath, [path.join(DIR, 'actualizar.mjs')], { cwd: DIR, stdio: 'inherit' }).on('close', c => process.exit(c));
   else {
-    if (que === 'on' || que === 'off') {
+    const web = que === 'web' ? process.argv[4] : null;
+    if (que === 'on' || que === 'off' || web === 'on' || web === 'off') {
+      if (web === 'on' && !fs.existsSync(path.join(DIR, '.vercel', 'project.json'))) { console.error('  ✘ Esta carpeta no está publicada en Vercel (no tiene .vercel/project.json): no lo enciendo.'); process.exit(1); }
       let a = {}; try { a = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') { console.error('  ✘ No entiendo ' + corta(AJUSTES) + ': no lo toco.'); process.exit(1); } }
-      if (que === 'off') a.actualizaciones = false; else delete a.actualizaciones;
+      if (web) { if (web === 'on') a.actualizar_web = true; else delete a.actualizar_web; }
+      else if (que === 'off') a.actualizaciones = false; else delete a.actualizaciones;
       fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(AJUSTES, JSON.stringify(a, null, 1));
     }
     const e = estadoActualizacion();
-    console.log((e.encendida ? '  ✔ Se pone al día sola (a los 2 minutos de arrancar y cada 6 horas).' : '  ○ No se pone al día sola: ' + e.motivo + '.') + (e.mirado ? '\n    Última mirada: ' + e.mirado.slice(0, 16).replace('T', ' ') + (e.texto ? ' · ' + e.texto : '') : ''));
+    console.log((e.encendida ? '  ✔ Se pone al día sola (a los 2 minutos de arrancar y cada 6 horas).' : '  ○ No se pone al día sola: ' + e.motivo + '.') + (e.web_tambien ? '\n    Y vuelve a publicar tu web de Vercel.' : '') + (e.mirado ? '\n    Última mirada: ' + e.mirado.slice(0, 16).replace('T', ' ') + (e.texto ? ' · ' + e.texto : '') : ''));
   }
 } else if (orden === 'arranque') { arranque(); }
 else if (orden === 'quitar-arranque') { quitarArranque(); }

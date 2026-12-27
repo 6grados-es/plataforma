@@ -6,6 +6,7 @@
 //   node actualizar.mjs --carpeta <ruta>   pone al día otra carpeta (lo usa instalar.sh)
 //   --solo-copiar                          cambia los archivos y no reinicia
 //   node servidor.mjs actualizaciones off  apaga que se ponga al día sola («on» la enciende)
+//   node servidor.mjs actualizaciones web on   además, tras cada versión, vuelve a publicar esta carpeta en tu Vercel
 //
 // En este orden: baja la versión publicada (solo del repositorio de 6 Grados, rama main) y comprueba sus huellas; si la tuya
 // tiene cambios propios, no toca nada; arranca la nueva en una copia de ensayo; guarda una copia entera de la tuya; cambia los
@@ -64,7 +65,7 @@ export function apagada() {
 }
 export function estadoActualizacion() {
   const a = apuntado(), no = apagada();
-  return { encendida: !no, motivo: no, mirado: a.mirado || null, resultado: a.resultado || null, texto: a.texto || null, puesta: a.puesta || null };
+  return { encendida: !no, motivo: no, web_tambien: publicaWeb(), web: a.web || null, mirado: a.mirado || null, resultado: a.resultado || null, texto: a.texto || null, puesta: a.puesta || null };
 }
 // El servidor la lanza aparte (así sigue viva cuando lo reinicia): a los 2 minutos de arrancar y después cada 6 horas.
 export function armarActualizador(puerto) {
@@ -206,10 +207,11 @@ function cerrarRayo() {
 }
 
 // ---------- la web publicada en Vercel ----------
-// Solo si esta carpeta ya se publicó con la orden «vercel» (lo dice .vercel/project.json): se vuelve a publicar con la sesión
-// que ya tiene este ordenador. {"actualizar_web": false} en ajustes.json lo apaga.
+// Apagado salvo que se encienda («actualizaciones web on»): solo vale cuando la web ES esta carpeta publicada con la orden
+// «vercel» (y protegida). En una web que es una copia sin datos.js, publicar la carpeta enseñaría los datos.
+const publicaWeb = () => ajustes().actualizar_web === true && existe(path.join(DIR, '.vercel', 'project.json'));
 function publicarWeb() {
-  if (!existe(path.join(DIR, '.vercel', 'project.json')) || ajustes().actualizar_web === false) return;
+  if (!publicaWeb()) return;
   const casa = os.homedir(), sitios = [path.dirname(process.execPath), ...String(process.env.PATH || '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin', path.join(casa, '.npm-global', 'bin'), path.join(casa, '.local', 'bin'), path.join(process.env.APPDATA || casa, 'npm')];
   const exe = process.env.PLATAFORMA_VERCEL || sitios.filter(Boolean).map(d => path.join(d, WIN ? 'vercel.cmd' : 'vercel')).find(existe);
   let error = exe ? null : 'no encuentro la orden «vercel» en este ordenador';
