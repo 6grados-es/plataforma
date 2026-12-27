@@ -51,6 +51,8 @@ if [ -f "$DEST/index.html" ]; then
   mkdir -p "$DEST/marcas" && cp -R "$ORIGEN/marcas"/. "$DEST/marcas"/ 2>/dev/null || true
   chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
   echo "  ✔ Plataforma puesta al día (tus datos siguen igual): $DEST"
+  # La copia vieja del guion del rayo, si la hay, pasa a llamar al de esta carpeta.
+  node "$DEST/servidor.mjs" relevar-rayo </dev/null 2>/dev/null | sed 's/^/  ✔ /' || true
   # El rayo que ya estuviera escuchando lleva el programa de antes: se cierra y tu Capturador lo vuelve a armar.
   for p in $(pgrep -f 'rayo-capturador\.mjs"? escuchar' 2>/dev/null || true); do
     case "$(ps -o command= -p "$p" 2>/dev/null || true)" in *"$DEST/rayo-capturador.mjs"*) kill "$p" 2>/dev/null && echo "  ✔ El rayo se ha puesto al día: tu Capturador lo vuelve a armar con tu siguiente mensaje." ;; esac

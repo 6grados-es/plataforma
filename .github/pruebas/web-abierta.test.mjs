@@ -29,6 +29,8 @@ test('abierta: encargos escritos, crear cosas y el cerebro entero; lo privado si
     const texto = 'Contesta a Lucía que sí.\n> su mensaje, que habla de terapia', r1 = await a.haz('/api/rayo', { texto, titulo: '1 comentario del Buzón', de: 'buzon' }); assert.equal(r1.s, 200); assert.equal((await a.haz('/api/rayo', { texto, titulo: 'x', de: 'buzon' })).j.rayo.id, r1.j.rayo.id, 'dos clics, un encargo');
     for (const j of [r1.j, (await a.ve('/api/rayo')).j, (await a.ve('/api/estado')).j]) assert.ok(!JSON.stringify(j).includes('Contesta a Lucía')); const t = guion('recoger'); assert.ok(t.includes(texto) && t.includes('Límite: no envíes nada')); assert.equal((await a.ve('/api/rayo')).j.lista[0].estado, 'entregado');
     guion('hecho', r1.j.rayo.id, 'Borrador listo'); assert.equal((await a.ve('/api/rayo')).j.lista[0].nota, 'Borrador listo');
+    // El rayo de una skill con lo que se escribe en «¿Qué necesitas?».
+    const rs = await a.haz('/api/rayo', { skill: 'presupuesto', pide: 'el de Marta' }); assert.equal(rs.s, 200, JSON.stringify(rs.j)); assert.ok(guion('recoger').includes('Lo que pide la persona: "el de Marta"'));
     // El rayo de una tarea desde la web: viaja solo el id, el nombre lo pone el ordenador, y no espera en la cola.
     const tar = (await a.ve('/api/tareas')).j.tareas[0]; assert.equal((await a.ve('/api/estado')).j.rayo.tareas, true);
     const rt = await a.haz('/api/rayo', { tarea: tar.id }); assert.equal(rt.s, 200, JSON.stringify(rt.j)); assert.equal(rt.j.rayo.nombre, tar.titulo);

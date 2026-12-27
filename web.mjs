@@ -99,7 +99,7 @@ const LEE_ABIERTA = {
 const plano = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const HACE_ABIERTA = {
   // El rayo de una tarea solo con la web abierta: su nombre es texto escrito a mano y con él se le manda una orden a la IA. Tampoco espera.
-  '/api/rayo': { cola: b => !!b && b.proceso === undefined && b.tarea === undefined && b.texto === undefined, forma: b => b && b.texto !== undefined ? { texto: TXT(60000, 1), '?titulo': TXT(200), '?de': RE(/^[\w:. -]{1,120}$/) } : b && b.tarea !== undefined ? { tarea: IDN } : HACE['/api/rayo'].forma(b) },
+  '/api/rayo': { cola: b => !!b && b.proceso === undefined && b.tarea === undefined && b.texto === undefined, forma: b => b && b.texto !== undefined ? { texto: TXT(60000, 1), '?titulo': TXT(200), '?de': RE(/^[\w:. -]{1,120}$/) } : b && b.tarea !== undefined ? { tarea: IDN } : b && b.skill !== undefined ? { skill: NOMBRE, '?pide': TXT(2000) } : HACE['/api/rayo'].forma(b) },
   '/api/decisiones/responder': { cola: true, forma: { id: NOMBRE, '?elegidas': IDS, '?comentario': TXT(4000) } },
   '/api/buzon': { forma: b => b && b.id !== undefined ? { id: CLAVE, cambios: c => { campos(c, { '?texto': TXT(20000), '?comentario': TXT(20000), '?copiado': TXT(20000), '?descartado': SI_NO, '?recibido': SI_NO, '?abierto': SI_NO, '?responder': SI_NO }); return true; } } : HACE['/api/buzon'].forma(b) },
   '/api/buzon/nuevo': { mensaje: true, forma: b => b && b.canal !== undefined ? { canal: UNO('correo'), correo: TXT(300, 3), '?nombre': TXT(200), '?asunto': TXT(300), texto: TXT(20000, 1) } : { telefono: TXT(40, 5), '?nombre': TXT(200), texto: TXT(20000, 1) } },
@@ -259,7 +259,7 @@ export async function tratar({ m, r, c }, { edad = 0, F = filtro([]), abierto = 
   if (!h || u.search) throw err(403, 'Eso se hace en tu ordenador.');
   if (edad > (enCola(h, c) ? 86400 : 60)) throw err(410, h.mensaje ? 'Ha tardado demasiado en llegar: el mensaje NO se ha enviado.' : 'Ha tardado demasiado en llegar y no se ha hecho.');
   const b = campos(c || {}, typeof h.forma === 'function' ? h.forma(c) : h.forma);
-  if (ruta === '/api/rayo' && b.texto === undefined && Object.values(b).some(F.mal)) throw err(404, 'no lo encuentro');
+  if (ruta === '/api/rayo' && b.texto === undefined && Object.entries(b).some(([k, v]) => k !== 'pide' && F.mal(v))) throw err(404, 'no lo encuentro');
   if (ruta === '/api/calendario/cambiar' && b.titulo === PRIVADO) throw err(403, 'esa cita se cambia en tu ordenador');
   const va = turno.then(async () => {
     if (ruta !== '/api/web/cambios') { const x = await local('POST', ruta, b), j = await x.json().catch(() => ({})); return enJson(x.status, x.ok ? recorta(ruta, j, F, abierto) : { error: String(j.error || 'no se ha podido') }); }

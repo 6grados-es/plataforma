@@ -117,16 +117,46 @@ const RAYOS = path.join(CONFIG, 'rayos.json');
 function rayoGuion() {
   try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }
 }
+// El prompt del rayo dejaba una copia del guion en la carpeta de ajustes y ninguna puesta al día la tocaba: su Capturador seguía con la
+// vieja. Al arrancar, esa copia pasa a llamar al guion de esta carpeta (la vieja queda al lado, en `.antes`) y se cierra su escucha.
+const COPIA_VIEJA = '// El rayo de tu plataforma: lo que pulsas llega a tu chat Capturador', RELEVO = '// Relevo del rayo:';
+function relevarRayo() {
+  const g = path.join(CONFIG, 'rayo-capturador.mjs'), mio = path.join(DIR, 'rayo-capturador.mjs');
+  if (!fs.existsSync(g) || !fs.existsSync(mio) || path.resolve(CONFIG) === path.resolve(DIR)) return;
+  const texto = fs.readFileSync(g, 'utf8'), vieja = texto.startsWith(COPIA_VIEJA);
+  const apunta = texto.startsWith(RELEVO) && (texto.match(/await import\("(.+)"\)/) || [])[1];   // un relevo a una carpeta que ya no está se rehace
+  if (!vieja && !(apunta && !fs.existsSync(fileURLToPath(apunta)))) return;
+  if (vieja) fs.writeFileSync(g + '.antes', texto);
+  fs.writeFileSync(g, RELEVO + ' este archivo solo llama al guion de tu carpeta Plataforma, que se pone al día con ella.\nawait import(' + JSON.stringify(pathToFileURL(mio).href) + ');\n');
+  console.log('El rayo se ha puesto al día. Escribe «mira el rayo» en tu Capturador para que vuelva a escuchar.');
+  if (vieja) try { cerrarEscuchas(g); } catch {}
+}
+// La escucha vieja se busca por su orden (su «siguiente» pisa el archivo donde apunta el número); el número apuntado, de respaldo.
+function cerrarEscuchas(g) {
+  const win = process.platform === 'win32', llano = (t) => (win ? String(t).replace(/\\/g, '/').toLowerCase() : String(t));
+  const lista = win
+    ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+    : execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  let apuntado = 0; try { apuntado = Number(JSON.parse(fs.readFileSync(path.join(CONFIG, 'rayo-vivo.json'), 'utf8')).pid) || 0; } catch {}
+  for (const linea of lista.split(/\r?\n/)) {
+    const [, pid, orden] = /^\s*(\d+)\s+(.*)$/.exec(linea) || [];
+    if (!pid || Number(pid) === process.pid || !/rayo-capturador\.mjs["']?\s+escuchar/.test(orden)) continue;
+    const suya = llano(orden).includes(llano(g)) || Number(pid) === apuntado || /(^|\s)["']?rayo-capturador\.mjs["']?\s+escuchar/.test(orden);
+    if (suya) try { process.kill(Number(pid)); } catch {}
+  }
+}
 function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
 // `tareas: true`: este servidor ya sabe mandar tareas (tras ponerse al día, uno sin reiniciar no lo dice y la web avisa).
-function estadoRayo() { return rayoGuion() ? { encendido: true, tareas: true, lista: leerRayos().slice(-60).map(({ fallo, texto, ...r }) => r) } : { encendido: false, tareas: true, lista: [] }; }
+function estadoRayo() { return rayoGuion() ? { encendido: true, tareas: true, lista: leerRayos().slice(-60).map(({ fallo, texto, pide, ...r }) => r) } : { encendido: false, tareas: true, lista: [] }; }
 // El rayo de la pestaña Skills: de la web solo llega el nombre de la skill; tiene que estar en datos.js y no estar retirada ni por hacer.
 function guardarRayo(r) {
   const nueva = leerRayos().concat([r]).slice(-200);
   for (const x of nueva) if (x.texto && (x.estado === 'hecho' || x.estado === 'fallo')) delete x.texto;   // ya no hace falta
   fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(nueva, null, 1), { mode: 0o600 }); fs.renameSync(RAYOS + '.tmp', RAYOS);
 }
-function lanzarRayoSkill(nombre, guion) {
+function lanzarRayoSkill(nombre, guion, pide) {
+  if (pide !== undefined && (typeof pide !== 'string' || pide.length > 2000)) throw Object.assign(new Error('lo que pides es demasiado largo'), { status: 400 });
+  const dicho = String(pide || '').trim();   // lo que la persona ha escrito en «¿Qué necesitas?»
   if (typeof nombre !== 'string' || !/^[\w:.-]{1,80}$/.test(nombre)) throw Object.assign(new Error('nombre de skill no válido'), { status: 400 });
   const s = (leerDatos().skills || []).find(x => x.nombre === nombre);
   if (!s) throw Object.assign(new Error('no encuentro esa skill'), { status: 404 });
@@ -135,7 +165,7 @@ function lanzarRayoSkill(nombre, guion) {
   const vivo = leerRayos().find(r => r.tipo === 'skill' && r.skill === nombre && ((['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000) || (r.estado === 'en marcha' && ahora - Date.parse(r.hora || r.creado) < 3 * 3600000)));
   if (vivo) return vivo;
   const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'skill', proceso: null, skill: nombre, script: null,
-    nombre: s.titulo || nombre, sub: 'Skills', paso: 'Lanza la skill /' + nombre + ' ahora', estado: 'pendiente', creado: new Date(ahora).toISOString() };
+    nombre: s.titulo || nombre, sub: 'Skills', paso: 'Lanza la skill /' + nombre + ' ahora', ...(dicho ? { pide: dicho } : {}), estado: 'pendiente', creado: new Date(ahora).toISOString() };
   guardarRayo(r);
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
@@ -183,11 +213,11 @@ async function lanzarRayoTarea(id, guion) {
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
 }
-function lanzarRayo({ proceso, instancia, paso, skill, arreglo, texto, titulo, de, tarea }) {
+function lanzarRayo({ proceso, instancia, paso, skill, arreglo, texto, titulo, de, tarea, pide }) {
   const guion = rayoGuion();
   if (!guion) throw Object.assign(new Error('el rayo está apagado en este ordenador'), { status: 404 });
   if (tarea !== undefined) return lanzarRayoTarea(tarea, guion);
-  if (skill !== undefined) return lanzarRayoSkill(skill, guion);
+  if (skill !== undefined) return lanzarRayoSkill(skill, guion, pide);
   if (arreglo !== undefined) return lanzarRayoArreglo(arreglo, guion);
   if (texto !== undefined) return lanzarRayoEncargo({ texto, titulo, de }, guion);
   const p = (leerDatos().procesos || []).find(x => x.id === proceso);
@@ -620,7 +650,10 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/rayo') return json(res, 200, estadoRayo());   // la fila lo mira cada 3 s mientras hay uno vivo
     if (req.method === 'POST' && url.pathname === '/api/rayo') {
-      const { texto, ...r } = await lanzarRayo(await cuerpo(req));
+      const pedido = await cuerpo(req);
+      // Lo que se escribe en «¿Qué necesitas?» le llega a Claude: solo desde esta misma web.
+      if (pedido.pide !== undefined && !esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+      const { texto, ...r } = await lanzarRayo(pedido);
       return json(res, 200, { ok: true, rayo: r, ...estadoRayo() });
     }
     if (req.method !== 'GET') return json(res, 404, { error: 'no existe' });
@@ -832,10 +865,12 @@ if (orden === 'emparejar') {
     .then(e => console.log(e.encendido ? '  ✔ Conectada a ' + e.con.join(' y ') + '. Abre un chat nuevo y pregunta: «¿Qué tengo hoy?»' : '  ✔ Desconectada: tu IA ya no entra en la plataforma.'))
     .catch(e => { console.error('  ✘ ' + e.message); process.exit(1); });
 } else if (orden === 'arranque') { arranque(); }
+else if (orden === 'relevar-rayo') { relevarRayo(); }   // lo llaman instalar.sh y actualizar.mjs, esté o no en marcha
 else if (orden === 'quitar-arranque') { quitarArranque(); }
 else {
   servidor.listen(PUERTO, '127.0.0.1', () => {
     console.log(`Tu plataforma: http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`);
+    try { relevarRayo(); } catch (e) { console.log('No he podido poner al día la copia del rayo: ' + e.message); }
     if (PUENTE_WEB_ACTIVO) console.log(leerLlave() ? 'Puente web encendido: lo que pidas desde la web publicada (o el móvil) se hace en este ordenador.'
       : 'Puente web apagado: no se conecta con el móvil ni con la web publicada.');
     arrancarRemoto();
