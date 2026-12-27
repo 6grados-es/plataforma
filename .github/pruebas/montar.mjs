@@ -77,7 +77,7 @@ export function montar({ google, puerto, pantallas = {}, datos = {}, ajustes = {
     fs.writeFileSync(path.join(bz, 'g.json'), JSON.stringify({ client_id: 'i', client_secret: 's', refresh_token: 'r' }));
     fs.writeFileSync(path.join(bz, 'entrante.json'), JSON.stringify({ whatsapp: conWa, dias: 7, correo: google ? [{ cuenta: 'personal', permiso: path.join(bz, 'g.json') }] : [] }));
   }
-  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot || '', TMPDIR: process.env.TMPDIR || '', HOME: casa, USERPROFILE: casa, PLATAFORMA_PUERTO: String(puerto), PLATAFORMA_WA_DIR: wa, SIN_ABRIR: '1', PLATAFORMA_CLAUDE: path.join(casa, 'no-hay'),
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot || '', TMPDIR: process.env.TMPDIR || '', HOME: casa, USERPROFILE: casa, PLATAFORMA_PUERTO: String(puerto), PLATAFORMA_WA_DIR: wa, SIN_ABRIR: '1', PLATAFORMA_SIN_ACTUALIZAR: '1', PLATAFORMA_CLAUDE: path.join(casa, 'no-hay'),
     ...(google ? { PLATAFORMA_GMAIL_PRUEBA: google.url, PLATAFORMA_GOOGLE_PRUEBA: JSON.stringify({ autorizar: google.url + '/auth', token: google.url + '/token', api: google.url }) } : {}) };
   const orden = (guion, ...args) => execFileSync(process.execPath, [guion, ...args], { cwd: dir, env, encoding: 'utf8' });
   const url = 'http://localhost:' + puerto; let proceso = null, registro = '';

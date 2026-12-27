@@ -1,0 +1,88 @@
+// sola.test.mjs — una plataforma en marcha que se pone al día sola: de punta a punta, en Mac y en Windows, sin tocar la de verdad
+// (carpeta, ajustes y puerto propios; nunca «servidor.mjs arranque»).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { version, ROTA_DE_VERDAD } from './version.mjs';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), PUERTO = 4797, WIN = process.platform === 'win32';
+const base = fs.mkdtempSync(path.join(os.homedir(), WIN ? 'Niño Peña ' : '.prueba-sola-'));
+const conf = path.join(base, 'config'), dir = path.join(base, 'Plataforma');
+const MIO = 'window.PLATAFORMA = {"marca":{"nombre":"Señora Peña"},"skills":[],"desbloqueado":{"skills":true}};\n';
+const lee = f => fs.readFileSync(path.join(dir, f), 'utf8');
+const env = mas => ({ ...process.env, PLATAFORMA_PUERTO: String(PUERTO), PLATAFORMA_CONFIG: conf, PLATAFORMA_ACTUALIZAR_EN: '2', PLATAFORMA_SIN_ACTUALIZAR: '', ...mas });
+const estado = async () => { try { return await (await fetch(`http://127.0.0.1:${PUERTO}/api/estado`, { signal: AbortSignal.timeout(3000) })).json(); } catch { return null; } };
+const hasta = async (vale, ms = 90000, que = '') => { for (const fin = Date.now() + ms; ;) { const e = await estado(); if (e && vale(e)) return e; if (Date.now() > fin) assert.fail('no llega: ' + que + ' · ' + JSON.stringify(e?.actualizacion) + '\n' + registro()); await new Promise(s => setTimeout(s, 500)); } };
+const registro = () => { try { return fs.readFileSync(path.join(conf, 'actualizar.log'), 'utf8'); } catch { return ''; } };
+function apagar() {
+  if (WIN) return void execFileSync('powershell.exe', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0`]);
+  try { for (const p of execFileSync(fs.existsSync('/usr/sbin/lsof') ? '/usr/sbin/lsof' : 'lsof', ['-nP', `-iTCP:${PUERTO}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' }).trim().split('\n')) process.kill(Number(p)); } catch {}
+}
+async function enciende(origen) {
+  apagar(); await new Promise(s => setTimeout(s, 800));
+  spawn(process.execPath, ['servidor.mjs'], { cwd: dir, stdio: 'ignore', detached: true, env: env({ PLATAFORMA_ORIGEN: origen }) }).unref();
+  return hasta(e => e.puente, 20000, 'arrancar');
+}
+test.before(() => {
+  version(base, 'x', {}); fs.renameSync(path.join(base, 'version-x'), dir);
+  fs.writeFileSync(path.join(dir, 'datos.js'), MIO); fs.writeFileSync(path.join(dir, 'cambios.json'), '[]'); fs.writeFileSync(path.join(dir, 'lo-mio.txt'), 'mío');
+  fs.mkdirSync(path.join(dir, 'procesos'), { recursive: true }); fs.writeFileSync(path.join(dir, 'procesos', 'mis-procesos.json'), '[]');
+});
+test.after(async () => { apagar(); await new Promise(s => setTimeout(s, 800)); fs.rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 }); });
+const misDatos = () => { assert.equal(lee('datos.js'), MIO); assert.equal(lee('cambios.json'), '[]'); assert.equal(lee('lo-mio.txt'), 'mío'); assert.equal(lee(path.join('procesos', 'mis-procesos.json')), '[]'); };
+
+test('se pone al día sola, con tus datos igual', async () => {
+  const nueva = version(base, 'dos', { 'index.html': t => t + '<!-- versión dos -->\n' });
+  const antes = await enciende(nueva);
+  const e = await hasta(e => e.pid !== antes.pid && e.actualizacion.resultado === 'puesta' && e.actualizacion.mirado, 90000, 'la versión dos');
+  assert.match(lee('index.html'), /versión dos/); misDatos(); assert.ok(e.actualizacion.puesta.copia.startsWith(path.join(conf, 'copias')));
+  assert.equal(fs.readdirSync(base).filter(n => n.startsWith('Plataforma')).length, 1, 'nada suelto al lado');
+  assert.ok(!fs.readdirSync(dir).some(n => n.endsWith('.nuevo')));
+});
+test('una versión que no arranca no llega a ponerse, y no se reintenta', async () => {
+  const antes = lee('servidor.mjs'), e0 = await enciende(version(base, 'rota', { 'servidor.mjs': 'throw new Error("rota")\n' }));
+  await hasta(e => e.actualizacion.texto?.includes('no arranca'), 90000, 'el aviso');
+  assert.equal(lee('servidor.mjs'), antes); assert.equal((await estado()).pid, e0.pid, 'ni se reinicia'); misDatos();
+  await enciende(path.join(base, 'version-rota')); await hasta(e => e.actualizacion.resultado === 'saltada', 90000, 'que la salte');
+});
+test('una que solo falla ya puesta vuelve a la anterior y sigue contestando', async () => {
+  const antes = lee('servidor.mjs'), e0 = await enciende(version(base, 'tres', { 'servidor.mjs': ROTA_DE_VERDAD }));
+  const e = await hasta(e => e.actualizacion?.resultado === 'vuelta' && e.pid !== e0.pid, 150000, 'volver');
+  assert.equal(lee('servidor.mjs'), antes); assert.match(e.actualizacion.texto, /vuelve a estar en marcha/); misDatos();
+});
+test('con cambios propios no se toca, y apagada tampoco', async () => {
+  fs.appendFileSync(path.join(dir, 'index.html'), '<!-- mi pestaña -->\n'); const mio = lee('index.html');
+  await enciende(version(base, 'cuatro', { 'index.html': t => t + '<!-- versión cuatro -->\n' }));
+  await hasta(e => e.actualizacion.resultado === 'propios', 90000, 'los cambios propios'); assert.equal(lee('index.html'), mio);
+  execFileSync(process.execPath, ['servidor.mjs', 'actualizaciones', 'off'], { cwd: dir, env: env() });
+  const e = await enciende(path.join(base, 'version-cuatro')); assert.equal(e.actualizacion.encendida, false); assert.equal(e.actualizacion.motivo, 'apagada');
+});
+test('una publicada a medias (archivo sin huella) o en pausa no se pone', async () => {
+  execFileSync(process.execPath, ['servidor.mjs', 'actualizaciones', 'on'], { cwd: dir, env: env() });
+  fs.copyFileSync(path.join(base, 'version-dos', 'index.html'), path.join(dir, 'index.html')); const mio = lee('index.html');
+  await enciende(version(base, 'cinco', { 'index.html': t => t + '<!-- sin huella -->\n' }, { sinHuella: true }));
+  await hasta(e => e.actualizacion.texto?.includes('huellas'), 90000, 'las huellas'); assert.equal(lee('index.html'), mio);
+  await enciende(version(base, 'seis', { 'index.html': t => t + '<!-- seis -->\n', 'actualizaciones.json': '{"pausa": true}\n' }));
+  await hasta(e => e.actualizacion.resultado === 'pausa', 90000, 'la pausa'); assert.equal(lee('index.html'), mio);
+});
+test('la web de Vercel solo se vuelve a publicar si se enciende', { skip: WIN }, async () => {
+  fs.copyFileSync(path.join(base, 'version-dos', 'index.html'), path.join(dir, 'index.html'));
+  const falso = path.join(base, 'vercel'), visto = path.join(base, 'publicado.txt');
+  fs.writeFileSync(falso, `#!/bin/sh\necho "$PWD $*" >> "${visto}"\n`, { mode: 0o755 });
+  fs.mkdirSync(path.join(dir, '.vercel')); fs.writeFileSync(path.join(dir, '.vercel', 'project.json'), '{}');
+  const pon = async (nombre) => { await enciende(version(base, nombre, { 'index.html': t => t + `<!-- ${nombre} -->\n` })); await hasta(e => e.actualizacion.resultado === 'puesta' && lee('index.html').includes(nombre), 90000, nombre); await new Promise(s => setTimeout(s, 3000)); };
+  process.env.PLATAFORMA_VERCEL = falso;
+  await pon('siete'); assert.ok(!fs.existsSync(visto), 'apagado: no publica');
+  execFileSync(process.execPath, ['servidor.mjs', 'actualizaciones', 'web', 'on'], { cwd: dir, env: env() });
+  await pon('ocho'); assert.match(fs.readFileSync(visto, 'utf8'), /Plataforma deploy --prod --yes/);
+});
+test('mirar la web no cuenta como usarla: solo lo que guardas aplaza la actualización', async () => {
+  await enciende(path.join(base, 'version-dos'));
+  const a = await estado(); assert.ok(a.inactiva > 1000, 'recién arrancada, nadie la usa');
+  await fetch(`http://127.0.0.1:${PUERTO}/api/cambio`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cambio: { que: 'prueba' } }) });
+  assert.ok((await estado()).inactiva < 5);
+});

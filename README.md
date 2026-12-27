@@ -6,6 +6,7 @@ Web de una sola página, en blanco y negro con el sistema de diseño de 6 Grados
 
 - Instalar: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | bash`
 - Instalar en Windows: descarga https://github.com/6grados-es/plataforma/archive/refs/heads/main.zip, descomprímelo y copia la carpeta «plataforma-main» entera a Documentos con el nombre «Plataforma» (si ya existe una, no la pises).
+- **Se pone al día sola** (desde la versión con `actualizar.mjs` en el servidor): a los 2 minutos de arrancar y cada 6 horas mira `main` de este repositorio; si hay versión nueva, comprueba sus huellas, la ensaya aparte, guarda una copia en `~/.config/plataforma/copias`, la pone y, si no contesta, vuelve a la anterior. No toca `datos.js`, `cambios.json` ni `procesos/mis-procesos.json`, ni una plataforma con cambios propios. `node servidor.mjs actualizaciones` dice cómo va; `actualizaciones off` la apaga. Para pararla en todos a la vez: `"pausa": true` en `actualizaciones.json` y publicarlo en `main`.
 - Abrir: doble clic en «Abrir plataforma» (arranca `servidor.mjs`, el puente local, en http://localhost:4700). Con el puente se lanzan tareas y skills con el rayo (si está encendido), se pausan y reprograman rutinas y se quitan apps y artefactos; lo que solo puede hacer Claude queda en `cambios.json` hasta que lo aplica.
 - Publicada en internet: solo para mirar. Los botones actúan solo en el ordenador donde está instalada.
 - Poner al día una instalada sin tocar sus datos: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/main/instalar.sh | PLATAFORMA_ACTUALIZAR=1 bash` (Mac). En Windows: baja `https://raw.githubusercontent.com/6grados-es/plataforma/main/actualizar.mjs` dentro de la carpeta `Plataforma` y lánzalo con `node`; guarda una copia, no toca los datos y, si hay cambios propios, para sin tocar nada.
@@ -27,6 +28,7 @@ Servía para dar órdenes al ordenador desde el móvil, a través de un servidor
 
 ## Dos ramas (equipo de 6 Grados)
 
+- **Publicar en `main` llega solo a los clientes** en unas horas: solo lo probado y aprobado.
 - `main` es la **estable**: lo que baja cada cliente (instalador, zip y `git clone`). Nunca se trabaja directamente en ella.
 - `devel` es la de **trabajo**: todo cambio entra aquí primero y no le llega a ningún cliente.
 - Probar `devel` en una carpeta aparte, nunca en la de un cliente: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/devel/instalar.sh | PLATAFORMA_RAMA=devel PLATAFORMA_DESTINO=<carpeta de prueba> bash`

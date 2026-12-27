@@ -7,6 +7,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { version, ROTA_DE_VERDAD } from './version.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), PUERTO = 4796, WIN = process.platform === 'win32';
 const git = (...a) => execFileSync('git', a, { cwd: RAIZ, maxBuffer: 1e8 });
@@ -24,6 +25,7 @@ const corre = (d, args = [], env = {}) => new Promise(ok => { const p = spawn(pr
   let t = ''; p.stdout.on('data', x => t += x); p.stderr.on('data', x => t += x); p.on('close', c => ok([c, t])); });
 const foto = d => Object.fromEntries(fs.readdirSync(d, { recursive: true }).filter(f => fs.statSync(path.join(d, f)).isFile()).sort().map(f => [f, fs.readFileSync(path.join(d, f)).toString('base64')]));
 const alLado = d => fs.readdirSync(path.dirname(d)).filter(n => n !== 'Plataforma');
+const copias = () => { try { return fs.readdirSync(path.join(base, 'config', 'copias')); } catch { return []; } };
 const misDatos = d => { assert.equal(fs.readFileSync(path.join(d, 'datos.js'), 'utf8'), MIO); assert.ok(fs.existsSync(path.join(d, 'lo-mio.txt'))); assert.equal(fs.readFileSync(path.join(d, 'procesos', 'mis-procesos.json'), 'utf8'), '[]'); };
 const nueva = d => assert.equal(fs.readFileSync(path.join(d, 'servidor.mjs'), 'utf8'), fs.readFileSync(path.join(RAIZ, 'servidor.mjs'), 'utf8'));
 
@@ -33,7 +35,8 @@ test('huellas.json está al día (si no: node .github/huellas.mjs)', () => {
 });
 test('todas las versiones publicadas se ponen al día sin tocar los datos', async () => {
   const todas = git('log', '--first-parent', '--format=%h', 'HEAD', '--', 'servidor.mjs').toString().trim().split('\n'), paso = Math.ceil(todas.length / 8);
-  await Promise.all(todas.filter((_, i) => i % paso === 0).map(async c => { const d = vieja(c, 'v-' + c), [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, c + ' ' + t); misDatos(d); nueva(d); assert.equal(alLado(d).length, 1, 'solo queda la copia'); }));
+  await Promise.all(todas.filter((_, i) => i % paso === 0).map(async c => { const d = vieja(c, 'v-' + c), [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 0, c + ' ' + t); misDatos(d); nueva(d); assert.deepEqual(alLado(d), [], 'al lado no queda nada'); }));
+  assert.ok(copias().length, 'la copia de antes, en la carpeta de ajustes');
 });
 test('la segunda puesta al día también entra', async () => {
   const d = vieja('c8f368c', 'dos-veces'); assert.equal((await corre(d, ['--solo-copiar']))[0], 0); fs.writeFileSync(path.join(d, 'huellas.json'), '["de una versión anterior"]'); await new Promise(s => setTimeout(s, 1100));
@@ -53,14 +56,17 @@ test('en Windows, reinicia de verdad', { skip: !WIN || !process.env.CI }, async 
   await t.test('limpia, con la descarga de verdad y la vieja abierta', async () => {
     const d = vieja('c8f368c', 'limpia'), p = await enciende(d), [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: '', PLATAFORMA_RAMA: 'devel' });
     assert.equal(cod, 0, s); assert.match(s, /✔ Plataforma al día y en marcha/); misDatos(d); const q = pid(); assert.ok(q && q !== p, 'es otro proceso');
-    assert.equal((await fetch(`http://127.0.0.1:${PUERTO}/`)).status, 200); assert.equal(ps("@(Get-ScheduledTask 'Plataforma 6 Grados').Count"), '1'); assert.equal(alLado(d).length, 1);
+    assert.equal((await fetch(`http://127.0.0.1:${PUERTO}/`)).status, 200); assert.equal(ps("@(Get-ScheduledTask 'Plataforma 6 Grados').Count"), '1'); assert.deepEqual(alLado(d), []);
     const doble = spawn(process.execPath, ['servidor.mjs'], { cwd: d, env: { ...process.env, PLATAFORMA_PUERTO: String(PUERTO) } }); assert.equal(await new Promise(ok => doble.on('close', ok)), 0, 'un arranque casero además no estorba'); assert.equal(pid(), q);
     const [c2, s2] = await corre(d); assert.equal(c2, 0, 'se puede repetir: ' + s2);
     apagar(); assert.equal(pid(), ''); const [c3, s3] = await corre(d); assert.equal(c3, 0, 'también con la plataforma cerrada: ' + s3); assert.ok(pid());
   });
-  await t.test('si la nueva no arranca, vuelve la de antes', async () => {
-    const roto = path.join(os.tmpdir(), 'plataforma-rota-' + process.pid); fs.cpSync(RAIZ, roto, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) }); fs.writeFileSync(path.join(roto, 'servidor.mjs'), 'throw new Error("rota")');
-    const d = vieja('c8f368c', 'vuelve'), antes = foto(d); await enciende(d); const [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: roto });
+  await t.test('si la nueva no arranca ni de ensayo, no se toca nada', async () => {
+    const d = vieja('c8f368c', 'ensayo'), antes = foto(d), p = await enciende(d), [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: version(base, 'rota', { 'servidor.mjs': 'throw new Error("rota")' }) });
+    assert.equal(cod, 1); assert.match(s, /no arranca en este ordenador/); assert.deepEqual(foto(d), antes); assert.equal(pid(), p, 'sigue la de antes, sin reiniciar'); apagar();
+  });
+  await t.test('si solo falla ya puesta, vuelve la de antes', async () => {
+    const d = vieja('c8f368c', 'vuelve'), antes = foto(d); await enciende(d); const [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: version(base, 'rota-de-verdad', { 'servidor.mjs': ROTA_DE_VERDAD }) });
     assert.equal(cod, 1); assert.match(s, /vuelto a poner.*vuelve a estar en marcha/); assert.deepEqual(foto(d), antes); assert.ok(pid()); apagar();
   });
   await t.test('otro programa en el puerto no se cierra', async () => {

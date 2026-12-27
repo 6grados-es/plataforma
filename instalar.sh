@@ -39,30 +39,35 @@ ORIGEN="$(ls -d "$TMP"/*/ | head -n1)"; ORIGEN="${ORIGEN%/}"
 [ -f "$ORIGEN/index.html" ] || { echo "  ✘ No encuentro la plataforma en la descarga." >&2; exit 1; }
 
 if [ -f "$DEST/index.html" ]; then
-  # Poner al día: todo lo de la plantilla, menos tus datos. datos.js, cambios.json, procesos/mis-procesos.json y lo que hayas añadido
-  # no se tocan. La lista sale de la descarga: así un archivo nuevo nunca se queda sin copiar.
-  for f in "$ORIGEN"/*; do
-    n="$(basename "$f")"
-    case "$n" in datos.js|cambios.json|instalar.sh|plantillas|procesos|marcas) continue ;; esac
-    [ -f "$f" ] && cp "$f" "$DEST/$n"
-  done
-  mkdir -p "$DEST/procesos"
-  for f in "$ORIGEN/procesos"/*; do [ "$(basename "$f")" = mis-procesos.json ] || cp "$f" "$DEST/procesos/"; done
-  mkdir -p "$DEST/marcas" && cp -R "$ORIGEN/marcas"/. "$DEST/marcas"/ 2>/dev/null || true
-  chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
-  echo "  ✔ Plataforma puesta al día (tus datos siguen igual): $DEST"
-  # La copia vieja del guion del rayo, si la hay, pasa a llamar al de esta carpeta.
-  node "$DEST/servidor.mjs" relevar-rayo </dev/null 2>/dev/null | sed 's/^/  ✔ /' || true
-  # El rayo que ya estuviera escuchando lleva el programa de antes: se cierra y tu Capturador lo vuelve a armar.
-  for p in $(pgrep -f 'rayo-capturador\.mjs"? escuchar' 2>/dev/null || true); do
-    case "$(ps -o command= -p "$p" 2>/dev/null || true)" in *"$DEST/rayo-capturador.mjs"*) kill "$p" 2>/dev/null && echo "  ✔ El rayo se ha puesto al día: tu Capturador lo vuelve a armar con tu siguiente mensaje." ;; esac
-  done
-  # La que está en marcha sigue con el programa de antes hasta que se reinicia. Solo se reinicia la que arranca sola desde esta carpeta.
-  if grep -qF "<string>$DEST/servidor.mjs</string>" "$HOME/Library/LaunchAgents/es.6grados.plataforma.plist" 2>/dev/null && launchctl kickstart -k "gui/$(id -u)/es.6grados.plataforma" 2>/dev/null; then
-    echo "  ✔ Reiniciada: ya está en marcha con lo nuevo."
+  # Poner al día. Con Node lo hace actualizar.mjs: para si has cambiado algo del programa, guarda una copia entera, reinicia y,
+  # si no contesta, vuelve a la tuya. datos.js, cambios.json, procesos/mis-procesos.json y lo que hayas añadido no se tocan.
+  NODE="$(command -v node || true)"
+  for c in /opt/homebrew/bin/node /usr/local/bin/node; do [ -n "$NODE" ] || { [ -x "$c" ] && NODE="$c"; } || true; done
+  if [ -n "$NODE" ] && "$NODE" -e 'process.exit(typeof fetch === "function" ? 0 : 1)' 2>/dev/null; then
+    PLATAFORMA_ORIGEN="$ORIGEN" "$NODE" "$ORIGEN/actualizar.mjs" --carpeta "$DEST" </dev/null || exit $?
   else
-    echo "  Si la tienes abierta, ciérrala y vuelve a abrirla («Abrir plataforma»), o reinicia el ordenador."
+    # Sin Node no hay nada en marcha que reiniciar: se copian los archivos, sin pisar los que hayas cambiado tú.
+    propios=""
+    for f in "$ORIGEN"/* "$ORIGEN"/procesos/*; do
+      r="${f#"$ORIGEN"/}"
+      case "$r" in datos.js|cambios.json|instalar.sh|huellas.json|procesos/mis-procesos.json) continue ;; esac
+      [ -f "$f" ] && [ -f "$DEST/$r" ] && ! cmp -s "$f" "$DEST/$r" || continue
+      h="$({ printf 'blob %s\0' "$(wc -c < "$DEST/$r" | tr -d ' ')"; cat "$DEST/$r"; } | shasum | cut -c1-12)"
+      grep -qF "\"$h\"" "$ORIGEN/huellas.json" || propios="$propios $r"
+    done
+    if [ -n "$propios" ]; then echo "  ✘ Tu plataforma tiene cambios propios y no los piso:$propios. No he cambiado nada." >&2; exit 2; fi
+    COPIA="$HOME/.config/plataforma/copias/$(basename "$DEST")-$(date +%Y%m%d%H%M%S)"
+    mkdir -p "$COPIA" && cp -R "$DEST"/. "$COPIA"/
+    mkdir -p "$DEST/procesos"
+    for f in "$ORIGEN"/* "$ORIGEN"/procesos/*; do
+      r="${f#"$ORIGEN"/}"
+      case "$r" in datos.js|cambios.json|instalar.sh|procesos/mis-procesos.json) continue ;; esac
+      [ -f "$f" ] && cp "$f" "$DEST/$r"
+    done
+    chmod +x "$DEST/Abrir plataforma.command" 2>/dev/null || true
+    echo "  ✔ Plataforma puesta al día (tus datos siguen igual): $DEST"
   fi
+  mkdir -p "$DEST/marcas" && cp -Rn "$ORIGEN/marcas"/. "$DEST/marcas"/ 2>/dev/null || true
   echo "PLATAFORMA=$DEST"; exit 0
 fi
 mkdir -p "$DEST"

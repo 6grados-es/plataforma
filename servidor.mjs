@@ -10,6 +10,8 @@
 //   node servidor.mjs desemparejar     borra la llave del puente web, si quedó una de antes
 //   node servidor.mjs arranque         que arranque solo al encender el ordenador y siga siempre en marcha (Mac y Windows)
 //   node servidor.mjs quitar-arranque  lo contrario
+//   node servidor.mjs actualizaciones  cómo va el ponerse al día sola; «off» lo apaga, «on» lo enciende, «ahora» lo hace ya;
+//                                      «web on» vuelve a publicar además en tu Vercel (solo si tu web es esta carpeta)
 // Sin dependencias. Solo escucha en este ordenador.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -22,6 +24,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { inventario as rutinasReales, mirarWindows, fallos as rutinasFallos } from './rutinas-reales.mjs';
 import { estadoPantallas, encendida, ordenPantallas } from './pantallas.mjs';
 import { crearMcp } from './mcp.mjs';
+import { armarActualizador, estadoActualizacion } from './actualizar.mjs';   // se pone al día sola
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUERTO = Number(process.env.PLATAFORMA_PUERTO || 4700);
@@ -357,8 +360,10 @@ function claudeSinSesion() {
   return v;
 }
 
+let ultimoCambio = 0;   // para no reiniciar mientras la estás usando (actualizar.mjs)
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'POST') ultimoCambio = Date.now();
   if (url.pathname === '/mcp') return mcp.manejar(req, res).catch(e => { console.error('mcp:', e.message); if (!res.headersSent) res.writeHead(500); res.end(); });
   // Solo esta misma web: el Host tiene que ser localhost (frena el «DNS rebinding») y, si no es GET, el origen también.
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, { error: 'host' });
@@ -370,7 +375,7 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), pid: process.pid, inactiva: Math.round((Date.now() - ultimoCambio) / 1000), actualizacion: estadoActualizacion() });
     }
     if (url.pathname === '/api/buzon' || url.pathname === '/api/buzon/foto' || url.pathname === '/api/buzon/audio' || url.pathname === '/api/buzon/adjunto' || url.pathname === '/api/buzon/enviar' || url.pathname === '/api/buzon/refrescar' || url.pathname === '/api/buzon/actualizar' || url.pathname === '/api/buzon/contactos' || url.pathname === '/api/buzon/nuevo' || url.pathname === '/api/buzon/llamar') {
       const b = await elBuzon();
@@ -723,6 +728,21 @@ if (orden === 'emparejar') {
   (orden === 'conectar-ia' ? mcp.conectar(process.argv[3] || 'claude') : mcp.desconectar())
     .then(e => console.log(e.encendido ? '  ✔ Conectada a ' + e.con.join(' y ') + '. Abre un chat nuevo y pregunta: «¿Qué tengo hoy?»' : '  ✔ Desconectada: tu IA ya no entra en la plataforma.'))
     .catch(e => { console.error('  ✘ ' + e.message); process.exit(1); });
+} else if (orden === 'actualizaciones') {
+  const que = process.argv[3];
+  if (que === 'ahora') spawn(process.execPath, [path.join(DIR, 'actualizar.mjs')], { cwd: DIR, stdio: 'inherit' }).on('close', c => process.exit(c));
+  else {
+    const web = que === 'web' ? process.argv[4] : null;
+    if (que === 'on' || que === 'off' || web === 'on' || web === 'off') {
+      if (web === 'on' && !fs.existsSync(path.join(DIR, '.vercel', 'project.json'))) { console.error('  ✘ Esta carpeta no está publicada en Vercel (no tiene .vercel/project.json): no lo enciendo.'); process.exit(1); }
+      let a = {}; try { a = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') { console.error('  ✘ No entiendo ' + corta(AJUSTES) + ': no lo toco.'); process.exit(1); } }
+      if (web) { if (web === 'on') a.actualizar_web = true; else delete a.actualizar_web; }
+      else if (que === 'off') a.actualizaciones = false; else delete a.actualizaciones;
+      fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(AJUSTES, JSON.stringify(a, null, 1));
+    }
+    const e = estadoActualizacion();
+    console.log((e.encendida ? '  ✔ Se pone al día sola (a los 2 minutos de arrancar y cada 6 horas).' : '  ○ No se pone al día sola: ' + e.motivo + '.') + (e.web_tambien ? '\n    Y vuelve a publicar tu web de Vercel.' : '') + (e.mirado ? '\n    Última mirada: ' + e.mirado.slice(0, 16).replace('T', ' ') + (e.texto ? ' · ' + e.texto : '') : ''));
+  }
 } else if (orden === 'arranque') { arranque(); }
 else if (orden === 'relevar-rayo') { relevarRayo(); }   // lo llaman instalar.sh y actualizar.mjs, esté o no en marcha
 else if (orden === 'quitar-arranque') { quitarArranque(); }
@@ -734,6 +754,7 @@ else {
       : 'Puente web apagado: no se conecta con el móvil ni con la web publicada.');
     arrancarRemoto();
     arrancarProcesos();
+    armarActualizador(PUERTO);
     elBuzon().catch(() => {});   // los mensajes entran solos aunque no tengas la web abierta
   });
   servidor.on('error', e => {
