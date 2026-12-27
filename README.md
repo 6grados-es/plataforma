@@ -20,7 +20,11 @@ Web de una sola página, en blanco y negro con el sistema de diseño de 6 Grados
 
 `node --test .github/pruebas/*.test.mjs` monta una plataforma con datos inventados en una carpeta temporal (también un Google de mentira) y prueba cada pestaña encendida y apagada. No toca nada del ordenador.
 
-## Puente web: desactivado
+## Abrir en el móvil (con tu propia web)
+
+Si tienes tu web en tus cuentas y en `~/.config/plataforma` están `supabase.env` y `movil.json` (`{"web":"https://…","correo":"tu@correo"}`), sale el botón **Abrir en el móvil**: un QR de un solo uso, dibujado en tu ordenador. La clave de tu Supabase no sale de él.
+
+## Puente web de 6 Grados: desactivado
 
 Servía para dar órdenes al ordenador desde el móvil, a través de un servidor de 6 Grados. Está desactivado desde el 14-dic-2026 (`PUENTE_WEB_ACTIVO = false` en `servidor.mjs` y en `index.html`): la plataforma no se conecta a ningún servidor de 6 Grados, no hay botón ni orden para encenderlo y una llave de antes no hace nada. Para borrarla: `node servidor.mjs desemparejar`.
 

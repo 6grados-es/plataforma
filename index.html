@@ -1833,6 +1833,23 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     });
   }
 
+  // ---------- abrir en el móvil, en tu web propia: un QR de un solo uso, dibujado en este ordenador ----------
+  function abrirMiWeb() {
+    api('/api/movil/entrar', {}).then(function (j) {
+      dialogo(function (cerrar) {
+        var caja = h('div', { class: 'qr' }); caja.innerHTML = j.svg;
+        return [h('h3', {}, 'Abrir en el móvil'),
+          h('p', {}, 'Apunta la cámara a este código y pulsa «Entrar en este móvil». Vale una sola vez y caduca pronto: no lo enseñes a nadie.'),
+          caja,
+          j.codigo ? h('p', {}, ['En iPhone no lo escanees: añade antes la web a la pantalla de inicio, ábrela desde el icono y escribe tu correo y este código: ', h('b', {}, j.codigo)]) : null,
+          h('p', {}, j.web),
+          h('div', { class: 'acciones' }, [
+            h('button', { class: 'btn suave', title: 'Genera un código nuevo: el anterior deja de valer', onclick: function () { cerrar(); abrirMiWeb(); } }, 'Otro código'),
+            h('button', { class: 'btn principal', title: 'Cierra esta ventana', onclick: cerrar }, 'Listo')])];
+      });
+    }).catch(function (e) { avisar('No se ha podido: ' + e.message); });
+  }
+
   // ---------- abrir en el móvil (desde el ordenador): enlace con la llave y su código QR ----------
   function cargarQR() {
     if (window.qrcode) return Promise.resolve();
@@ -5278,6 +5295,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       })()),
       h('div', { class: 'pie-menu' }, [
         h('div', { class: 'puente' + (con.clase ? ' ' + con.clase : '') }, [h('i'), con.largo]),
+        puente && infoRemota && infoRemota.movil ? h('button', { class: 'tema', onclick: abrirMiWeb, title: 'Saca un código QR para entrar en tu plataforma desde el móvil' }, [svg('movil'), h('span', {}, 'Abrir en el móvil')]) :
         puente && infoRemota && infoRemota.web ? h('button', { class: 'tema', onclick: abrirEnMovil }, [svg('movil'), h('span', {}, 'Abrir en el móvil')]) : null,
         h('button', { class: 'tema', 'aria-label': 'Cambiar tema', onclick: function () { elegirTema(tema === 'oscuro' ? 'claro' : 'oscuro'); pintar(); } }, [svg(tema === 'oscuro' ? 'sol' : 'luna'), h('span', {}, tema === 'oscuro' ? 'Tema claro' : 'Tema oscuro')]),
         h('button', { class: 'tema', onclick: configuracion }, [svg('engranaje'), h('span', {}, 'Configuración')]),
