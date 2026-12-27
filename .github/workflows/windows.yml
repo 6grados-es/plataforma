@@ -18,6 +18,7 @@ jobs:
       - run: node --test .github/pruebas/rutinas-windows.test.mjs
       - run: node --test .github/pruebas/arranque-windows.test.mjs
       - run: node --test .github/pruebas/actualizar.test.mjs
+      - run: node --test .github/pruebas/rayo-relevo.test.mjs
       # Como un cliente: usuario sin permisos de administrador, con tildes y un espacio en el nombre
       - name: arranque con un usuario normal
         shell: powershell

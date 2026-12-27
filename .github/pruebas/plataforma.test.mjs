@@ -235,3 +235,20 @@ test('tareas: el rayo la manda a Claude por su id, se recoge y queda contestada;
     const j = (await m.pide('/api/rayo')).j.lista.at(-1); assert.equal(j.estado, 'hecho'); assert.equal(j.nota, 'Pedidos');
     assert.equal((await m.pide('/api/rayo', { tarea: t.id })).s, 404, 'una tarea hecha ya no se manda');
   } finally { await m.parar(); } });
+test('skills: el rayo lleva lo que se pide, y se recoge con «siguiente» y se apunta con «cogido»', async () => {
+  const m = montar({ puerto: 4787, datos: EJEMPLO }); try {
+    fs.writeFileSync(path.join(m.conf, 'ajustes.json'), JSON.stringify({ rayo: path.join(m.dir, 'rayo-capturador.mjs') })); await m.arrancar();
+    const r = (await m.pide('/api/rayo', { skill: 'presupuesto', pide: '  el de Marta, con IVA  ' })).j.rayo;
+    assert.equal(r.pide, 'el de Marta, con IVA');
+    assert.equal((await m.pide('/api/rayo', { skill: 'presupuesto', pide: 'x'.repeat(2001) })).s, 400);
+    const otra = await fetch(m.url + '/api/rayo', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:9999' }, body: JSON.stringify({ skill: 'presupuesto', pide: 'x' }) });
+    assert.equal(otra.status, 403, 'otra web no puede escribirle a Claude');
+    const anotado = () => hasta(async () => (await m.pide('/api/rayo')).j.lista.at(-1).nota);   // «lanzar» corre aparte
+    assert.ok(await anotado());
+    const encargo = m.orden('rayo-capturador.mjs', 'siguiente');
+    assert.match(encargo, /Lanza la skill \/presupuesto/); assert.ok(encargo.includes('Lo que pide la persona: "el de Marta, con IVA"'));
+    assert.equal(m.orden('rayo-capturador.mjs', 'siguiente').trim(), 'NADA');
+    m.orden('rayo-capturador.mjs', 'cogido', r.id); assert.equal((await m.pide('/api/rayo')).j.lista.at(-1).estado, 'en marcha');
+    m.orden('rayo-capturador.mjs', 'hecho', r.id, 'Borrador listo'); m.orden('rayo-capturador.mjs', 'cogido', r.id);
+    assert.equal((await m.pide('/api/rayo')).j.lista.at(-1).estado, 'hecho', 'lo acabado no vuelve atrás');
+  } finally { await m.parar(); } });

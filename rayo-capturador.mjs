@@ -10,6 +10,8 @@
 //   escuchar [seg]     el Capturador lo arma en segundo plano: espera el siguiente encargo, lo imprime y sale
 //                      (el Capturador lo hace y lo vuelve a armar). Por defecto, 8 horas.
 //   hecho <id> "texto" / fallo <id> "texto"   lo que ve la persona en la fila al acabar.
+//   siguiente          para quien pregunta cada cierto tiempo (ChatGPT, o «mira el rayo»): entrega uno o dice NADA.
+//   cogido <id>        ya se está haciendo: la fila lo dice.
 //   lanzar <id>        lo llama el servidor; si nadie escucha, la fila dice que escriba algo en el Capturador.
 //   ver                los últimos encargos.
 // Estados: pendiente → entregado → hecho | fallo. Funciona en Mac y en Windows; no necesita nada instalado más que Node.
@@ -21,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
 const COLA = path.join(CONFIG, 'rayos.json');
 const PID = path.join(CONFIG, 'rayo-escucha.pid');
+const VISTO = path.join(CONFIG, 'rayo-vivo.json');   // cuándo se preguntó por última vez con «siguiente»
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const YO = `node "${path.join(AQUI, 'rayo-capturador.mjs')}"`;
 const TECHO = 'Límite: no envíes nada a nadie de fuera (ni correo, ni WhatsApp, ni invitación): lo que vaya a un cliente déjalo en borrador y lo envía la persona. No borres nada.';
@@ -29,6 +32,7 @@ const leer = () => { try { return JSON.parse(fs.readFileSync(COLA, 'utf8')); } c
 const escribir = (l) => { fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(COLA + '.tmp', JSON.stringify(l, null, 1)); fs.renameSync(COLA + '.tmp', COLA); };
 const poner = (id, cambio) => { const l = leer(); const x = l.find((y) => y.id === id); if (!x) return null; Object.assign(x, cambio); escribir(l); return x; };
 const vivo = () => { try { const p = Number(fs.readFileSync(PID, 'utf8')); process.kill(p, 0); return p; } catch { return 0; } };
+const atendido = () => { if (vivo()) return true; try { return Date.now() - Date.parse(JSON.parse(fs.readFileSync(VISTO, 'utf8')).visto) < 3 * 60000; } catch { return false; } };
 const nombreOk = (n) => typeof n === 'string' && /^[\w:.-]{1,80}$/.test(n);
 
 // El martillo de «Rutinas»: una rutina que ha fallado. El servidor ya comprobó que está fallando y puso aquí su error; ese texto sale de un
@@ -72,12 +76,15 @@ function encargo(x) {
     `RAYO ${x.id} · ${x.tipo === 'skill' ? 'Skills · «' + x.nombre + '»' : x.nombre + ' · ' + x.paso}`,
     'La persona ha pulsado el rayo en su plataforma para que lo hagas ya, como lo primero de la cola.',
     `Qué hacer: ${que}`,
+    ...(x.tipo === 'skill' && x.pide ? [`Lo que pide la persona: ${JSON.stringify(String(x.pide))}`] : []),
     TECHO,
     `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>")` + (x.tipo === 'skill' ? '.' : ', y marca el paso hecho en «Mis procesos» si de verdad quedó hecho.'),
   ].join('\n');
 }
 const sabeHacerlo = (x) => (x.tipo === 'tarea' ? esTarea(x) : x.tipo === 'arreglo' ? nombreOk(x.ficha) : x.tipo === 'skill' ? nombreOk(x.skill) : nombreOk(x.skill || x.script || ''));
 function entregar(x) {
+  // Un rayo es para hacerlo ya: si nadie lo recogió en 12 horas, no se hace solo días después.
+  if (Date.now() - Date.parse(x.creado) > 12 * 3600000) { poner(x.id, { estado: 'fallo', nota: 'nadie lo recogió en 12 horas: vuelve a pulsar', hora: new Date().toISOString() }); return null; }
   if (!sabeHacerlo(x)) { poner(x.id, { estado: 'fallo', nota: 'el rayo no sabe hacer este encargo', hora: new Date().toISOString() }); return null; }
   poner(x.id, { estado: 'entregado', nota: 'lo tiene el Capturador', hora: new Date().toISOString() });
   return encargo(x);
@@ -87,11 +94,20 @@ const [orden, a1, a2] = process.argv.slice(2);
 if (orden === 'lanzar') {
   const x = leer().find((y) => y.id === a1);
   if (!x) { console.error('no existe ese encargo'); process.exit(1); }
-  if (!vivo()) poner(a1, { nota: 'Tu Capturador no está escuchando: escríbele cualquier cosa y lo recoge' });
+  if (!atendido()) poner(a1, { nota: 'Tu Capturador no está escuchando: escríbele «mira el rayo» y lo recoge' });
 } else if (orden === 'recoger') {
   const textos = leer().filter((y) => y.estado === 'pendiente').map(entregar).filter(Boolean);
   if (textos.length) console.log(textos.join('\n\n'));
   if (!vivo()) console.log(`${textos.length ? '\n' : ''}El rayo no está armado: ármalo ya en segundo plano (Bash con run_in_background): ${YO} escuchar`);
+} else if (orden === 'siguiente') {
+  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(VISTO, JSON.stringify({ visto: new Date().toISOString() }));
+  let texto = null;
+  for (const y of leer().filter((z) => z.estado === 'pendiente')) { texto = entregar(y); if (texto) break; }
+  console.log(texto ? texto + (vivo() ? '' : `\nSi puedes esperar en segundo plano, arma también la escucha: ${YO} escuchar`) : 'NADA');
+} else if (orden === 'cogido') {
+  const x = leer().find((y) => y.id === a1);
+  if (x && !['hecho', 'fallo'].includes(x.estado)) poner(a1, { estado: 'en marcha', nota: '', hora: new Date().toISOString() });
+  console.log(x ? 'apuntado' : 'no existe ese encargo');
 } else if (orden === 'escuchar') {
   const fin = Date.now() + (Number(a1) || 8 * 3600) * 1000;
   fs.mkdirSync(CONFIG, { recursive: true });
@@ -117,5 +133,5 @@ if (orden === 'lanzar') {
   for (const x of leer().slice(-20)) console.log(`${x.id} · ${x.estado} · ${x.nombre} · ${x.paso} · ${x.nota || ''}`);
   console.log(vivo() ? 'El Capturador está escuchando.' : 'Nadie escuchando.');
 } else {
-  console.error('uso: rayo-capturador.mjs recoger | escuchar [seg] | hecho <id> "texto" | fallo <id> "texto" | lanzar <id> | ver'); process.exit(2);
+  console.error('uso: rayo-capturador.mjs recoger | escuchar [seg] | siguiente | cogido <id> | hecho <id> "texto" | fallo <id> "texto" | lanzar <id> | ver'); process.exit(2);
 }
