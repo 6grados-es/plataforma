@@ -143,6 +143,7 @@ async function cerrarEscuchas(g) {
   for (const linea of lista.split(/\r?\n/)) {
     const [, pid, orden] = /^\s*(\d+)\s+(.*)$/.exec(linea) || [];
     if (!pid || Number(pid) === process.pid || !/rayo-capturador\.mjs["']?\s+escuchar/.test(orden)) continue;
+    if (llano(orden).includes(llano(path.join(DIR, 'rayo-capturador.mjs')))) continue;   // esa ya es la nueva
     const suya = llano(orden).includes(llano(g)) || Number(pid) === apuntado || /(^|\s)["']?rayo-capturador\.mjs["']?\s+escuchar/.test(orden);
     if (suya) try { process.kill(Number(pid)); } catch {}
   }

@@ -34,6 +34,13 @@ test('el rayo: la copia vieja del guion pasa a llamar al de la carpeta y se cier
     assert.ok(await hasta(async () => (await m.pide('/api/rayo')).j.lista.at(-1).nota));
     const encargo = m.orden(copia, 'siguiente');   // la orden de sus reglas de siempre, con la ruta de la copia
     assert.match(encargo, /Tareas · «Pedir azulejos»/); assert.ok(encargo.includes('tareas.mjs" hecha ' + t.id)); assert.ok(!/null/.test(encargo));
+    // Lo que miraban las reglas y el puente de la copia anterior: «Al empezar … cogido», el campo «cogido» y quién está atento.
+    const id = (await m.pide('/api/rayo')).j.lista.at(-1).id; assert.ok(encargo.includes('cogido ' + id));
+    m.orden(copia, 'cogido', id); const x = (await m.pide('/api/rayo')).j.lista.at(-1); assert.equal(x.estado, 'en marcha'); assert.equal(x.cogido, true);
+    fs.rmSync(vivo, { force: true }); const nueva = spawn(process.execPath, [copia, 'escuchar'], { env: m.env, stdio: 'ignore' }); escuchas.push(nueva);
+    const pidVisto = () => { try { return JSON.parse(fs.readFileSync(vivo, 'utf8')).pid; } catch { return 0; } };
+    assert.ok(await hasta(() => pidVisto() === nueva.pid), 'la escucha apunta que está atenta'); m.orden(copia, 'siguiente');
+    assert.equal(pidVisto(), nueva.pid, '«siguiente» no borra a quien escucha'); nueva.kill();
     fs.writeFileSync(path.join(m.conf, 'rayos.json'), JSON.stringify([{ id: 'viejo', tipo: 'skill', skill: 'presupuesto', nombre: 'x', estado: 'pendiente', creado: new Date(Date.now() - 13 * 3600000).toISOString() }]));
     assert.equal(m.orden(copia, 'siguiente').trim(), 'NADA', 'lo de hace medio día no se hace solo');
   } finally { for (const p of escuchas) p.kill(); await m.parar(); } });
