@@ -73,7 +73,8 @@ test('lo publicado con la plataforma ya en marcha también llega, sin reiniciar 
   const origen = version(base, 'nueve', { 'index.html': t => t + '<!-- nueve -->\n' });
   await enciende(origen, { PLATAFORMA_ACTUALIZAR_CADA: '5' });
   const e = await hasta(e => e.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- nueve -->'), 90000, 'la primera mirada');
-  fs.cpSync(version(base, 'diez', { 'index.html': t => t + '<!-- diez -->\n' }), origen, { recursive: true });
+  const diez = version(base, 'diez', { 'index.html': t => t + '<!-- diez -->\n' });   // sin cpSync: en Windows, con tildes, cierra Node
+  for (const f of ['huellas.json', 'index.html']) fs.copyFileSync(path.join(diez, f), path.join(origen, f));
   await hasta(f => f.pid !== e.pid && f.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- diez -->'), 90000, 'la tanda periódica'); misDatos();
 });
 test('la web de Vercel solo se vuelve a publicar si se enciende', { skip: WIN }, async () => {
