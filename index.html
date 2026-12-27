@@ -5383,7 +5383,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // lateral que se abre con el botón o con «?» y no se cierra al pinchar fuera.
   var leer = { abierto: false };
   var LEE = {
-    hoy: ['Arriba: qué tienes ahora y qué viene después, con cuánto falta.', 'Agenda: lo que queda hoy, con la hora grande; lo ya pasado, plegado arriba.', 'Tareas: marca la casilla aquí mismo; «Ver todo» lleva a Tareas.'],
+    hoy: ['Qué tienes ahora y qué viene después, con cuánto falta.', 'Agenda: lo que queda hoy, con la hora grande; lo ya pasado, plegado arriba.', 'Tareas: marca la casilla aquí mismo; «Ver todo» lleva a Tareas.'],
     tareas: ['«Hoy» lleva también lo atrasado; «Próximos 7 días», lo que viene, por día.', 'La casilla la da por hecha y la ✕ la quita; las dos se pueden deshacer.', 'Cuando una no toca hoy: pásala de fecha con el calendario de su fila.', 'También puedes pedírselo a tu IA: «apúntame llamar a la gestoría el jueves».'],
     conectores: ['Una fila por servicio, con sus cuentas y su punto: verde funciona, rojo falla. Lo que hay que revisar sale arriba.', 'Cuando un servicio falla: pásaselo a Claude para que lo reconecte.'],
     skills: ['Una fila por skill: qué hace y cuándo se lanza sola.', 'El rayo de la derecha se la pasa al Capturador para que Claude la lance ya; debajo dice si la ha recogido y cómo acaba.', 'Pulsa una para ver qué hace, cómo se le pide y qué lanza después.', 'Las que ya no se usan van plegadas al final.'],
@@ -5398,7 +5398,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   }
   function pintarLeer(p) {
     var viejo = document.querySelector('.leer-panel'); if (viejo) viejo.remove();
-    var lineas = LEE[p.id] || [];
+    var lineas = (p.id === 'hoy' && cpHay() ? ['La caja: suelta lo que sea y se reparte solo; pulsa la línea para ver dónde ha ido o deshacerlo.'] : []).concat(LEE[p.id] || []);
     document.body.appendChild(h('aside', { class: 'leer-panel', role: 'dialog', 'aria-label': 'Cómo se lee' }, [
       h('div', { class: 'leer-cab' }, [h('p', { class: 'ceja' }, 'Cómo se lee'), h('button', { type: 'button', class: 'tr-icono', 'aria-label': 'Cerrar', onclick: function () { leer.abierto = false; pintar(); } }, svg('cerrar'))]),
       h('h2', {}, p.h1), h('p', { class: 'leer-sub' }, p.sub),
