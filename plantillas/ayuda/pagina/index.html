@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline' https://accounts.google.com; frame-src https://accounts.google.com; connect-src https://*.supabase.co https://accounts.google.com http://127.0.0.1:* http://localhost:*; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Perfiles de clientes · 6 Grados</title>
+<style>
+  :root { --fondo:#f6f5f3; --caja:#fff; --tinta:#111; --suave:#6b6b6b; --raya:#e4e2de; --rojo:#e30613; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#0d0d0d; --caja:#171717; --tinta:#f3f3f3; --suave:#a3a3a3; --raya:#2c2c2c; --rojo:#ff4550; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:26px; margin:18px 0 6px; letter-spacing:-.02em; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); margin:26px 0 8px; }
+  .barra { background:var(--tinta); color:var(--fondo); padding:10px 16px; font-weight:600; text-align:center; position:sticky; top:0; z-index:1; }
+  .caja { background:var(--caja); border:1px solid var(--raya); border-radius:14px; padding:14px 16px; margin:8px 0; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .fila > .crece { flex:1 1 200px; min-width:0; overflow-wrap:anywhere; }
+  select, input, button { font:inherit; color:inherit; background:var(--caja); border:1px solid var(--raya); border-radius:999px; padding:9px 14px; min-height:40px; }
+  input { border-radius:10px; }
+  button { cursor:pointer; }
+  button.principal { background:var(--rojo); border-color:var(--rojo); color:#fff; font-weight:600; }
+  .nota, small { color:var(--suave); }
+  .hecha { text-decoration:line-through; color:var(--suave); }
+  .error { color:var(--rojo); font-weight:600; }
+</style>
+</head>
+<body>
+<div id="barra" class="barra" hidden></div>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CFG = window.AYUDA || {}, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var $ = document.getElementById('app'), barra = document.getElementById('barra');
+  var credencial = null, nonce = '', sesiones = {}, actual = null;
+
+  function h(etiqueta, atr, hijos) {
+    var e = document.createElement(etiqueta);
+    Object.keys(atr || {}).forEach(function (k) { if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), atr[k]); else if (atr[k] !== null && atr[k] !== false) e.setAttribute(k, atr[k]); });
+    [].concat(hijos === undefined ? [] : hijos).forEach(function (x) { if (x !== null && x !== undefined && x !== false) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+    return e;
+  }
+  function pinta(hijos) { $.textContent = ''; hijos.forEach(function (x) { if (x) $.appendChild(x); }); }
+
+  // ---------- los perfiles: se guardan solo en este navegador y no llevan ninguna clave secreta ----------
+  // La dirección tiene que ser de Supabase: a ella se le manda tu entrada de Google.
+  function direccionValida(u) { return /^https:\/\/[a-z0-9]{15,30}\.supabase\.co$/.test(u) || (LOCAL && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(u)); }
+  function perfilValido(p) { return p && typeof p.n === 'string' && p.n.length > 0 && p.n.length <= 60 && direccionValida(p.u) && /^(sb_publishable_[\w-]+|eyJ[\w.-]+)$/.test(p.k || ''); }
+  function perfiles() { try { return (JSON.parse(localStorage.getItem('perfiles')) || []).filter(perfilValido); } catch (e) { return []; } }
+  function guarda(l) { try { localStorage.setItem('perfiles', JSON.stringify(l)); } catch (e) {} }
+  function deEnlace() {
+    var m = /#alta=([\w-]+)/.exec(location.hash); if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    var p = null;
+    try { p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }))); } catch (e) {}
+    if (!perfilValido(p)) return alert('Ese enlace no vale.');
+    if (!confirm('¿Añadir el perfil de ' + p.n + '?\n' + p.u)) return;
+    guarda(perfiles().filter(function (x) { return x.u !== p.u; }).concat({ n: p.n, u: p.u, k: p.k }));
+    actual = p.u;
+  }
+
+  // ---------- entrar ----------
+  function sha256(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return [...new Uint8Array(b)].map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }
+  function cargaGoogle() {
+    return new Promise(function (ok, mal) {
+      if (window.google && window.google.accounts) return ok();
+      var s = document.createElement('script'); s.src = CFG.gis || 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = function () { mal(new Error('No carga Google')); };
+      document.head.appendChild(s);
+    });
+  }
+  function caduca(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now() + 30000; } catch (e) { return false; } }
+  function pantallaEntrar(aviso) {
+    credencial = null; sesiones = {}; barra.hidden = true;
+    var boton = h('div', { id: 'google' });
+    pinta([h('h1', {}, 'Perfiles de clientes'), h('p', { class: 'nota' }, 'Entra con tu Google. Solo verás los perfiles de quien te haya dado acceso.'), aviso ? h('p', { class: 'error' }, aviso) : null, boton]);
+    if (!CFG.clienteGoogle) return pinta([h('h1', {}, 'Perfiles de clientes'), h('p', { class: 'error' }, 'Falta el identificador de Google en config.js.')]);
+    nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    Promise.all([sha256(nonce), cargaGoogle()]).then(function (r) {
+      window.google.accounts.id.initialize({ client_id: CFG.clienteGoogle, nonce: r[0], callback: function (x) { credencial = x.credential; elige(); } });
+      window.google.accounts.id.renderButton(boton, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'es' });
+    }).catch(function (e) { pantallaEntrar(e.message); });
+  }
+
+  // ---------- hablar con el Supabase del cliente ----------
+  function pide(p, ruta, opciones) {
+    var o = opciones || {};
+    return fetch(p.u + ruta, { method: o.metodo || 'GET', body: o.cuerpo ? JSON.stringify(o.cuerpo) : undefined, referrerPolicy: 'no-referrer',
+      headers: Object.assign({ apikey: p.k, 'Content-Type': 'application/json' }, o.token ? { Authorization: 'Bearer ' + o.token } : {}) })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) throw Object.assign(new Error((j && (j.msg || j.message || j.error_description)) || 'Error ' + r.status), { estado: r.status }); return j; }); });
+  }
+  function sesion(p) {
+    if (sesiones[p.u] && !caduca(sesiones[p.u])) return Promise.resolve(sesiones[p.u]);
+    if (!credencial || caduca(credencial)) return Promise.reject(Object.assign(new Error('Tu entrada ha caducado: vuelve a entrar.'), { entrar: true }));
+    return pide(p, '/auth/v1/token?grant_type=id_token', { metodo: 'POST', cuerpo: { provider: 'google', id_token: credencial, nonce: nonce } })
+      .then(function (j) { sesiones[p.u] = j.access_token; return j.access_token; });
+  }
+
+  // ---------- el perfil ----------
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function cuando(f) { return f ? (f === hoy() ? 'Hoy' : new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })) : 'Sin fecha'; }
+  function cabecera() {
+    var l = perfiles();
+    var sel = h('select', { title: 'Elige de quién quieres ver las tareas', class: 'crece', onchange: function () { actual = this.value; elige(); } }, l.map(function (p) { return h('option', { value: p.u }, p.n); }));
+    sel.value = actual;
+    return h('div', { class: 'fila' }, [sel,
+      h('button', { title: 'Quita este perfil de tu lista (no cambia nada en el cliente)', onclick: function () { if (confirm('¿Quitar este perfil de tu lista?')) { guarda(perfiles().filter(function (p) { return p.u !== actual; })); actual = null; elige(); } } }, 'Quitar de mi lista'),
+      h('button', { title: 'Cierra tu sesión en esta página', onclick: function () { if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect(); pantallaEntrar(); } }, 'Salir')]);
+  }
+  function elige() {
+    if (!credencial) return pantallaEntrar();
+    var l = perfiles();
+    if (!l.length) { barra.hidden = true; return pinta([h('h1', {}, 'Todavía no tienes ningún perfil'), h('p', { class: 'nota' }, 'Cuando un cliente te dé acceso desde su plataforma, abre el enlace que te mande.'), h('p', {}, h('button', { title: 'Vuelve a mirar', onclick: function () { deEnlace(); elige(); } }, 'Mirar otra vez'))]); }
+    if (!l.some(function (p) { return p.u === actual; })) actual = l[0].u;
+    var p = l.filter(function (x) { return x.u === actual; })[0];
+    barra.hidden = false; barra.textContent = 'Perfil de ' + p.n;
+    pinta([cabecera(), h('p', { class: 'nota' }, 'Cargando…')]);
+    var mio = actual;
+    var fuera = function () { if (mio === actual) pinta([cabecera(), h('p', { class: 'error' }, 'Ya no tienes acceso al perfil de ' + p.n + '.'), h('p', { class: 'nota' }, 'Si es un error, que te lo vuelva a dar desde su plataforma, en «Quién puede entrar».')]); };
+    sesion(p).then(function (token) {
+      return pide(p, '/rest/v1/rpc/es_ayudante', { metodo: 'POST', cuerpo: {}, token: token }).then(function (si) {
+        if (si !== true) return fuera();
+        var campos = '/rest/v1/tareas?select=id,titulo,fecha,hecha,notas';
+        return Promise.all([
+          pide(p, campos + '&hecha=eq.false&archivada=eq.false&order=fecha.asc.nullslast,orden.asc.nullslast&limit=300', { token: token }),
+          pide(p, campos + '&hecha=eq.true&archivada=eq.false&order=hecha_en.desc.nullslast&limit=10', { token: token })
+        ]).then(function (r) { if (mio === actual) perfil(p, token, r[0], r[1]); });
+      });
+    }).catch(function (e) {
+      if (mio !== actual) return;
+      if (e.entrar) return pantallaEntrar(e.message);
+      if (e.estado === 401 || e.estado === 403 || e.estado === 422) { delete sesiones[p.u]; return fuera(); }
+      pinta([cabecera(), h('p', { class: 'error' }, 'No he podido abrirlo: ' + e.message), h('p', {}, h('button', { title: 'Vuelve a probar', onclick: elige }, 'Reintentar'))]);
+    });
+  }
+  function fila(t) {
+    return h('div', { class: 'caja fila' }, [h('div', { class: 'crece' }, [h('div', { class: t.hecha ? 'hecha' : '' }, t.titulo), t.notas ? h('small', {}, t.notas) : null]), h('small', {}, t.hecha ? 'Hecha' : cuando(t.fecha))]);
+  }
+  function perfil(p, token, pendientes, hechas) {
+    var titulo = h('input', { class: 'crece', placeholder: 'Nueva tarea para ' + p.n, maxlength: '300', required: 'required', 'aria-label': 'Nueva tarea' });
+    var fecha = h('input', { type: 'date', value: hoy(), 'aria-label': 'Para cuándo' });
+    var boton = h('button', { class: 'principal', type: 'submit', title: 'Se la apuntas: la verá en su plataforma' }, 'Apuntar');
+    var form = h('form', { class: 'caja fila', onsubmit: function (e) {
+      e.preventDefault(); if (!titulo.value.trim()) return; boton.disabled = true;
+      pide(p, '/rest/v1/tareas', { metodo: 'POST', token: token, cuerpo: { titulo: titulo.value.trim(), fecha: fecha.value || null } })
+        .then(elige, function (x) { if (x.estado === 401 || x.estado === 403) { delete sesiones[p.u]; elige(); } else { boton.disabled = false; alert('No se ha apuntado: ' + x.message); } });
+    } }, [titulo, fecha, boton]);
+    pinta([cabecera(), h('h1', {}, 'Tareas'), form, h('h2', {}, 'Pendientes · ' + pendientes.length)]
+      .concat(pendientes.length ? pendientes.map(fila) : [h('p', { class: 'nota' }, 'No tiene ninguna pendiente.')])
+      .concat(hechas.length ? [h('h2', {}, 'Últimas hechas')].concat(hechas.map(fila)) : []));
+  }
+
+  deEnlace();
+  window.addEventListener('hashchange', function () { deEnlace(); elige(); });
+  pantallaEntrar();
+}());
+</script>
+</body>
+</html>

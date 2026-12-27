@@ -294,6 +294,7 @@ function estadoRemoto() {
   const r = { emparejado: !!leerLlave(), conectado: remoto.ok && Date.now() - remoto.ok < 120000, error: remoto.error || null };
   try { r.web = (PUENTE_WEB_ACTIVO && leerDatos().web) || null; } catch {}   // sin `web`, la página no enseña «Abrir en el móvil»
   r.movil = ['movil.json', 'supabase.env'].every((f) => fs.existsSync(path.join(CONFIG, f)));   // tu web propia del móvil: botón con QR
+  r.ayuda = ['ayuda.json', 'supabase.env'].every((f) => fs.existsSync(path.join(CONFIG, f)));   // «Quién puede entrar»
   return r;
 }
 
@@ -489,6 +490,20 @@ const servidor = http.createServer(async (req, res) => {
     // El enlace para abrir la plataforma publicada en el móvil, ya emparejada (la llave va en el «#», que no sale del navegador).
     // Nada se crea ni se enciende hasta comprobar, por este orden: que lo pide esta web, que hay `web` y, si el puente está
     // apagado, que la persona ha dicho que sí a encenderlo (`encender: true`, el botón del aviso).
+    // «Quién puede entrar»: dar y quitar el acceso, solo desde esta misma página (ni el MCP ni otra web).
+    if (url.pathname.startsWith('/api/ayuda')) {
+      if (req.method === 'POST' && !esEstaWeb(req)) return json(res, 403, { error: 'origen' });
+      try {
+        const A = await import('./ayuda.mjs');
+        if (req.method === 'GET' && url.pathname === '/api/ayuda') return json(res, 200, await A.estado(CONFIG));
+        if (req.method === 'POST' && url.pathname === '/api/ayuda/quitar') return json(res, 200, await A.quitar(CONFIG));
+        if (req.method === 'POST' && url.pathname === '/api/ayuda/dar') {
+          const t = await lasTareas();
+          return json(res, 200, await A.dar(CONFIG, { entendido: (await cuerpo(req)).entendido, tareasEn: t ? (await t.leer()).en : '' }));
+        }
+        return json(res, 404, { error: 'no existe' });
+      } catch (e) { return json(res, e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message }); }
+    }
     // El pase para entrar en tu web desde el móvil: solo lo pide esta misma página, con un POST, y no se apunta en ningún sitio.
     if (req.method === 'POST' && url.pathname === '/api/movil/entrar') {
       if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });

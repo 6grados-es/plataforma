@@ -1850,6 +1850,37 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }).catch(function (e) { avisar('No se ha podido: ' + e.message); });
   }
 
+  // ---------- quién puede entrar: tú das y quitas el acceso de quien te ayuda a tus tareas ----------
+  function quienEntra() {
+    var si = function (j) { pintaQuien(j); };
+    api('/api/ayuda').then(si).catch(function (e) { avisar('No se ha podido: ' + e.message); });
+  }
+  function pintaQuien(j) {
+    var puesto = !!j.enlace;
+    dialogo(function (cerrar) {
+      var mandar = function (ruta, aviso) {
+        return function (e) {
+          e.target.disabled = true;
+          api(ruta, { entendido: true }).then(function (r) { cerrar(); avisar(aviso); if (r.enlace) pintaQuien(r); })
+            .catch(function (x) { e.target.disabled = false; avisar('No se ha podido: ' + x.message); });
+        };
+      };
+      return [h('h3', {}, puesto ? j.nombre + ' puede entrar' : '¿Dejas entrar a ' + j.nombre + '?'),
+        h('p', {}, (puesto ? 'Entra' : 'Entrará') + ' con su Google (' + j.correo + ') desde su propia página. Verá tus tareas, con sus notas, y podrá apuntarte nuevas. No puede cambiarlas ni borrarlas, y no ve tu buzón, tu calendario, tus claves ni nada más de este ordenador. Lo quitas aquí cuando quieras.'),
+        puesto ? h('p', {}, 'Mándale este enlace una sola vez (no lleva ninguna clave):') : null,
+        puesto ? h('p', { style: 'word-break:break-all;user-select:all;font-size:13px;opacity:.75' }, j.enlace) : null,
+        h('div', { class: 'acciones' }, puesto ? [
+          h('button', { class: 'btn suave', title: 'Deja de ver tus tareas al momento', onclick: mandar('/api/ayuda/quitar', j.nombre + ' ya no puede entrar') }, 'Quitar el acceso'),
+          h('button', { class: 'btn suave', title: 'Copia el enlace para mandárselo', onclick: function () { navigator.clipboard.writeText(j.enlace).then(function () { avisar('Enlace copiado'); }, function () { avisar('Selecciónalo y cópialo a mano'); }); } }, 'Copiar enlace'),
+          h('button', { class: 'btn principal', title: 'Cierra esta ventana', onclick: cerrar }, 'Listo')
+        ] : [
+          h('button', { class: 'btn suave', title: 'Cierra sin dar acceso', onclick: cerrar }, 'Ahora no'),
+          h('button', { class: 'btn principal', title: 'Le das acceso a tus tareas hasta que lo quites', onclick: mandar('/api/ayuda/dar', 'Hecho: ya puede entrar') }, 'Sí, dejar entrar')
+        ])];
+    });
+    if (!puesto) { var v = document.querySelectorAll('.velo'), b = v.length && v[v.length - 1].querySelector('.btn.suave'); if (b) b.focus(); }   // el sí se pulsa a propósito, no con Intro
+  }
+
   // ---------- abrir en el móvil (desde el ordenador): enlace con la llave y su código QR ----------
   function cargarQR() {
     if (window.qrcode) return Promise.resolve();
@@ -5297,6 +5328,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         h('div', { class: 'puente' + (con.clase ? ' ' + con.clase : '') }, [h('i'), con.largo]),
         puente && infoRemota && infoRemota.movil ? h('button', { class: 'tema', onclick: abrirMiWeb, title: 'Saca un código QR para entrar en tu plataforma desde el móvil' }, [svg('movil'), h('span', {}, 'Abrir en el móvil')]) :
         puente && infoRemota && infoRemota.web ? h('button', { class: 'tema', onclick: abrirEnMovil }, [svg('movil'), h('span', {}, 'Abrir en el móvil')]) : null,
+        puente && infoRemota && infoRemota.ayuda ? h('button', { class: 'tema', onclick: quienEntra, title: 'Deja o quita que quien te ayuda vea tus tareas y te apunte nuevas' }, [svg('personas'), h('span', {}, 'Quién puede entrar')]) : null,
         h('button', { class: 'tema', 'aria-label': 'Cambiar tema', onclick: function () { elegirTema(tema === 'oscuro' ? 'claro' : 'oscuro'); pintar(); } }, [svg(tema === 'oscuro' ? 'sol' : 'luna'), h('span', {}, tema === 'oscuro' ? 'Tema claro' : 'Tema oscuro')]),
         h('button', { class: 'tema', onclick: configuracion }, [svg('engranaje'), h('span', {}, 'Configuración')]),
         D.actualizado ? h('span', { class: 'fecha' }, 'Actualizado el ' + D.actualizado) : null
