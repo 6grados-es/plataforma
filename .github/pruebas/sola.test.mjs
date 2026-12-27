@@ -22,9 +22,9 @@ function apagar() {
   if (WIN) return void execFileSync('powershell.exe', ['-NoProfile', '-Command', `Get-NetTCPConnection -LocalPort ${PUERTO} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0`]);
   try { for (const p of execFileSync(fs.existsSync('/usr/sbin/lsof') ? '/usr/sbin/lsof' : 'lsof', ['-nP', `-iTCP:${PUERTO}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' }).trim().split('\n')) process.kill(Number(p)); } catch {}
 }
-async function enciende(origen) {
+async function enciende(origen, mas = {}) {
   apagar(); await new Promise(s => setTimeout(s, 800));
-  spawn(process.execPath, ['servidor.mjs'], { cwd: dir, stdio: 'ignore', detached: true, env: env({ PLATAFORMA_ORIGEN: origen }) }).unref();
+  spawn(process.execPath, ['servidor.mjs'], { cwd: dir, stdio: 'ignore', detached: true, env: env({ PLATAFORMA_ORIGEN: origen, ...mas }) }).unref();
   return hasta(e => e.puente, 20000, 'arrancar');
 }
 test.before(() => {
@@ -68,6 +68,13 @@ test('una publicada a medias (archivo sin huella) o en pausa no se pone', async 
   await hasta(e => e.actualizacion.texto?.includes('huellas'), 90000, 'las huellas'); assert.equal(lee('index.html'), mio);
   await enciende(version(base, 'seis', { 'index.html': t => t + '<!-- seis -->\n', 'actualizaciones.json': '{"pausa": true}\n' }));
   await hasta(e => e.actualizacion.resultado === 'pausa', 90000, 'la pausa'); assert.equal(lee('index.html'), mio);
+});
+test('lo publicado con la plataforma ya en marcha también llega, sin reiniciar nada', async () => {
+  const origen = version(base, 'nueve', { 'index.html': t => t + '<!-- nueve -->\n' });
+  await enciende(origen, { PLATAFORMA_ACTUALIZAR_CADA: '5' });
+  const e = await hasta(e => e.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- nueve -->'), 90000, 'la primera mirada');
+  fs.cpSync(version(base, 'diez', { 'index.html': t => t + '<!-- diez -->\n' }), origen, { recursive: true });
+  await hasta(f => f.pid !== e.pid && f.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- diez -->'), 90000, 'la tanda periódica'); misDatos();
 });
 test('la web de Vercel solo se vuelve a publicar si se enciende', { skip: WIN }, async () => {
   fs.copyFileSync(path.join(base, 'version-dos', 'index.html'), path.join(dir, 'index.html'));
