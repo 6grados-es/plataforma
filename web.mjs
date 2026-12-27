@@ -69,7 +69,7 @@ const LEE = {
   '/api/cerebro/historial': { ruta: RE(/^fichas\/[\w-]{1,120}\.md$/) }, '/api/cerebro/version': { ruta: RE(/^fichas\/[\w-]{1,120}\.md$/), v: RE(/^[0-9a-f]{7,40}$/) },
 };
 // Las que hacen algo: ruta → { forma, cola }. `cola`: con el ordenador apagado espera (24 h). No espera nada que pueda acabar en un
-// mensaje a alguien y salir horas después: ni enviar, ni el sí a una propuesta, ni el rayo de un paso de un proceso.
+// mensaje a alguien y salir horas después: ni enviar, ni el sí a una propuesta, ni el rayo de una tarea o de un paso de un proceso.
 const HACE = {
   // Lo que se escribe en una tarea va a tu Notion y se queda ahí: no lanza nada.
   '/api/tareas/nueva': { cola: true, forma: { titulo: TXT(300, 1), '?fecha': FECHA } },
@@ -84,7 +84,7 @@ const HACE = {
   '/api/decisiones/descartar': { cola: true, forma: { id: NOMBRE, '?deshacer': SI_NO } },
   '/api/decisiones/entregar': { forma: { ids: IDS, '?volver': SI_NO } },
   '/api/propuestas/ejecutar': { forma: { id: CLAVE } }, '/api/propuestas/hecha': { cola: true, forma: { id: CLAVE, '?deshacer': SI_NO } },
-  '/api/rayo': { cola: b => !!b && b.proceso === undefined, forma: b => b && b.skill !== undefined ? { skill: NOMBRE } : b && b.arreglo !== undefined ? { arreglo: NOMBRE } : { proceso: CLAVE, instancia: CLAVE, paso: CLAVE } },
+  '/api/rayo': { cola: b => !!b && b.proceso === undefined && b.tarea === undefined, forma: b => b && b.tarea !== undefined ? { tarea: IDN } : b && b.skill !== undefined ? { skill: NOMBRE } : b && b.arreglo !== undefined ? { arreglo: NOMBRE } : { proceso: CLAVE, instancia: CLAVE, paso: CLAVE } },
   '/api/skill': { cola: true, forma: { nombre: NOMBRE, activada: SI_NO } },
   '/api/tabla': { forma: {} },
   '/api/web/cambios': { cola: true, forma: { cambios: v => Array.isArray(v) && v.length > 0 && v.length <= 60 } },
@@ -98,7 +98,7 @@ const LEE_ABIERTA = {
 };
 const plano = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const HACE_ABIERTA = {
-  '/api/rayo': { cola: b => !!b && b.proceso === undefined && b.texto === undefined, forma: b => b && b.texto !== undefined ? { texto: TXT(60000, 1), '?titulo': TXT(200), '?de': RE(/^[\w:. -]{1,120}$/) } : HACE['/api/rayo'].forma(b) },
+  '/api/rayo': { cola: b => !!b && b.proceso === undefined && b.tarea === undefined && b.texto === undefined, forma: b => b && b.texto !== undefined ? { texto: TXT(60000, 1), '?titulo': TXT(200), '?de': RE(/^[\w:. -]{1,120}$/) } : HACE['/api/rayo'].forma(b) },
   '/api/decisiones/responder': { cola: true, forma: { id: NOMBRE, '?elegidas': IDS, '?comentario': TXT(4000) } },
   '/api/buzon': { forma: b => b && b.id !== undefined ? { id: CLAVE, cambios: c => { campos(c, { '?texto': TXT(20000), '?comentario': TXT(20000), '?copiado': TXT(20000), '?descartado': SI_NO, '?recibido': SI_NO, '?abierto': SI_NO, '?responder': SI_NO }); return true; } } : HACE['/api/buzon'].forma(b) },
   '/api/buzon/nuevo': { mensaje: true, forma: b => b && b.canal !== undefined ? { canal: UNO('correo'), correo: TXT(300, 3), '?nombre': TXT(200), '?asunto': TXT(300), texto: TXT(20000, 1) } : { telefono: TXT(40, 5), '?nombre': TXT(200), texto: TXT(20000, 1) } },
