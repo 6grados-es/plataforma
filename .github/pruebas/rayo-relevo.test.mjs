@@ -43,4 +43,7 @@ test('el rayo: la copia vieja del guion pasa a llamar al de la carpeta y se cier
     assert.equal(pidVisto(), nueva.pid, '«siguiente» no borra a quien escucha'); nueva.kill();
     fs.writeFileSync(path.join(m.conf, 'rayos.json'), JSON.stringify([{ id: 'viejo', tipo: 'skill', skill: 'presupuesto', nombre: 'x', estado: 'pendiente', creado: new Date(Date.now() - 13 * 3600000).toISOString() }]));
     assert.equal(m.orden(copia, 'siguiente').trim(), 'NADA', 'lo de hace medio día no se hace solo');
+    // Un puente propio que escribe el encargo a mano mete la nota del móvil en «paso»: no se pierde.
+    fs.writeFileSync(path.join(m.conf, 'rayos.json'), JSON.stringify([{ id: 'mov-1', tipo: 'skill', skill: 'presupuesto', nombre: 'x', paso: 'Nota escrita en el móvil: para el viernes', estado: 'pendiente', creado: new Date().toISOString() }]));
+    assert.match(m.orden(copia, 'siguiente'), /Lo que pide la persona: "Nota escrita en el móvil: para el viernes"/);
   } finally { for (const p of escuchas) p.kill(); await m.parar(); } });
