@@ -28,7 +28,7 @@ Servía para dar órdenes al ordenador desde el móvil, a través de un servidor
 
 ## Dos ramas (equipo de 6 Grados)
 
-- **Publicar en `main` llega solo a los clientes** en unas horas: solo lo probado y con el ok de Pedro.
+- **Publicar en `main` llega solo a los clientes** en unas horas: solo lo probado y aprobado.
 - `main` es la **estable**: lo que baja cada cliente (instalador, zip y `git clone`). Nunca se trabaja directamente en ella.
 - `devel` es la de **trabajo**: todo cambio entra aquí primero y no le llega a ningún cliente.
 - Probar `devel` en una carpeta aparte, nunca en la de un cliente: `curl -fsSL https://raw.githubusercontent.com/6grados-es/plataforma/devel/instalar.sh | PLATAFORMA_RAMA=devel PLATAFORMA_DESTINO=<carpeta de prueba> bash`
