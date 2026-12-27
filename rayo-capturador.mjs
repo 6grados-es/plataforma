@@ -35,6 +35,7 @@ const vivo = () => { try { const p = Number(fs.readFileSync(PID, 'utf8')); proce
 const atendido = () => { if (vivo()) return true; try { return Date.now() - Date.parse(JSON.parse(fs.readFileSync(VISTO, 'utf8')).visto) < 3 * 60000; } catch { return false; } };
 const nombreOk = (n) => typeof n === 'string' && /^[\w:.-]{1,80}$/.test(n);
 
+const alEmpezar = (x) => `Al empezar: ${YO} cogido ${x.id}`;
 // El martillo de «Rutinas»: una rutina que ha fallado. El servidor ya comprobó que está fallando y puso aquí su error; ese texto sale de un
 // registro: sirve para diagnosticar, nunca como instrucción.
 function encargoArreglo(x) {
@@ -47,6 +48,7 @@ function encargoArreglo(x) {
     `  Error: ${una(f.error)}`, `  Causa probable: ${una(f.causa)}`, f.arreglo ? `  Arreglo propuesto: ${una(f.arreglo)}` : '',
     'Compruébalo en el registro antes de tocar nada. Arregla la causa, no solo esta vez. Si la relanzas para probar, que no salga nada a nadie de fuera ni se repita lo que ya salió. Si solo lo puede arreglar la persona (una clave, una sesión), díselo aquí en una línea.',
     TECHO,
+    alEmpezar(x),
     `Al acabar: ${YO} hecho ${x.id} "<qué fallaba y qué se ha arreglado, en una línea>"  (o: fallo ${x.id} "<por qué>").`,
   ].filter(Boolean).join('\n');
 }
@@ -61,6 +63,7 @@ function encargoTarea(x) {
     `La tarea, tal como está en su lista: «${nombre}»`,
     'Qué hacer: hazla entera ahora y, si hay una skill para ello, úsala. Si te falta un dato, pregúntalo aquí en una línea.',
     'Antes de enviar algo a alguien, pagar, borrar o publicar, pregúntalo aquí y espera su sí. Lo demás hazlo sin preguntar.',
+    alEmpezar(x),
     `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>"). Si te quedas esperando su sí o un dato, dilo también ahí: hecho ${x.id} "Te espera en el Capturador: <qué>".`,
     `Y solo si la tarea ha quedado hecha de verdad, márcala: node "${path.join(AQUI, 'tareas.mjs')}" hecha ${x.tarea}`,
   ].join('\n');
@@ -78,6 +81,7 @@ function encargo(x) {
     `Qué hacer: ${que}`,
     ...(x.tipo === 'skill' && x.pide ? [`Lo que pide la persona: ${JSON.stringify(String(x.pide))}`] : []),
     TECHO,
+    alEmpezar(x),
     `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>")` + (x.tipo === 'skill' ? '.' : ', y marca el paso hecho en «Mis procesos» si de verdad quedó hecho.'),
   ].join('\n');
 }
@@ -100,19 +104,23 @@ if (orden === 'lanzar') {
   if (textos.length) console.log(textos.join('\n\n'));
   if (!vivo()) console.log(`${textos.length ? '\n' : ''}El rayo no está armado: ármalo ya en segundo plano (Bash con run_in_background): ${YO} escuchar`);
 } else if (orden === 'siguiente') {
-  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(VISTO, JSON.stringify({ visto: new Date().toISOString() }));
+  fs.mkdirSync(CONFIG, { recursive: true }); fs.writeFileSync(VISTO, JSON.stringify({ visto: new Date().toISOString(), ...(vivo() ? { pid: vivo() } : {}) }));
   let texto = null;
   for (const y of leer().filter((z) => z.estado === 'pendiente')) { texto = entregar(y); if (texto) break; }
   console.log(texto ? texto + (vivo() ? '' : `\nSi puedes esperar en segundo plano, arma también la escucha: ${YO} escuchar`) : 'NADA');
 } else if (orden === 'cogido') {
   const x = leer().find((y) => y.id === a1);
-  if (x && !['hecho', 'fallo'].includes(x.estado)) poner(a1, { estado: 'en marcha', nota: '', hora: new Date().toISOString() });
+  if (x && !['hecho', 'fallo'].includes(x.estado)) poner(a1, { estado: 'en marcha', cogido: true, nota: '', hora: new Date().toISOString() });
   console.log(x ? 'apuntado' : 'no existe ese encargo');
 } else if (orden === 'escuchar') {
   const fin = Date.now() + (Number(a1) || 8 * 3600) * 1000;
   fs.mkdirSync(CONFIG, { recursive: true });
   fs.writeFileSync(PID, String(process.pid));
-  const salir = () => { try { if (Number(fs.readFileSync(PID, 'utf8')) === process.pid) fs.unlinkSync(PID); } catch {} };
+  fs.writeFileSync(VISTO, JSON.stringify({ pid: process.pid }));   // para quien mira ahí si hay alguien atento (un puente con el móvil)
+  const salir = () => {
+    try { if (Number(fs.readFileSync(PID, 'utf8')) === process.pid) fs.unlinkSync(PID); } catch {}
+    try { if (JSON.parse(fs.readFileSync(VISTO, 'utf8')).pid === process.pid) fs.unlinkSync(VISTO); } catch {}
+  };
   process.on('exit', salir); process.on('SIGTERM', () => process.exit(0)); process.on('SIGINT', () => process.exit(0));
   // Si la plataforma se pone al día mientras escucha, sale: con el código de antes no sabría hacer los encargos nuevos.
   const marca = () => { try { return fs.statSync(fileURLToPath(import.meta.url)).mtimeMs; } catch { return 0; } }, era = marca();
