@@ -52,6 +52,25 @@ test('un cambio a medias (se apagó el ordenador) se deshace antes de seguir', a
   assert.equal(fs.readFileSync(path.join(d, 'index.html'), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replace(/\r/g, ''));
   assert.ok(!fs.existsSync(path.join(d, 'pieza-nueva.mjs'))); assert.equal(JSON.parse(fs.readFileSync(f, 'utf8'))[d].cambiando, null);
 });
+test('tu icono sigue siendo tuyo, te sigues actualizando y el rayo de la carpeta de ajustes pasa al nuevo', async () => {
+  const d = vieja('022d609', 'icono'), conf = path.join(base, 'config-icono'), env = { PLATAFORMA_CONFIG: conf };
+  const MARCAS = /<!--6g-icono-->[\s\S]*?<!--\/6g-icono-->/, mio = '<!--6g-icono--><link rel="icon" href="data:image/svg+xml,<svg>mi cohete</svg>"><!--/6g-icono-->';
+  const lee = f => fs.readFileSync(f, 'utf8').replace(/\r/g, ''), indice = () => lee(path.join(d, 'index.html')), sin = t => t.replace(MARCAS, '');
+  fs.writeFileSync(path.join(d, 'index.html'), indice().replace(MARCAS, () => mio));
+  const copia = path.join(conf, 'rayo-capturador.mjs'); fs.mkdirSync(conf, { recursive: true }); fs.writeFileSync(copia, '// El rayo de tu plataforma: lo que pulsas llega a tu chat Capturador\n');
+  const [cod, t] = await corre(d, ['--solo-copiar'], env); assert.equal(cod, 0, t); misDatos(d); nueva(d);
+  assert.ok(indice().includes(mio), 'el icono de la persona'); assert.equal(sin(indice()), sin(lee(path.join(RAIZ, 'index.html'))), 'lo demás, lo nuevo');
+  assert.match(fs.readFileSync(copia, 'utf8'), /^\/\/ Relevo del rayo:/);
+  const [c2, t2] = await corre(d, ['--sola', '--solo-copiar'], env); assert.equal(c2, 0, t2);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(conf, 'actualizacion.json'), 'utf8'))[d].resultado, 'al-dia', 'no se vuelve a poner cada vez por el icono');
+  const v = version(base, 'icono-2', { 'index.html': x => x + '<!-- otra más -->\n' });
+  const [c3, t3] = await corre(d, ['--solo-copiar'], { ...env, PLATAFORMA_ORIGEN: v }); assert.equal(c3, 0, t3); assert.ok(indice().includes(mio) && indice().includes('otra más'));
+});
+test('con algo que no es un icono entre las marcas, cuenta como retocada', async () => {
+  const d = vieja('022d609', 'no-icono'), i = path.join(d, 'index.html');
+  fs.writeFileSync(i, fs.readFileSync(i, 'utf8').replace('<!--/6g-icono-->', '<script>mio()</script><!--/6g-icono-->')); const antes = foto(d);
+  const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 2, t); assert.deepEqual(foto(d), antes);
+});
 test('una retocada no se toca', async () => {
   const d = vieja('c8f368c', 'retocada'); fs.appendFileSync(path.join(d, 'index.html'), '<!-- mi pestaña -->'); const antes = foto(d);
   const [cod, t] = await corre(d, ['--solo-copiar']); assert.equal(cod, 2); assert.match(t, /cambios propios.*index\.html/); assert.deepEqual(foto(d), antes); assert.deepEqual(alLado(d), []);

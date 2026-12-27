@@ -21,7 +21,7 @@ export function version(base, nombre, cambios, { sinHuella = false } = {}) {
   const h = JSON.parse(fs.readFileSync(path.join(d, 'huellas.json'), 'utf8'));
   for (const [f, contenido] of Object.entries(cambios)) {
     const t = typeof contenido === 'function' ? contenido(fs.readFileSync(path.join(d, f), 'utf8')) : contenido;
-    fs.writeFileSync(path.join(d, f), t); if (!sinHuella) publicadas.push(huella(Buffer.from(t)));
+    fs.writeFileSync(path.join(d, f), t); if (!sinHuella) publicadas.push(huella(Buffer.from(t)), ...(f === 'index.html' ? [huella(Buffer.from(String(t).replace(/(<!--6g-icono-->)[\s\S]*?(<!--\/6g-icono-->)/, '$1$2')))] : []));
   }
   fs.writeFileSync(path.join(d, 'huellas.json'), JSON.stringify([...h, ...publicadas]));
   return d;

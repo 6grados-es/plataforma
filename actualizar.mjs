@@ -118,13 +118,33 @@ function revisar(origen) {
   if (sin.length) throw new Para(`La versión publicada no cuadra con sus huellas (${sin.join(', ')}). No he cambiado nada.`);
   return archivos;
 }
+// El icono de cada uno va en index.html entre las marcas 6g-icono (solo etiquetas <link>): no cuenta como cambio propio y se
+// conserva al ponerse al día. Cualquier otra cosa ahí dentro sí es un cambio propio.
+const ICONO = /<!--6g-icono-->([\s\S]*?)<!--\/6g-icono-->/, SOLO_LINKS = /^(\s*<link\b(?:[^<>"']|"[^"]*"|'[^']*')*>)*\s*$/;
+const marcas = t => `<!--6g-icono-->${t}<!--/6g-icono-->`;
+// El trozo de tu icono si tu index.html es una versión publicada con otro icono; si no, null.
+function iconoPropio(b, lista) {
+  if (!b || publicada(b, lista)) return null;
+  const t = sinCR(b).toString('latin1'), m = ICONO.exec(t);
+  return m && SOLO_LINKS.test(m[1]) && lista.has(huella(Buffer.from(t.replace(ICONO, () => marcas('')), 'latin1'))) ? m[1] : null;
+}
+// Lo que se va a poner lleva tu icono: en una copia aparte, que la descarga no se toca.
+function conTuIcono(origen, archivos, bajada) {
+  const icono = iconoPropio(lee(path.join(DIR, 'index.html')), huellasDe(origen));
+  if (icono === null) return origen;
+  const d = path.join(bajada, 'con-tu-icono');
+  for (const f of new Set([...archivos, 'huellas.json'])) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.copyFileSync(path.join(origen, f), path.join(d, f)); }
+  const i = path.join(d, 'index.html');
+  fs.writeFileSync(i, Buffer.from(fs.readFileSync(i).toString('latin1').replace(ICONO, () => marcas(icono)), 'latin1'));
+  return d;
+}
 // Un archivo que no coincide con ninguna versión publicada lo ha cambiado alguien en este ordenador.
 function retocados(origen, archivos) {
   const lista = huellasDe(origen);
   return archivos.filter(f => {
     if (f === 'huellas.json') return false;   // la lista no puede llevar su propia huella
     const mio = lee(path.join(DIR, f));
-    return !!mio && !mio.equals(fs.readFileSync(path.join(origen, f))) && !publicada(mio, lista);
+    return !!mio && !mio.equals(fs.readFileSync(path.join(origen, f))) && !publicada(mio, lista) && !(f === 'index.html' && iconoPropio(mio, lista) !== null);
   });
 }
 // A mano y no con fs.cpSync: en Windows, con Node 22 y tildes en la ruta, cpSync cierra el programa de golpe.
@@ -283,8 +303,9 @@ async function principal() {
   const bajada = fs.mkdtempSync(path.join(os.tmpdir(), 'plataforma-descarga-'));
   try {
     const recuperada = recuperar();
-    const origen = process.env.PLATAFORMA_ORIGEN || await bajar(bajada);
+    let origen = process.env.PLATAFORMA_ORIGEN || await bajar(bajada);
     const archivos = revisar(origen);
+    origen = conTuIcono(origen, archivos, bajada);
     const pausa = leeJson(path.join(origen, 'actualizaciones.json'));
     if (SOLA && pausa.pausa) throw new Para('6 Grados ha puesto las actualizaciones en pausa' + (pausa.motivo ? ': ' + pausa.motivo : '.'), 'pausa');
     const cambian = archivos.filter(f => { const mio = lee(path.join(DIR, f)); return f !== 'huellas.json' && (!mio || !sinCR(mio).equals(sinCR(fs.readFileSync(path.join(origen, f))))); });
