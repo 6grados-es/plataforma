@@ -38,10 +38,10 @@ const falta = () => fallo(400, 'Falta prepararlo: pide a Claude que lance proces
 const sinTabla = (r) => r.estado === 404 || /PGRST205|42P01/.test(String(r.j?.code));
 
 async function puestos(a) {
-  const r = await pide(a, 'GET', '/rest/v1/ayudantes?select=correo,usuario,desde');
+  const r = await pide(a, 'GET', '/rest/v1/ayudantes?select=correo,desde,quitado');
   if (sinTabla(r)) throw falta();
   if (!r.ok || !Array.isArray(r.j)) throw fallo(502, 'Supabase ' + r.estado + ' al mirar quién puede entrar');
-  return r.j;
+  return r.j.filter((f) => !f.quitado);
 }
 const enlaceDe = (a) => a.pagina + '#alta=' + Buffer.from(JSON.stringify({ n: a.cliente, u: a.url, k: a.publica })).toString('base64url');
 const vista = (a, fila) => ({ nombre: a.nombre, correo: a.correo, desde: fila?.desde || null, enlace: fila ? enlaceDe(a) : null });
@@ -62,21 +62,20 @@ export async function dar(carpeta, { entendido, tareasEn } = {}) {
   // su usuario se crea aquí (con los registros cerrados no podría crearlo él al entrar con Google)
   const u = await pide(a, 'POST', '/auth/v1/admin/users', { email: a.correo, email_confirm: true });
   if (!u.ok && u.estado !== 422 && !/exist|registered/i.test(JSON.stringify(u.j))) throw fallo(502, 'Supabase ' + u.estado + ' al preparar su usuario');
-  let usuario = u.ok ? u.j?.id : null;
-  if (!usuario) { const l = await pide(a, 'POST', '/auth/v1/admin/generate_link', { type: 'magiclink', email: a.correo }); usuario = l.j?.id || l.j?.user?.id || null; }
-  const r = await pide(a, 'POST', '/rest/v1/ayudantes', { correo: a.correo, usuario, nombre: a.nombre }, { Prefer: 'resolution=merge-duplicates,return=representation' });
+  // si el usuario es nuevo, queda cercado en las tareas; si ya existía, no se le toca lo que tuviera (ni la marca de antes)
+  const fila = { correo: a.correo, nombre: a.nombre, desde: new Date().toISOString(), quitado: null, ...(u.ok ? { solo_ayuda: true } : {}) };
+  const r = await pide(a, 'POST', '/rest/v1/ayudantes', fila, { Prefer: 'resolution=merge-duplicates,return=representation' });
   if (!r.ok) throw fallo(502, 'Supabase ' + r.estado + ' al darle acceso');
   return estado(carpeta);
 }
 
-// Primero la fila (deja de ver al instante) y después su usuario (se cierra su sesión). Vale aunque haya cambiado ayuda.json.
+// Se marca la fila (deja de ver y de apuntar al instante). No se borra ningún usuario. Vale aunque haya cambiado ayuda.json.
 export async function quitar(carpeta) {
   const a = ajustesAyuda(carpeta);
   if (!a) throw fallo(400, 'Falta ayuda.json: pide a Claude que lo prepare.');
   for (const f of await puestos(a)) {
-    const r = await pide(a, 'DELETE', '/rest/v1/ayudantes?correo=eq.' + encodeURIComponent(f.correo));
+    const r = await pide(a, 'PATCH', '/rest/v1/ayudantes?correo=eq.' + encodeURIComponent(f.correo), { quitado: new Date().toISOString() });
     if (!r.ok) throw fallo(502, 'No he podido quitar el acceso (Supabase ' + r.estado + '). Sigue puesto: vuelve a intentarlo.');
-    if (f.usuario && f.correo !== a.duenio) await pide(a, 'DELETE', '/auth/v1/admin/users/' + f.usuario).catch(() => {});
   }
   return estado(carpeta);
 }

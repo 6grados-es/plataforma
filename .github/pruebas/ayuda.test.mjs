@@ -24,16 +24,14 @@ async function supabaseFalso({ tabla = true } = {}) {
       if (u.pathname === '/rest/v1/ayudantes') {
         if (!tabla) return da({ code: 'PGRST205' }, 404);
         if (req.method === 'GET') return da(g.filas);
-        if (req.method === 'POST') { g.filas = g.filas.filter((f) => f.correo !== b.correo).concat({ ...b, desde: '2026-12-27T10:00:00Z' }); return da([b], 201); }
-        if (req.method === 'DELETE') { g.filas = g.filas.filter((f) => f.correo !== u.searchParams.get('correo').slice(3)); return da(null, 204); }
+        if (req.method === 'POST') { const antes = g.filas.find((f) => f.correo === b.correo); if (antes) Object.assign(antes, b); else g.filas.push({ solo_ayuda: false, quitado: null, ...b }); return da([b], 201); }
+        if (req.method === 'PATCH') { for (const f of g.filas) if (f.correo === u.searchParams.get('correo').slice(3)) Object.assign(f, b); return da(null, 204); }
       }
       if (u.pathname === '/rest/v1/tareas') return da([]);
       if (u.pathname === '/auth/v1/admin/users' && req.method === 'POST') {
         if (g.usuarios.some((x) => x.email === b.email)) return da({ error_code: 'email_exists' }, 422);
         const n = { id: 'u' + (g.usuarios.length + 1), email: b.email }; g.usuarios.push(n); return da(n);
       }
-      if (u.pathname === '/auth/v1/admin/generate_link') return da({ id: g.usuarios.find((x) => x.email === b.email)?.id, hashed_token: 'x' });
-      if (req.method === 'DELETE' && u.pathname.startsWith('/auth/v1/admin/users/')) { g.usuarios = g.usuarios.filter((x) => x.id !== u.pathname.split('/').pop()); return da({}); }
       da({}, 404);
     });
   });
@@ -47,7 +45,7 @@ function carpetaCon(url, mas = {}) {
   return d;
 }
 
-test('sin tu sí no entra nadie; con él, sí; y al quitarlo, se va también su usuario', async () => {
+test('sin tu sí no entra nadie; con él, sí; al quitarlo deja de verse y no se borra nada', async () => {
   const g = await supabaseFalso(), d = carpetaCon(g.url);
   assert.equal((await estado(d)).desde, null);
   await assert.rejects(dar(d, { tareasEn: 'supabase' }), /Falta tu sí/);
@@ -55,14 +53,26 @@ test('sin tu sí no entra nadie; con él, sí; y al quitarlo, se va también su 
   assert.equal(g.filas.length + g.usuarios.length, 0);
   const r = await dar(d, { entendido: true, tareasEn: 'supabase' });
   assert.equal(r.correo, 'ayuda@ejemplo.test');
-  assert.deepEqual(g.filas.map((f) => [f.correo, f.usuario]), [['ayuda@ejemplo.test', 'u1']]);
+  assert.deepEqual(g.filas.map((f) => [f.correo, f.solo_ayuda, f.quitado]), [['ayuda@ejemplo.test', true, null]]);
   const enlace = JSON.parse(Buffer.from(r.enlace.split('#alta=')[1], 'base64url'));
   assert.deepEqual(enlace, { n: 'Ana', u: g.url, k: 'sb_publishable_de_prueba' });
   assert.ok(!JSON.stringify(r).includes(SECRETA), 'la clave secreta no sale');
-  await dar(d, { entendido: true, tareasEn: 'supabase' });   // dos veces: sigue habiendo uno, con su usuario
-  assert.deepEqual(g.filas.map((f) => f.usuario), ['u1']);
   assert.equal((await quitar(d)).enlace, null);
-  assert.equal(g.filas.length + g.usuarios.length, 0);
+  assert.ok(g.filas[0].quitado);
+  assert.equal(g.usuarios.length, 1);
+  await dar(d, { entendido: true, tareasEn: 'supabase' });   // otra vez: el usuario ya está y sigue cercado
+  assert.deepEqual(g.filas.map((f) => [f.solo_ayuda, f.quitado]), [[true, null]]);
+  g.s.close();
+});
+
+test('un usuario que ya existía ni se cerca ni se borra', async () => {
+  const g = await supabaseFalso(), d = carpetaCon(g.url);
+  g.usuarios.push({ id: 'de-antes', email: 'ayuda@ejemplo.test' });
+  await dar(d, { entendido: true, tareasEn: 'supabase' });
+  assert.equal(g.filas[0].solo_ayuda, false);
+  await quitar(d);
+  assert.deepEqual(g.usuarios.map((x) => x.id), ['de-antes']);
+  assert.ok(!g.visto.some((v) => v.startsWith('DELETE')), 'no se borra nada');
   g.s.close();
 });
 
@@ -99,7 +109,7 @@ test('el servidor solo deja dar y quitar desde su propia página', async () => {
     assert.equal(si.status, 200, await si.clone().text());
     assert.equal(g.filas.length, 1);
     assert.equal((await pide('/api/ayuda/quitar', { origin: base })).status, 200);
-    assert.equal(g.filas.length, 0);
+    assert.ok(g.filas[0].quitado);
   } finally { p.kill(); g.s.close(); }
 });
 
@@ -121,7 +131,7 @@ test('en la base, quien ayuda solo ve y apunta tareas, y al quitarlo se acaba', 
     insert into public.panel values ('del panel'); insert into public.ordenes values ('una orden');
     insert into public.tareas (titulo, archivada) values ('una tarea', false), ('quitada', true);`);
   await db.exec(leeSql('procesos/ayuda.sql')); await db.exec(leeSql('procesos/ayuda.sql'));
-  await db.exec("insert into public.ayudantes (correo) values ('ayuda@ejemplo.test')");
+  await db.exec("insert into public.ayudantes (correo, nombre, solo_ayuda) values ('ayuda@ejemplo.test', 'Quien Ayuda', true)");
   const como = async (correo, sql) => {
     await db.exec(`set role authenticated; set request.jwt.claims = '${JSON.stringify({ email: correo })}'`);
     try { return await db.query(sql); } finally { await db.exec('reset role; reset request.jwt.claims'); }
@@ -130,7 +140,8 @@ test('en la base, quien ayuda solo ve y apunta tareas, y al quitarlo se acaba', 
   const AY = 'Ayuda@ejemplo.test';
   assert.deepEqual(await titulos(AY), ['una tarea']);
   await como(AY, "insert into public.tareas (titulo, fecha) values ('apuntada por quien ayuda', '2026-12-28')");
-  assert.deepEqual(await titulos(AY), ['apuntada por quien ayuda', 'una tarea']);
+  assert.deepEqual(await titulos(AY), ['apuntada por quien ayuda · de Quien Ayuda', 'una tarea']);
+  await assert.rejects(como(AY, "insert into public.tareas (titulo) values (repeat('x', 401))"), /row-level security/);
   assert.equal((await como(AY, "update public.tareas set titulo = 'cambiada'")).affectedRows, 0);
   assert.equal((await como(AY, 'delete from public.tareas')).affectedRows, 0);
   await assert.rejects(como(AY, "insert into public.tareas (titulo, hecha) values ('x', true)"), /row-level security/);
@@ -144,9 +155,15 @@ test('en la base, quien ayuda solo ve y apunta tareas, y al quitarlo se acaba', 
   assert.equal((await como('ana@ejemplo.test', 'select * from public.panel')).rows.length, 1, 'la dueña sigue igual');
   assert.equal((await titulos('ana@ejemplo.test')).length, 3);
   // quitar: la misma sesión, sin volver a entrar, deja de ver y de apuntar
-  await db.exec('delete from public.ayudantes');
+  await db.exec('update public.ayudantes set quitado = now()');
   assert.deepEqual(await titulos(AY), []);
   await assert.rejects(como(AY, "insert into public.tareas (titulo) values ('x')"), /row-level security/);
+  assert.equal((await como(AY, 'select * from public.ordenes')).rows.length, 0, 'ya quitado, el usuario creado para ayudar sigue fuera');
+  assert.equal((await como(AY, "update public.tareas set titulo = 'x'")).affectedRows, 0);
+  // quien ya tenía usuario conserva lo suyo y solo gana las tareas
+  await db.exec("insert into public.ayudantes (correo, nombre) values ('equipo@ejemplo.test', 'Equipo')");
+  assert.equal((await como('equipo@ejemplo.test', 'select * from public.ordenes')).rows.length, 1);
+  assert.equal((await titulos('equipo@ejemplo.test')).length, 2);
   // si algo lo lee cualquiera, se para
   await db.exec('create table public.suelta (x int)');
   await assert.rejects(db.exec(leeSql('procesos/ayuda.sql')), /«suelta» no tiene RLS/);

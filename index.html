@@ -1866,7 +1866,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         };
       };
       return [h('h3', {}, puesto ? j.nombre + ' puede entrar' : '¿Dejas entrar a ' + j.nombre + '?'),
-        h('p', {}, (puesto ? 'Entra' : 'Entrará') + ' con su Google (' + j.correo + ') desde su propia página. Verá tus tareas, con sus notas, y podrá apuntarte nuevas. No puede cambiarlas ni borrarlas, y no ve tu buzón, tu calendario, tus claves ni nada más de este ordenador. Lo quitas aquí cuando quieras.'),
+        h('p', {}, (puesto ? 'Entra' : 'Entrará') + ' con su Google (' + j.correo + ') desde su propia página. Verá tus tareas, con sus notas, y podrá apuntarte nuevas, que llevarán su nombre. No puede cambiarlas ni borrarlas, y no ve tu buzón, tu calendario, tus claves ni nada más de este ordenador. Lo quitas aquí cuando quieras.'),
         puesto ? h('p', {}, 'Mándale este enlace una sola vez (no lleva ninguna clave):') : null,
         puesto ? h('p', { style: 'word-break:break-all;user-select:all;font-size:13px;opacity:.75' }, j.enlace) : null,
         h('div', { class: 'acciones' }, puesto ? [

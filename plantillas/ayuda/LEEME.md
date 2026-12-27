@@ -20,6 +20,12 @@ no ve ninguna otra tabla. Las tareas no salen del Supabase del cliente.
 5. El cliente recarga la plataforma, pulsa **Quién puede entrar**, lee y dice que sí. Ese clic es suyo.
 6. Le manda a quien ayuda el enlace que sale (no lleva ninguna clave).
 
+## Lo que no cubre
+- Solo cierra las tablas y vistas que existan al lanzarlo: **vuelve a lanzar `procesos/ayuda.sql` si creas tablas nuevas**.
+- No mira Storage ni las funciones (RPC) que pueda llamar cualquier sesión.
+- Si quien ayuda ya tenía usuario en ese proyecto, conserva lo que tuviera: solo se le suman las tareas.
+- Quitar el acceso no borra ningún usuario.
+
 ## Sin probar
 Contra un Supabase y un Google de verdad. Los permisos están probados en un Postgres local, y el flujo entero con un
 Supabase y un Google de mentira.
