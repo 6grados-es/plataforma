@@ -84,6 +84,7 @@ test('lo publicado con la plataforma ya en marcha también llega, sin reiniciar 
   await enciende(origen, { PLATAFORMA_ACTUALIZAR_CADA: '5' });
   const e = await hasta(e => e.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- nueve -->'), 90000, 'la primera mirada');
   const diez = version(base, 'diez', { 'index.html': t => t + '<!-- diez -->\n' });   // sin cpSync: en Windows, con tildes, cierra Node
+  await fetch(`http://127.0.0.1:${PUERTO}/`);   // alguien pide la web y no la lee: no puede dejar el archivo cogido (en Windows impedía actualizar)
   for (const f of ['huellas.json', 'index.html']) fs.copyFileSync(path.join(diez, f), path.join(origen, f));
   // «puesta.cuando» solo cambia cuando la puesta al día ha quedado hecha: «resultado» puede ser aún el de la anterior.
   const e2 = await hasta(f => f.pid !== e.pid && f.actualizacion.puesta.cuando !== e.actualizacion.puesta.cuando, 120000, 'la tanda periódica'); assert.match(lee('index.html'), /<!-- diez -->/); misDatos();

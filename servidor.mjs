@@ -555,7 +555,7 @@ const servidor = http.createServer(async (req, res) => {
     const ruta = path.join(DIR, f);
     if (!ruta.startsWith(DIR) || !fs.existsSync(ruta) || fs.statSync(ruta).isDirectory()) { res.writeHead(404); return res.end('No existe'); }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(ruta)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    fs.createReadStream(ruta).pipe(res);
+    res.end(fs.readFileSync(ruta));   // de golpe: con un flujo, quien pide y no lee deja el archivo abierto y en Windows no se puede actualizar
   } catch (e) { json(res, e.status || 500, { error: e.message }); }
 });
 

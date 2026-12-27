@@ -50,9 +50,10 @@ function di(t) {
 }
 
 // Windows no deja renombrar encima de un archivo que otro está leyendo (o que retiene el antivirus): se insiste un momento.
+const OCUPADO = ['EPERM', 'EACCES', 'EBUSY'];
 function renombrar(de, a) {
   for (let i = 0; ; i++) try { return fs.renameSync(de, a); }
-  catch (e) { if (i > 30 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); }
+  catch (e) { if (i > 30 || !OCUPADO.includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); }
 }
 
 // ---------- lo apuntado y el interruptor (lo usa también el servidor) ----------
@@ -158,11 +159,13 @@ const borrar = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetr
 async function pide(puerto, ruta) { try { return await fetch(`http://127.0.0.1:${puerto}${ruta}`, { signal: AbortSignal.timeout(5000) }); } catch { return null; } }
 async function estado(puerto = PUERTO) { try { return await (await pide(puerto, '/api/estado')).json(); } catch { return null; } }
 // Espera a que una plataforma cumpla `vale` y sirva la página y, si tus datos se leen, también los datos.
+// Se lee la respuesta entera: dejarla a medias deja al servidor con el archivo abierto.
+async function entera(puerto, ruta) { try { const r = await pide(puerto, ruta); await r.arrayBuffer(); return r.ok; } catch { return false; } }
 async function sirve(puerto, vale, ms, muerta = () => false) {
   let conDatos = true; try { leerDatos(); } catch { conDatos = false; }
   for (const fin = Date.now() + ms; ;) {
     const e = await estado(puerto);
-    if (e && vale(e) && (await pide(puerto, '/'))?.ok && (!conDatos || (await pide(puerto, '/api/datos'))?.ok)) return true;
+    if (e && vale(e) && await entera(puerto, '/') && (!conDatos || await entera(puerto, '/api/datos'))) return true;
     if (muerta() || Date.now() > fin) return false;
     await espera(500);
   }
@@ -292,7 +295,8 @@ function poner(origen, archivos) {
   for (const a of [...archivos].sort((x, y) => (x === 'servidor.mjs') - (y === 'servidor.mjs'))) {
     const d = path.join(DIR, a), t = d + '.nuevo';
     fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(origen, a), t);
-    renombrar(t, d);
+    // Si algo tiene abierto el de antes (antivirus, un editor, una plataforma vieja), Windows no deja cambiarlo por otro, pero sí escribir encima.
+    try { renombrar(t, d); } catch (e) { if (!OCUPADO.includes(e.code)) throw e; fs.copyFileSync(t, d); fs.rmSync(t, { force: true }); }
   }
   if (!WIN) try { fs.chmodSync(path.join(DIR, 'Abrir plataforma.command'), 0o755); } catch {}
 }
@@ -350,7 +354,7 @@ async function principal() {
       // La copia vieja del guion del rayo, si la hay, pasa a llamar al de esta carpeta.
       try { const r = execFileSync(process.execPath, [path.join(DIR, 'servidor.mjs'), 'relevar-rayo'], { cwd: DIR, encoding: 'utf8', timeout: 240000, windowsHide: true }).trim(); if (r) di(r); } catch {}
     } catch (e) {
-      volverArchivos(cambio); apunta({ cambiando: null, saltar: [...saltar, version].slice(-20) });
+      volverArchivos(cambio); apunta({ cambiando: null, saltar: [...OCUPADO, 'ENOSPC'].includes(e.code) ? saltar : [...saltar, version].slice(-20) });   // un archivo ocupado o el disco lleno no son culpa de la versión
       let como = '';
       if (antes) {
         const ahora = elDelPuerto(); if (ahora) await cerrar(ahora).catch(() => {});
