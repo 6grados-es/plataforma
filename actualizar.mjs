@@ -347,7 +347,7 @@ async function principal() {
       }
       apunta({ cambiando: null });
       // La copia vieja del guion del rayo, si la hay, pasa a llamar al de esta carpeta.
-      try { const r = execFileSync(process.execPath, [path.join(DIR, 'servidor.mjs'), 'relevar-rayo'], { cwd: DIR, encoding: 'utf8', timeout: 90000, windowsHide: true }).trim(); if (r) di(r); } catch {}
+      try { const r = execFileSync(process.execPath, [path.join(DIR, 'servidor.mjs'), 'relevar-rayo'], { cwd: DIR, encoding: 'utf8', timeout: 240000, windowsHide: true }).trim(); if (r) di(r); } catch {}
     } catch (e) {
       volverArchivos(cambio); apunta({ cambiando: null, saltar: [...saltar, version].slice(-20) });
       let como = '';
