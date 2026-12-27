@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// El rayo de la plataforma: el botón ⚡ de cada skill (pestaña Skills) y de cada paso con skill o guion («Mis procesos ›
-// Qué toca ahora»), y el martillo de cada rutina que ha fallado, le pasa el encargo a tu chat Capturador para que Claude lo haga ya.
+// El rayo de la plataforma: el botón ⚡ de cada tarea (pestañas Tareas e Inicio), de cada skill (pestaña Skills) y de cada paso con skill
+// o guion («Mis procesos › Qué toca ahora»), y el martillo de cada rutina que ha fallado, le pasa el encargo a tu chat Capturador para que Claude lo haga ya.
 //
 // La web llama a POST /api/rayo de servidor.mjs, que apunta el encargo en ~/.config/plataforma/rayos.json y ejecuta
 // `node rayo-capturador.mjs lanzar <id>`. Se enciende con {"rayo": "<ruta de este archivo>"} en
@@ -46,7 +46,23 @@ function encargoArreglo(x) {
     `Al acabar: ${YO} hecho ${x.id} "<qué fallaba y qué se ha arreglado, en una línea>"  (o: fallo ${x.id} "<por qué>").`,
   ].filter(Boolean).join('\n');
 }
+// El rayo de una tarea. El nombre puede haber llegado de fuera (un mensaje apuntado como tarea): va en una sola línea y entre
+// comillas, y lo que envíe, pague, borre o publique se pregunta antes.
+const esTarea = (x) => x.tipo === 'tarea' && /^[0-9a-f-]{36}$/i.test(x.tarea || '') && !!String(x.nombre || '').trim();
+function encargoTarea(x) {
+  const nombre = String(x.nombre).replace(/\s+/g, ' ').trim().slice(0, 300);
+  return [
+    `RAYO ${x.id} · Tareas · «${nombre}»`,
+    'La persona ha pulsado el rayo de esta tarea en su plataforma para que la hagas tú ya, como lo primero de la cola.',
+    `La tarea, tal como está en su lista: «${nombre}»`,
+    'Qué hacer: hazla entera ahora y, si hay una skill para ello, úsala. Si te falta un dato, pregúntalo aquí en una línea.',
+    'Antes de enviar algo a alguien, pagar, borrar o publicar, pregúntalo aquí y espera su sí. Lo demás hazlo sin preguntar.',
+    `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>"). Si te quedas esperando su sí o un dato, dilo también ahí: hecho ${x.id} "Te espera en el Capturador: <qué>".`,
+    `Y solo si la tarea ha quedado hecha de verdad, márcala: node "${path.join(AQUI, 'tareas.mjs')}" hecha ${x.tarea}`,
+  ].join('\n');
+}
 function encargo(x) {
+  if (x.tipo === 'tarea') return encargoTarea(x);
   if (x.tipo === 'arreglo') return encargoArreglo(x);
   const que = x.tipo === 'skill'
     ? `Lanza la skill /${x.skill} ahora, con la herramienta Skill. Si te falta un dato para hacerla (qué cliente, qué día, qué archivo), pregúntalo aquí en una línea.`
@@ -60,7 +76,7 @@ function encargo(x) {
     `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>")` + (x.tipo === 'skill' ? '.' : ', y marca el paso hecho en «Mis procesos» si de verdad quedó hecho.'),
   ].join('\n');
 }
-const sabeHacerlo = (x) => (x.tipo === 'arreglo' ? nombreOk(x.ficha) : x.tipo === 'skill' ? nombreOk(x.skill) : nombreOk(x.skill || x.script || ''));
+const sabeHacerlo = (x) => (x.tipo === 'tarea' ? esTarea(x) : x.tipo === 'arreglo' ? nombreOk(x.ficha) : x.tipo === 'skill' ? nombreOk(x.skill) : nombreOk(x.skill || x.script || ''));
 function entregar(x) {
   if (!sabeHacerlo(x)) { poner(x.id, { estado: 'fallo', nota: 'el rayo no sabe hacer este encargo', hora: new Date().toISOString() }); return null; }
   poner(x.id, { estado: 'entregado', nota: 'lo tiene el Capturador', hora: new Date().toISOString() });
@@ -82,7 +98,10 @@ if (orden === 'lanzar') {
   fs.writeFileSync(PID, String(process.pid));
   const salir = () => { try { if (Number(fs.readFileSync(PID, 'utf8')) === process.pid) fs.unlinkSync(PID); } catch {} };
   process.on('exit', salir); process.on('SIGTERM', () => process.exit(0)); process.on('SIGINT', () => process.exit(0));
+  // Si la plataforma se pone al día mientras escucha, sale: con el código de antes no sabría hacer los encargos nuevos.
+  const marca = () => { try { return fs.statSync(fileURLToPath(import.meta.url)).mtimeMs; } catch { return 0; } }, era = marca();
   for (;;) {
+    if (marca() !== era) { console.log(`El rayo se ha puesto al día. Vuelve a armarlo en segundo plano: ${YO} escuchar`); process.exit(0); }
     const x = leer().find((y) => y.estado === 'pendiente');
     if (x) {
       const t = entregar(x);

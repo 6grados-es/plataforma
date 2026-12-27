@@ -32,6 +32,7 @@ function enArchivo(archivo) {
   const guardar = l => { fs.mkdirSync(path.dirname(archivo), { recursive: true, mode: 0o700 }); const tmp = archivo + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(l, null, 1), { mode: 0o600 }); fs.renameSync(tmp, archivo); };
   return {
     async lista(hasta) { return leer().filter(t => !t.hecha && !t.archivada && (!t.fecha || t.fecha <= hasta)); },
+    async una(id) { return leer().find(t => t.id === id && !t.hecha && !t.archivada) || null; },
     async hechasDesde(iso) { return leer().filter(t => t.hecha && t.hecha_en && t.hecha_en >= iso).length; },
     async crear(t) { const l = leer(), n = { id: crypto.randomUUID(), hecha: false, archivada: false, orden: null, creada: new Date().toISOString(), ...t }; l.push(n); guardar(l); return n; },
     async cambiar(id, c) { const l = leer(), t = l.find(x => x.id === id); if (!t) throw err(404, 'esa tarea ya no está'); Object.assign(t, c); guardar(l); }
@@ -59,6 +60,7 @@ function enSupabase(k) {
   const CAMPOS = 'id,titulo,fecha,orden,creada';
   return {
     async lista(hasta) { return (await pedir(k, 'GET', `tareas?select=${CAMPOS}&hecha=eq.false&archivada=eq.false&or=(fecha.is.null,fecha.lte.${hasta})&limit=1000`)).filas; },
+    async una(id) { return (await pedir(k, 'GET', `tareas?select=${CAMPOS}&id=eq.${encodeURIComponent(id)}&hecha=eq.false&archivada=eq.false`)).filas[0] || null; },
     async hechasDesde(iso) { const r = await pedir(k, 'GET', `tareas?select=id&hecha=eq.true&hecha_en=gte.${encodeURIComponent(iso)}&limit=1`); return Number.isFinite(r.total) ? r.total : r.filas.length; },
     async crear(t) { return (await pedir(k, 'POST', 'tareas', t)).filas[0]; },
     async cambiar(id, c) { if (!(await pedir(k, 'PATCH', 'tareas?id=eq.' + encodeURIComponent(id), c)).filas.length) throw err(404, 'esa tarea ya no está'); }
@@ -91,6 +93,13 @@ export function crearTareas({ carpeta, ajustes = () => ({}) }) {
     async proximos() {
       const s = await donde(), hoy = hoyEs(), l = (await s.lista(masDias(hoy, 7))).filter(t => t.fecha && t.fecha > hoy).sort(orden);
       return { hoy, dias: Array.from({ length: 7 }, (_, i) => masDias(hoy, i + 1)).map(f => ({ fecha: f, tareas: l.filter(t => t.fecha === f).map(ver) })) };
+    },
+    // Una sola, por su id (el rayo: de la web solo llega el id y el nombre se lee aquí).
+    async una(id) {
+      if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw err(400, 'tarea no válida');
+      const t = await (await donde()).una(id);
+      if (!t) throw err(404, 'esa tarea ya no está');
+      return ver(t);
     },
     async nueva({ titulo: t, fecha } = {}) {
       if (fecha && !esFecha(fecha)) throw err(400, 'fecha no válida');

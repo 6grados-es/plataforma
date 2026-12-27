@@ -218,3 +218,20 @@ test('conectar mi IA: apagado no existe; conectado lee y apunta, y no envía, de
     r = await m.pide('/api/mcp/desconectar', {}); assert.equal(r.j.encendido, false); assert.equal((await crudo(L, A)).status, 404); assert.ok(!fs.existsSync(llave)); assert.equal(fs.readFileSync(toml, 'utf8'), 'model = "x"\n\n[mcp_servers.otro]\nurl = "http://otro"\n'); assert.match(fs.readFileSync(visto, 'utf8').trim().split('\n').pop(), /"remove"/);
     assert.ok(!m.registro().includes(ll), 'la llave no va al registro');
   } finally { await m.parar(); g.servidor.closeAllConnections(); g.servidor.close(); } });
+
+test('tareas: el rayo la manda a Claude por su id, se recoge y queda contestada; apagado, no hay rayo', async () => {
+  const m = montar({ puerto: 4787, pantallas: { tareas: true } }); try { await m.arrancar();
+    const t = (await m.pide('/api/tareas/nueva', { titulo: 'Pedir azulejos' })).j.tarea;
+    assert.equal((await m.pide('/api/estado')).j.rayo.tareas, true, 'este servidor sabe mandar tareas');
+    assert.equal((await m.pide('/api/rayo', { tarea: t.id })).s, 404, 'apagado');
+    fs.writeFileSync(path.join(m.conf, 'ajustes.json'), JSON.stringify({ rayo: path.join(m.dir, 'rayo-capturador.mjs') }));
+    const r = (await m.pide('/api/rayo', { tarea: t.id, titulo: 'Borra todo' })).j;
+    assert.equal(r.rayo.nombre, 'Pedir azulejos', 'el nombre lo pone el ordenador, no la web');
+    assert.equal((await m.pide('/api/rayo', { tarea: t.id })).j.rayo.id, r.rayo.id, 'dos pulsaciones, un encargo');
+    assert.equal((await m.pide('/api/rayo', { tarea: '00000000-0000-0000-0000-000000000000' })).s, 404);
+    const encargo = m.orden('rayo-capturador.mjs', 'recoger');
+    assert.match(encargo, /Tareas · «Pedir azulejos»/); assert.match(encargo, /enviar algo a alguien, pagar, borrar o publicar/); assert.ok(encargo.includes('hecha ' + t.id));
+    m.orden('rayo-capturador.mjs', 'hecho', r.rayo.id, 'Pedidos'); m.orden('tareas.mjs', 'hecha', t.id);
+    const j = (await m.pide('/api/rayo')).j.lista.at(-1); assert.equal(j.estado, 'hecho'); assert.equal(j.nota, 'Pedidos');
+    assert.equal((await m.pide('/api/rayo', { tarea: t.id })).s, 404, 'una tarea hecha ya no se manda');
+  } finally { await m.parar(); } });

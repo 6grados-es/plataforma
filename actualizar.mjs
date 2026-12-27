@@ -99,6 +99,8 @@ async function principal() {
       for (const a of archivos) fs.copyFileSync(path.join(origen, a), path.join(DIR, a));
       MIS_DATOS.forEach((d, i) => { const y = lee(path.join(DIR, d)); if (datos[i] ? !y?.equals(datos[i]) : y) di(`Ojo: ${d} ha cambiado mientras copiaba (la plataforma estaba abierta). El de antes está en la copia.`); });
       if (SOLO_COPIAR) return di('✔ Archivos al día (no he reiniciado nada). Tus datos, igual.');
+      // El rayo que ya estuviera escuchando lleva el programa de antes: se cierra y el Capturador lo vuelve a armar.
+      try { powershell("Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*rayo-capturador.mjs*escuchar*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; exit 0"); } catch {}
       if (antes) await cerrar(antes);
       let solo = true;
       try { execFileSync(process.execPath, [path.join(DIR, 'servidor.mjs'), 'arranque'], { cwd: DIR, encoding: 'utf8', timeout: 180000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }

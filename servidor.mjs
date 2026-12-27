@@ -77,13 +77,15 @@ const mcp = crearMcp({ carpeta: CONFIG, puerto: PUERTO, piezas: { abierta, tarea
 // El rayo de «Qué toca ahora»: un paso con skill o guion se manda a Claude para que lo haga ya. Viene APAGADO: solo se
 // enciende con {"rayo": "<ruta del guion que lo recoge>"} en ajustes.json (en los clientes, `rayo-capturador.mjs` de esta
 // carpeta: se lo deja a su chat Capturador). El paso se busca aquí en datos.js: de la web solo llegan los ids, nunca qué
-// ejecutar. La pestaña Skills usa el mismo rayo con `{ skill: "<nombre>" }`: la skill tiene que estar en datos.js.
+// ejecutar. La pestaña Skills usa el mismo rayo con `{ skill: "<nombre>" }`: la skill tiene que estar en datos.js. Y cada tarea,
+// con `{ tarea: "<id>" }`: el nombre se lee aquí de tus tareas.
 const RAYOS = path.join(CONFIG, 'rayos.json');
 function rayoGuion() {
   try { const r = JSON.parse(fs.readFileSync(AJUSTES, 'utf8')).rayo; return typeof r === 'string' && fs.existsSync(r) ? r : null; } catch { return null; }
 }
 function leerRayos() { try { return JSON.parse(fs.readFileSync(RAYOS, 'utf8')); } catch { return []; } }
-function estadoRayo() { return rayoGuion() ? { encendido: true, lista: leerRayos().slice(-60).map(({ fallo, ...r }) => r) } : { encendido: false, lista: [] }; }
+// `tareas: true`: este servidor ya sabe mandar tareas (tras ponerse al día, uno sin reiniciar no lo dice y la web avisa).
+function estadoRayo() { return rayoGuion() ? { encendido: true, tareas: true, lista: leerRayos().slice(-60).map(({ fallo, ...r }) => r) } : { encendido: false, tareas: true, lista: [] }; }
 // El rayo de la pestaña Skills: de la web solo llega el nombre de la skill; tiene que estar en datos.js y no estar retirada ni por hacer.
 function guardarRayo(r) {
   const nueva = leerRayos().concat([r]).slice(-200);
@@ -118,9 +120,24 @@ function lanzarRayoArreglo(ficha, guion) {
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
 }
-function lanzarRayo({ proceso, instancia, paso, skill, arreglo }) {
+// El rayo de una tarea (pestaña Tareas e Inicio).
+async function lanzarRayoTarea(id, guion) {
+  const tareas = await lasTareas();
+  if (!tareas) throw Object.assign(new Error('la pestaña Tareas está apagada en este ordenador'), { status: 404 });
+  const t = await tareas.una(id);
+  const ahora = Date.now();
+  const vivo = leerRayos().find(r => r.tipo === 'tarea' && r.tarea === t.id && ((['pendiente', 'entregado'].includes(r.estado) && ahora - Date.parse(r.creado) < 30 * 60000) || (r.estado === 'en marcha' && ahora - Date.parse(r.hora || r.creado) < 3 * 3600000)));
+  if (vivo) return vivo;
+  const r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'tarea', proceso: null, skill: null, script: null, tarea: t.id,
+    nombre: t.titulo, sub: 'Tareas', paso: 'Haz la tarea', estado: 'pendiente', creado: new Date(ahora).toISOString() };
+  guardarRayo(r);
+  spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
+  return r;
+}
+function lanzarRayo({ proceso, instancia, paso, skill, arreglo, tarea }) {
   const guion = rayoGuion();
   if (!guion) throw Object.assign(new Error('el rayo está apagado en este ordenador'), { status: 404 });
+  if (tarea !== undefined) return lanzarRayoTarea(tarea, guion);
   if (skill !== undefined) return lanzarRayoSkill(skill, guion);
   if (arreglo !== undefined) return lanzarRayoArreglo(arreglo, guion);
   const p = (leerDatos().procesos || []).find(x => x.id === proceso);
@@ -463,7 +480,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/rayo') return json(res, 200, estadoRayo());   // la fila lo mira cada 3 s mientras hay uno vivo
     if (req.method === 'POST' && url.pathname === '/api/rayo') {
-      const r = lanzarRayo(await cuerpo(req));
+      const r = await lanzarRayo(await cuerpo(req));
       return json(res, 200, { ok: true, rayo: r, ...estadoRayo() });
     }
     if (req.method !== 'GET') return json(res, 404, { error: 'no existe' });
