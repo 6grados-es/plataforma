@@ -4,12 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import net from 'node:net';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { version, ROTA_DE_VERDAD } from './version.mjs';
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), PUERTO = 4797, WIN = process.platform === 'win32';
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), WIN = process.platform === 'win32';
+// Un puerto libre cada vez: con uno fijo, dos tandas a la vez (dos chats en el mismo ordenador) se cerraban la plataforma entre sí.
+const PUERTO = await new Promise(ok => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 const base = fs.mkdtempSync(path.join(os.homedir(), WIN ? 'Niño Peña ' : '.prueba-sola-'));
 const conf = path.join(base, 'config'), dir = path.join(base, 'Plataforma');
 const MIO = 'window.PLATAFORMA = {"marca":{"nombre":"Señora Peña"},"skills":[],"desbloqueado":{"skills":true}};\n';
@@ -32,7 +35,12 @@ test.before(() => {
   fs.writeFileSync(path.join(dir, 'datos.js'), MIO); fs.writeFileSync(path.join(dir, 'cambios.json'), '[]'); fs.writeFileSync(path.join(dir, 'lo-mio.txt'), 'mío');
   fs.mkdirSync(path.join(dir, 'procesos'), { recursive: true }); fs.writeFileSync(path.join(dir, 'procesos', 'mis-procesos.json'), '[]');
 });
-test.after(async () => { apagar(); await new Promise(s => setTimeout(s, 800)); fs.rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 }); });
+// Se cierra todo lo de la carpeta de prueba, no solo lo que escucha: un «--sola» suelto volvería a abrirla y estorbaría a la siguiente tanda.
+test.after(async () => {
+  if (fs.existsSync(dir)) execFileSync(process.execPath, ['servidor.mjs', 'actualizaciones', 'off'], { cwd: dir, env: env() });
+  if (WIN) execFileSync('powershell.exe', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*${path.basename(base)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; exit 0`]);
+  else try { execFileSync('pkill', ['-f', base]); } catch {}
+  apagar(); await new Promise(s => setTimeout(s, 800)); fs.rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 }); });
 const misDatos = () => { assert.equal(lee('datos.js'), MIO); assert.equal(lee('cambios.json'), '[]'); assert.equal(lee('lo-mio.txt'), 'mío'); assert.equal(lee(path.join('procesos', 'mis-procesos.json')), '[]'); };
 
 test('se pone al día sola, con tus datos igual', async () => {
@@ -69,13 +77,22 @@ test('una publicada a medias (archivo sin huella) o en pausa no se pone', async 
   await enciende(version(base, 'seis', { 'index.html': t => t + '<!-- seis -->\n', 'actualizaciones.json': '{"pausa": true}\n' }));
   await hasta(e => e.actualizacion.resultado === 'pausa', 90000, 'la pausa'); assert.equal(lee('index.html'), mio);
 });
-test('lo publicado con la plataforma ya en marcha también llega, sin reiniciar nada', async () => {
+test('lo publicado con la plataforma ya en marcha también llega, sin reiniciar nada; el rayo sigue escuchando si no cambia', async (t) => {
+  const escucha = spawn(process.execPath, [path.join(dir, 'rayo-capturador.mjs'), 'escuchar'], { cwd: dir, stdio: 'ignore', env: env() }), sigue = () => escucha.exitCode === null && escucha.signalCode === null;
+  t.after(() => escucha.kill());
   const origen = version(base, 'nueve', { 'index.html': t => t + '<!-- nueve -->\n' });
   await enciende(origen, { PLATAFORMA_ACTUALIZAR_CADA: '5' });
   const e = await hasta(e => e.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- nueve -->'), 90000, 'la primera mirada');
   const diez = version(base, 'diez', { 'index.html': t => t + '<!-- diez -->\n' });   // sin cpSync: en Windows, con tildes, cierra Node
   for (const f of ['huellas.json', 'index.html']) fs.copyFileSync(path.join(diez, f), path.join(origen, f));
-  await hasta(f => f.pid !== e.pid && f.actualizacion.resultado === 'puesta' && lee('index.html').includes('<!-- diez -->'), 90000, 'la tanda periódica'); misDatos();
+  // «puesta.cuando» solo cambia cuando la puesta al día ha quedado hecha: «resultado» puede ser aún el de la anterior.
+  const e2 = await hasta(f => f.pid !== e.pid && f.actualizacion.puesta.cuando !== e.actualizacion.puesta.cuando, 120000, 'la tanda periódica'); assert.match(lee('index.html'), /<!-- diez -->/); misDatos();
+  assert.ok(sigue(), 'el guion del rayo no ha cambiado: sigue escuchando');
+  const once = version(base, 'once', { 'rayo-capturador.mjs': s => s + '// once\n' });
+  for (const f of ['huellas.json', 'rayo-capturador.mjs']) fs.copyFileSync(path.join(once, f), path.join(origen, f));
+  await hasta(f => f.pid !== e2.pid && f.actualizacion.puesta.cuando !== e2.actualizacion.puesta.cuando, 120000, 'el rayo nuevo'); assert.match(lee('rayo-capturador.mjs'), /\/\/ once/);
+  for (let i = 0; i < 40 && sigue(); i++) await new Promise(s => setTimeout(s, 500));
+  assert.ok(!sigue(), 'con el guion nuevo, la escucha de antes se cierra');
 });
 test('la web de Vercel solo se vuelve a publicar si se enciende', { skip: WIN }, async () => {
   fs.copyFileSync(path.join(base, 'version-dos', 'index.html'), path.join(dir, 'index.html'));

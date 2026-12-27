@@ -229,7 +229,8 @@ async function volverAAbrir(antes) {
   if (!WIN && antes.ppid === 1) for (let i = 0; i < 50 && !elDelPuerto(); i++) await espera(500);
   if (!elDelPuerto()) abrir();
 }
-// El rayo que ya estuviera escuchando lleva el programa de antes: se cierra y el Capturador lo vuelve a armar.
+// Si el guion del rayo cambia, el que esté escuchando lleva el de antes: se cierra y el Capturador lo vuelve a armar. Si no cambia,
+// se deja escuchando (cerrarlo dejaría el rayo sin llegar hasta que alguien escriba).
 function cerrarRayo() {
   try {
     if (WIN) return powershell("Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*rayo-capturador.mjs*escuchar*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; exit 0");
@@ -337,7 +338,7 @@ async function principal() {
       MIS_DATOS.forEach((d, i) => { const y = lee(path.join(DIR, d)); if (datos[i] ? !y?.equals(datos[i]) : y) di(`Ojo: ${d} ha cambiado mientras copiaba (la plataforma estaba abierta). El de antes está en la copia.`); });
       const nueva = e => igual(e.carpeta, DIR) && e.pid !== antes?.pid && e.actualizacion;
       if (!sinReiniciar) {
-        cerrarRayo();
+        if (cambian.includes('rayo-capturador.mjs')) cerrarRayo();
         if (WIN && !SOLA) {   // a mano, en Windows, se deja además arrancando sola
           if (antes) await cerrar(antes);
           try { execFileSync(process.execPath, [path.join(DIR, 'servidor.mjs'), 'arranque'], { cwd: DIR, encoding: 'utf8', timeout: 180000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
