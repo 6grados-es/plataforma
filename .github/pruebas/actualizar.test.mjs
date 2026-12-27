@@ -87,8 +87,9 @@ test('en Windows, reinicia de verdad', { skip: !WIN || !process.env.CI }, async 
     assert.equal(cod, 0, s); assert.match(s, /✔ Plataforma al día y en marcha/); misDatos(d); const q = pid(); assert.ok(q && q !== p, 'es otro proceso');
     assert.equal((await fetch(`http://127.0.0.1:${PUERTO}/`)).status, 200); assert.equal(ps("@(Get-ScheduledTask 'Plataforma 6 Grados').Count"), '1'); assert.deepEqual(alLado(d), []);
     const doble = spawn(process.execPath, ['servidor.mjs'], { cwd: d, env: { ...process.env, PLATAFORMA_PUERTO: String(PUERTO) } }); assert.equal(await new Promise(ok => doble.on('close', ok)), 0, 'un arranque casero además no estorba'); assert.equal(pid(), q);
-    const [c2, s2] = await corre(d); assert.equal(c2, 0, 'se puede repetir: ' + s2);
-    apagar(); assert.equal(pid(), ''); const [c3, s3] = await corre(d); assert.equal(c3, 0, 'también con la plataforma cerrada: ' + s3); assert.ok(pid());
+    const bajada = { PLATAFORMA_ORIGEN: '', PLATAFORMA_RAMA: 'devel' };   // como la primera: con la copia local, si alguien sube a devel a mitad, ya no cuadran
+    const [c2, s2] = await corre(d, [], bajada); assert.equal(c2, 0, 'se puede repetir: ' + s2);
+    apagar(); assert.equal(pid(), ''); const [c3, s3] = await corre(d, [], bajada); assert.equal(c3, 0, 'también con la plataforma cerrada: ' + s3); assert.ok(pid());
   });
   await t.test('si la nueva no arranca ni de ensayo, no se toca nada', async () => {
     const d = vieja('c8f368c', 'ensayo'), antes = foto(d), p = await enciende(d), [cod, s] = await corre(d, [], { PLATAFORMA_ORIGEN: version(base, 'rota', { 'servidor.mjs': 'throw new Error("rota")' }) });
