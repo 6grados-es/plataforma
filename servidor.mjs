@@ -239,6 +239,32 @@ function lanzarRayo({ proceso, instancia, paso, skill, arreglo, texto, titulo, d
   spawn(process.execPath, [guion, 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref();
   return r;
 }
+// La caja de Inicio (captura.mjs): lo que sueltas se guarda y se reparte solo. Hay caja si está la pestaña Tareas y hay quien reparta: el
+// rayo o tu API key de Claude. Los encargos que manda a tu Capturador van por el rayo, y llevan solo el id del apunte.
+let capturas = null;
+async function lasCapturas() {
+  if (!abierta('tareas')) return null;
+  if (capturas) return capturas;
+  const { crearCapturas } = await import('./captura.mjs');
+  if (capturas) return capturas;
+  const cambiaRayo = (id, c) => { const l = leerRayos(), r = l.find(x => x.id === id); if (!r || ['hecho', 'fallo'].includes(r.estado)) return; Object.assign(r, c, { hora: new Date().toISOString() }); fs.writeFileSync(RAYOS + '.tmp', JSON.stringify(l, null, 1)); fs.renameSync(RAYOS + '.tmp', RAYOS); };
+  const w = web.ajustesWeb(), nube = w && w.abierto === true ? (await import('./web-capturas.mjs')).crearNube({ casa: path.join(CONFIG, 'web'), ajustes, cada: Number(process.env.PLATAFORMA_CAPTURA_CADA) || 20000, api: process.env.PLATAFORMA_VERCEL_PRUEBA }) : null;
+  const prueba = process.env.PLATAFORMA_CLAUDE_PRUEBA ? { url: process.env.PLATAFORMA_CLAUDE_PRUEBA } : undefined, reparto = await import('./captura-reparto.mjs');
+  capturas = crearCapturas({
+    carpeta: CONFIG, tareas: lasTareas, nube,
+    decide: q => reparto.decidir(q, prueba), probar: k => reparto.probarClave(k, prueba),
+    citas: async () => { const c = await elCalendario(); return c && { crear: ({ id, ...b }) => c.cambiar({ accion: 'crear', ...b, idPropio: id }).then(r => r.evento), borrar: h => c.cambiar({ accion: 'borrar', id: h.id, calId: h.cal, sinInvitados: true }) }; },
+    rayo: {
+      hay: () => !!rayoGuion(), ver: id => leerRayos().find(r => r.id === id) || null, cerrar: (id, nota) => cambiaRayo(id, { estado: 'hecho', nota }),
+      lanzar({ captura, notas }) {
+        const ahora = Date.now(), r = { id: ahora.toString(36) + Math.random().toString(36).slice(2, 6), tipo: 'captura', captura, proceso: null, skill: null, script: null, nombre: 'Lo que has soltado', sub: 'Inicio', paso: notas ? 'Guárdalo en su sitio' : 'Repártelo', estado: 'pendiente', creado: new Date(ahora).toISOString() };
+        guardarRayo(r); spawn(process.execPath, [rayoGuion(), 'lanzar', r.id], { detached: true, stdio: 'ignore' }).unref(); return r;
+      }
+    }
+  });
+  capturas.arrancar(Number(process.env.PLATAFORMA_CAPTURA_CADA) || 3000);
+  return capturas;
+}
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
@@ -477,8 +503,9 @@ const servidor = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
+      let cp = null; try { const c = await lasCapturas(); cp = c ? c.estado() : null; } catch {}
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla(),
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, captura: cp, rayo: estadoRayo(), sin_claude: claudeSinSesion(), dia: diaEncendido(), tareas_notion: !!ajustes().tareas_notion, propuestas: !!propuestas(ajustes().propuestas), tabla: estadoTabla(),
         ...(web.ajustesWeb() ? { web: { marcha: web.enMarcha() } } : {}) });
     }
     // La web (web.mjs): su dirección, para abrirla en el móvil o en otro ordenador.
@@ -566,6 +593,20 @@ const servidor = http.createServer(async (req, res) => {
       return json(res, 404, { error: 'no existe' });
     }
     if (url.pathname.startsWith('/api/decisiones')) return await decisionesApi(req, res, url);
+    if (url.pathname === '/api/capturas' || url.pathname.startsWith('/api/capturas/')) {
+      const c = await lasCapturas();
+      if (!c) return json(res, 404, { error: 'la pestaña Tareas está apagada en este ordenador' });
+      if (req.method === 'GET' && url.pathname === '/api/capturas') return json(res, 200, { ...c.estado(), lista: c.lista() });
+      if (req.method !== 'POST') return json(res, 404, { error: 'no existe' });
+      if (!esEstaWeb(req)) return json(res, 403, { error: 'origen' });   // lo que se escribe aquí le llega a Claude: solo desde esta web
+      const b = await cuerpo(req);
+      if (url.pathname === '/api/capturas') return json(res, 200, { captura: c.guardar(b) });
+      if (url.pathname === '/api/capturas/quitar') return json(res, 200, { captura: c.quitar(b.id) });
+      if (url.pathname === '/api/capturas/reintentar') return json(res, 200, { captura: c.reintentar(b.id) });
+      if (url.pathname === '/api/capturas/mira') { c.mira(); return json(res, 200, { ok: true }); }   // la web avisa: hay algo nuevo
+      if (url.pathname === '/api/capturas/clave') return json(res, 200, b.quitar ? await c.quitarClave() : await c.ponerClave(b.clave));
+      return json(res, 404, { error: 'no existe' });
+    }
     if (url.pathname === '/api/tareas' || url.pathname.startsWith('/api/tareas/')) {
       const t = await lasTareas();
       if (!t) return json(res, 404, { error: 'la pestaña Tareas está apagada en este ordenador' });
@@ -668,7 +709,7 @@ const servidor = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(ruta)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     if (ruta === path.join(DIR, 'index.html')) return res.end(conIcono(fs.readFileSync(ruta, 'utf8')));
     fs.createReadStream(ruta).pipe(res);
-  } catch (e) { json(res, e.status || 500, { error: e.message }); }
+  } catch (e) { json(res, e.status || 500, { error: e.message, ...(e.no_vale ? { no_vale: true } : {}) }); }
 });
 
 // ---------- puente web: este ordenador pregunta al puente de 6 Grados ----------
@@ -878,6 +919,7 @@ else {
       : 'Puente web apagado: no se conecta con el móvil ni con la web publicada.');
     arrancarRemoto();
     arrancarProcesos();
+    lasCapturas().catch(e => console.log('No he podido abrir la caja de Inicio: ' + e.message));   // lo que quedó a medias, sigue
     elBuzon().catch(() => {});   // los mensajes entran solos aunque no tengas la web abierta
   });
   servidor.on('error', e => {

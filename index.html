@@ -371,7 +371,7 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .dialogo h3 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
 .dialogo p { margin: 0; color: var(--tinta-2); font-size: 14px; }
 .dialogo label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--tinta-2); }
-.dialogo select, .dialogo input[type=time], .dialogo input[type=date], .dialogo input[type=text] { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; }
+.dialogo select, .dialogo input[type=time], .dialogo input[type=date], .dialogo input[type=text], .dialogo input[type=password] { border: 1px solid var(--linea-fuerte); background: var(--pagina); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--tinta); width: 100%; }
 .dialogo .fila2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .dialogo .fila3 { display: grid; grid-template-columns: minmax(170px, 1.5fr) 1fr 1fr; gap: 10px; }
 @media (max-width: 560px) { .dialogo .fila3 { grid-template-columns: 1fr 1fr; } .dialogo .fila3 > :first-child { grid-column: 1 / 3; } }
@@ -1353,6 +1353,29 @@ a.cb-fila:hover { background: var(--gris); }
 .cl-salir { margin-top: 6px; width: 100%; justify-content: center; }
 .hoy-rejilla.una { grid-template-columns: minmax(0, 1fr); }
 /* Hoy: el panel de control del día */
+/* La caja de Inicio */
+.cp { padding: 12px 16px; margin-bottom: 14px; }
+.cp-suelta { display: flex; align-items: flex-end; gap: 10px; } .cp-suelta .btn { margin-bottom: 3px; }
+.cp-texto { flex: 1; min-width: 0; font: inherit; font-size: 15px; line-height: 1.4; color: var(--tinta); background: none; border: 0; border-radius: 8px; padding: 7px 4px; resize: none; overflow: auto; max-height: 40vh; }
+.cp-texto::placeholder { color: var(--tinta-3); }
+.cp-texto:focus { outline: none; } .cp:focus-within:has(.cp-texto:focus) { border-color: var(--tinta); }
+.cp-lista:not(:empty) { margin-top: 8px; border-top: 1px solid var(--linea); padding-top: 4px; }
+.cp-fila { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.cp-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; padding: 7px 4px; border-radius: 8px; cursor: pointer; }
+.cp-t:hover { background: var(--gris); }
+.cp-t .ico { width: 16px; height: 16px; flex: none; color: var(--tinta-3); }
+.cp-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-dice, .cp-ir, .cp-desde { flex: none; font-size: 13px; color: var(--tinta-3); white-space: nowrap; }
+.cp-ir { border: 0; background: none; color: var(--tinta); font-weight: 500; padding: 6px 4px; margin-right: -4px; border-radius: 8px; cursor: pointer; } .cp-ir:hover { background: var(--gris); }
+.cp-dice.vivo { animation: cp-late 1.4s ease-in-out infinite; } @keyframes cp-late { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .cp-dice.vivo { animation: none; } }
+.cp-dentro { padding: 2px 4px 12px 30px; }
+.cp-literal { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--tinta-2); }
+.cp-nota { margin: 0 0 8px; font-size: 13px; color: var(--mal); } .cp-nota:empty { display: none; }
+.cp-pieza { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+.cp-pieza > span { min-width: 0; overflow-wrap: anywhere; } .cp-pieza b { display: block; font-size: 12px; font-weight: 500; color: var(--tinta-3); } .cp-pieza.quitada { opacity: .5; text-decoration: line-through; }
+.cp-pie { display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--linea); } .cp-desde { margin-right: auto; align-self: center; }
+@media (max-width: 860px) { .hoy { display: flex; flex-direction: column; } .hoy > .cp { order: -1; } .cp { padding: 10px 12px; } .cp-texto { font-size: 16px; } .cp .btn { min-height: 40px; } .cp-dentro { padding-left: 4px; } }
 .hoy-foco { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0; padding: 0; overflow: hidden; margin-bottom: 14px; }
 .hoy-foco > div { padding: 18px 22px; min-width: 0; }
 .hoy-foco.hoy-foco-solo { grid-template-columns: minmax(0, 1fr); }
@@ -1469,6 +1492,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     archivar: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
     enchufe: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>',
     codigo: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+    tic: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    falla: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
     rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
     rejilla: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     engranaje: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
@@ -1890,6 +1915,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     rayoNuevo(j.rayo || { encendido: false, lista: [] }); sinClaude = j.sin_claude || null;
     obedecen = j.obedecen || []; proponenYa = Array.isArray(j.proponen) ? j.proponen : null; pant = j.pantallas || null;
     tareasOn = abierta('tareas'); calOn = abierta('calendario'); decidirOn = abierta('decisiones'); diaOn = !!j.dia; trNotion = !!j.tareas_notion; tablaInfo = j.tabla || null; propOn = !!j.propuestas; if (propOn) ppCargar();
+    cpInfo(j.captura);
   }
   var esperaMac = 2500;
   function comprobarPuente(otra) {
@@ -1905,7 +1931,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     }).catch(WEB ? function () { if (!webMac.sesion || webMac.quitado) return; esperaMac = Math.min(60000, esperaMac * 1.5); setTimeout(comprobarPuente, esperaMac, true); } : arrancarRemoto);   // en la web se insiste: sin esto se quedaba a medias hasta recargar
   }
   // En local, si datos.js cambia por debajo (Claude, o una orden que llegó desde el móvil), se recarga solo.
-  function ocupado() { var a = document.activeElement; return document.querySelector('.velo, .menu-flot, input.renombrar') || document.hidden || (a && a.classList && (a.classList.contains('bz-texto') || a.classList.contains('pp-texto') || a.classList.contains('tr-fecha-in') || a.classList.contains('tr-nueva-in') || a.closest('.coment-toca'))); }
+  function ocupado() { var a = document.activeElement; return document.querySelector('.velo, .menu-flot, input.renombrar') || document.hidden || (a && a.classList && (a.classList.contains('bz-texto') || a.classList.contains('cp-texto') || a.classList.contains('pp-texto') || a.classList.contains('tr-fecha-in') || a.classList.contains('tr-nueva-in') || a.closest('.coment-toca'))); }
   function refrescarLocal() {
     if (ocupado()) return;
     api('/api/estado').then(function (j) {
@@ -2148,7 +2174,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     });
   }
   function filaWeb(cerrar) {
-    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este dispositivo'), h('button', { class: 'btn suave', onclick: function () { var c = navigator.serviceWorker.controller; if (c) c.postMessage('salir'); setTimeout(function () { location.href = '/salir'; }, 250); } }, 'Salir')])];
+    if (WEB) return [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Sesión en este dispositivo'), h('button', { class: 'btn suave', onclick: function () {
+      // Lo que aún no ha salido de este dispositivo se perdería: se manda antes, y si no hay conexión, se avisa.
+      var sin = cpCola().length; if (sin && !cp.sale) { cp.sale = true; setTimeout(function () { cp.sale = null; }, 8000); cp.fallo = 0; cpManda(); return avisar(sin === 1 ? 'Queda un apunte sin subir. Si pulsas «Salir» otra vez, se pierde.' : 'Quedan ' + sin + ' apuntes sin subir. Si pulsas «Salir» otra vez, se pierden.'); }
+      cpPonCola([]); cpPonLocal('captura-borrador', null);
+      var c = navigator.serviceWorker.controller; if (c) c.postMessage('salir'); setTimeout(function () { location.href = '/salir'; }, 250); } }, 'Salir')])];
     return infoWeb ? [h('div', { class: 'fila-conf' }, [svg('movil', 'ico'), h('b', {}, 'Abrir en otro dispositivo'), h('button', { class: 'btn suave', onclick: function () { cerrar(); abrirEnOtro(); } }, 'Abrir')])] : [];
   }
 
@@ -2728,7 +2758,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       dibujar();
       menuArrastre(lista, function (m) { if (!m) dibujar(); else if (m.seccion) poner(moverSeccion(menuDe(), m.seccion, m.antesDe)); else poner(moverMenu(menuDe(), m.id, m.grupo, m.antesDe)); },
         { fila: '.fila-conf[data-id]', grupo: '.conf-grupo[data-grupo]', asa: '.asa', secciones: true, scroll: lista });
-      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaWeb(cerrar), puente && !cerrada() ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], filaPuente(cerrar), [pie]);
+      return [h('h3', {}, 'Tu menú'), h('p', {}, 'Arrastra las pestañas y las secciones para ordenarlas. Con el interruptor escondes una pestaña: sigue existiendo, solo no se ve.'), lista].concat(filaWeb(cerrar), puente && !cerrada() ? [h('div', { class: 'fila-conf' }, [svg('chispa', 'ico'), h('b', {}, 'Conectar mi IA'), h('button', { class: 'btn suave', onclick: function () { cerrar(); conectarIA(); } }, 'Abrir')])] : [], cpFilaClave(cerrar), filaPuente(cerrar), [pie]);
     });
   }
   // En «Configuración», el interruptor del puente web: solo si está encendido o si hay una web publicada con la que usarlo.
@@ -4957,7 +4987,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       if (JSON.stringify(cual === 'prox' ? tr.prox : tr.datos) === JSON.stringify(j)) return;   // nada nuevo: ni se cambia ni se repinta
       if (actual === 'tareas' && ocupado()) return;   // escribiendo un nombre o eligiendo fecha: se recoge en la siguiente lectura (5 s)
       if (cual === 'prox') tr.prox = j; else tr.datos = j;
-      if (actual === 'tareas' || actual === 'hoy') pintar(); else trPonerGlobo();
+      if (actual === 'hoy') cpPintar(); else if (actual === 'tareas') pintar(); else trPonerGlobo();
     }, function (e) { tr.cargando[cual] = false; tr.error = e.message; if (cual === 'prox') tr.enProx = Date.now(); else tr.en = Date.now(); if (actual === 'tareas') pintar(); });
   }
   function trCargar() { trLeer('hoy'); }
@@ -5326,7 +5356,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     api('/api/calendario?vista=dia' + marc).then(function (j) {
       var antes = JSON.stringify(hy.eventos); hy.eventos = (j.eventos || []).filter(function (e) { return !e.cancelado; }); hy.error = ''; hy.falta = '';
       if (actual === 'hoy' && JSON.stringify(hy.eventos) !== antes && !ocupado()) pintar();
-    }, function (e) { hy.error = e.message; hy.falta = clFalta(e); hy.eventos = hy.falta ? [] : hy.eventos || []; if (actual === 'hoy') pintar(); });
+    }, function (e) { hy.error = e.message; hy.falta = clFalta(e); hy.eventos = hy.falta ? [] : hy.eventos || []; if (actual === 'hoy') cpPintar(); });
   }
   setInterval(function () { if (actual === 'hoy' && !document.hidden) { if (!ocupado()) pintar(); } }, 60000);   // la hora de «Ahora» avanza sola
   // La hora de ahora, siempre a la vista.
@@ -5344,6 +5374,127 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       cuerpo
     ]);
   }
+  // ---------- La caja de Inicio (captura.mjs): sueltas lo que sea, se guarda siempre y se reparte solo ----------
+  // Lo escrito se apunta en este dispositivo antes de mandarlo (y lo que está a medio escribir, también): sin conexión o al recargar no se
+  // pierde. Se manda con su propio id, así que mandarlo dos veces es lo mismo que una. Solo sale de aquí cuando la plataforma dice que lo tiene.
+  var cp = { info: null, lista: [], en: 0, fallo: 0, todas: false, abierta: null, caja: null, sale: null, pide: false, manda: false, debe: false, memoria: [] };
+  function cpLeeLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function cpPonLocal(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function cpCola() { try { var l = JSON.parse(cpLeeLocal('capturas-cola') || '[]'); return Array.isArray(l) ? l.concat(cp.memoria) : cp.memoria; } catch (e) { return cp.memoria; } }
+  function cpPonCola(l) { if (cpPonLocal('capturas-cola', l.length ? JSON.stringify(l) : null)) cp.memoria = []; else cp.memoria = l; }
+  function cpId() { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; var t = Array.from(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); return t.slice(0, 8) + '-' + t.slice(8, 12) + '-' + t.slice(12, 16) + '-' + t.slice(16, 20) + '-' + t.slice(20); }
+  function cpViva(c) { return c.estado === 'guardada' || c.estado === 'procesando' || c.estado === 'quitando'; }
+  function cpHay() { return !!(tareasOn && cp.info && (cp.info.hay || cpCola().length || cp.lista.some(cpViva))); }
+  function cpTactil() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
+  // Inicio se repinta entero. Con la caja en uso: en el ordenador se deja el cursor donde estaba; en el móvil se espera, para no cerrar el teclado.
+  function cpPintar() {
+    var t = cp.caja; if (!t || document.activeElement !== t) return pintar();
+    if (cpTactil()) { cp.debe = true; return; }
+    var a = t.selectionStart, b = t.selectionEnd; pintar(); if (t.isConnected) { t.focus({ preventScroll: true }); try { t.setSelectionRange(a, b); } catch (e) {} }
+  }
+  function cpInfo(i) { var antes = cpHay(); cp.info = i || null; if (i && !cp.en) { cp.en = 1; cpLee(); } if (antes !== cpHay() && actual === 'hoy' && document.querySelector('.hoy')) cpPintar(); }
+  function cpSuelta() {
+    var t = cp.caja, v = t.value; if (!v.trim()) return t.focus();
+    if (v.length > 20000) return avisar('Es demasiado largo: suéltalo en dos veces');
+    cpPonCola(cpCola().concat([{ id: cpId(), texto: v, creada: Date.now(), zona: Intl.DateTimeFormat().resolvedOptions().timeZone }]));
+    t.value = ''; cpPonLocal('captura-borrador', null); bzAjustar(t); cp.fallo = 0; cpPintaLista(); cpManda();
+    if (cpTactil()) t.blur(); else t.focus();
+  }
+  // En fila, de lo más antiguo a lo más nuevo. Si no hay conexión se para y se sigue luego; si algo no vale, se dice y no frena a los demás.
+  function cpManda() {
+    if (cp.manda || !cp.info) return; var x = cpCola().filter(function (c) { return !c.mal; })[0]; if (!x) return;
+    cp.manda = true;
+    api('/api/capturas', { id: x.id, texto: x.texto, creada: x.creada, zona: x.zona }).then(function (j) {
+      cp.lista = [j.captura].concat(cp.lista.filter(function (c) { return c.id !== x.id; }));
+      cpPonCola(cpCola().filter(function (c) { return c.id !== x.id; })); cp.manda = false; cp.fallo = 0; cpPintaLista(); cpManda();
+    }, function (e) {
+      cp.manda = false; cp.fallo = Date.now();
+      if (e.datos && e.datos.no_vale) cpPonCola(cpCola().map(function (c) { return c.id === x.id ? Object.assign({}, c, { mal: e.message }) : c; }));
+      cpPintaLista();
+    });
+  }
+  function cpLee() {
+    if (cp.pide || !cp.info) return; cp.pide = true;
+    api('/api/capturas').then(function (j) {
+      cp.pide = false; cp.en = Date.now(); cp.fallo = 0;
+      var antes = {}; cp.lista.forEach(function (c) { antes[c.id] = c.estado; });
+      var nuevas = (j.lista || []).filter(function (c) { return !cpViva(c) && antes[c.id] && antes[c.id] !== c.estado; }), igual = JSON.stringify(cp.lista) === JSON.stringify(j.lista);
+      cp.lista = j.lista || []; delete j.lista; cp.info = j; if (!igual) cpPintaLista();
+      if (nuevas.length) { trLeer('hoy'); if (calOn && nuevas.some(function (c) { return c.piezas.some(function (p) { return p.tipo === 'cita'; }); })) hyCargar(); }   // lo repartido ya sale en su sitio
+    }, function () { cp.pide = false; cp.en = Date.now(); cp.fallo = Date.now(); });
+  }
+  function cpPulso() {
+    if (!cp.info || document.hidden || cp.fallo && Date.now() - cp.fallo < 10000) return;   // tras un fallo se dejan 10 s
+    if (cpCola().length) cpManda();
+    var viva = cp.lista.some(function (c) { return cpViva(c) && !c.espera; }), espera = cp.lista.some(function (c) { return c.espera; });   // lo que espera al ordenador se mira con más calma
+    if (actual === 'hoy' && (viva || Date.now() - cp.en > (espera ? 12000 : 60000))) cpLee();
+  }
+  setInterval(cpPulso, 3000);
+  window.addEventListener('online', function () { cp.fallo = 0; cpPulso(); });
+  function cpPide(ruta, c, estado) { c.estado = estado; cpPintaLista(); api('/api/capturas/' + ruta, { id: c.id }).then(function (j) { cp.lista = cp.lista.map(function (y) { return y.id === c.id ? j.captura : y; }); cpPintaLista(); }, function (e) { avisar('No se pudo: ' + e.message); cpLee(); }); }
+  function cpCuando(p) {
+    if (!p.fecha) return ''; var hoy = clHoyLocal(), d = new Date(p.fecha + 'T12:00:00'), f = p.fecha === hoy ? 'hoy' : p.fecha === clMas(hoy, 1) ? 'mañana' : ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + d.getDate() + (p.fecha.slice(0, 7) === hoy.slice(0, 7) ? '' : ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()]);
+    return f + (p.hora ? ' · ' + p.hora : '');
+  }
+  function cpAbre(p) {
+    if (p.tipo === 'cita' && calOn) return function () { cl.dia = p.fecha; cl.datos = null; hyIr('calendario')(); };
+    if (p.tipo === 'tarea') return function () { var luego = p.fecha && p.fecha > clHoyLocal(); tr.vista = luego ? 'prox' : 'hoy'; hyIr('tareas', luego ? 'tareas/proximos' : 'tareas')(); };
+    return null;
+  }
+  var CP_SITIO = { tarea: 'Tareas', cita: 'Calendario', nota: 'Notas' };
+  function cpFila(c) {
+    var hechas = (c.piezas || []).filter(function (p) { return p.hecha && !p.quitado; }), sitios = hechas.map(function (p) { return CP_SITIO[p.tipo]; }).filter(function (x, i, l) { return l.indexOf(x) === i; });
+    var local = c.estado === 'local', mal = c.estado === 'fallo', ab = cp.abierta === c.id, abre = function () { cp.abierta = ab ? null : c.id; cpPintaLista(); }, ir = c.estado === 'hecha' && (hechas.length === 1 && cpAbre(hechas[0]) || hechas.length > 1 && abre);
+    var dice = local ? (c.mal ? 'No vale' : 'Guardado en este dispositivo') : c.espera ? 'Espera a tu ' + (cp.info && cp.info.equipo || 'ordenador') : c.estado === 'guardada' ? 'Guardado' : c.estado === 'procesando' ? 'Procesando' : c.estado === 'quitando' ? 'Deshaciendo' : c.estado === 'quitada' ? 'Deshecho' : '→ ' + (sitios.join(' y ') || 'Hecho');
+    var lado = mal ? h('button', { type: 'button', class: 'btn suave', onclick: function () { cpPide('reintentar', c, 'procesando'); } }, 'Reintentar')
+      : ir ? h('button', { type: 'button', class: 'cp-ir', onclick: ir }, dice) : h('span', { class: 'cp-dice' + (c.estado === 'procesando' && !c.espera ? ' vivo' : '') }, dice);
+    var fila = h('div', { class: 'cp-fila' + (ab ? ' abierta' : '') }, [
+      h('button', { type: 'button', class: 'cp-t', 'aria-expanded': ab ? 'true' : 'false', onclick: abre }, [svg(mal || c.mal ? 'falla' : c.estado === 'hecha' ? 'tic' : c.estado === 'quitada' ? 'vuelve' : 'reloj', 'ico'), h('span', {}, c.texto.replace(/\s+/g, ' ').trim())]), lado]);
+    if (!ab) return fila;
+    return h('div', { class: 'cp-una' }, [fila, h('div', { class: 'cp-dentro' }, [
+      c.texto.length > 60 || /\n/.test(c.texto) ? h('p', { class: 'cp-literal' }, c.texto) : null, c.nota || c.mal ? h('p', { class: 'cp-nota' }, c.nota || c.mal) : null].concat((c.piezas || []).map(function (p) {
+        var a = p.hecha && !p.quitado && cpAbre(p);
+        return h('div', { class: 'cp-pieza' + (p.quitado ? ' quitada' : '') }, [h('span', {}, [h('b', {}, CP_SITIO[p.tipo] + (cpCuando(p) ? ' · ' + cpCuando(p) : '')), p.titulo + (p.donde ? ' (' + p.donde + ')' : '')]), a ? h('button', { type: 'button', class: 'btn suave', onclick: a }, 'Abrir') : null]);
+      }), [c.estado === 'quitada' || c.estado === 'quitando' ? null : h('div', { class: 'cp-pie' }, h('button', { type: 'button', class: 'btn suave', onclick: function () {
+        if (!local) return cpPide('quitar', c, 'quitando');
+        if (cp.caja && !cp.caja.value) { cp.caja.value = c.texto; cpPonLocal('captura-borrador', c.texto); bzAjustar(cp.caja); }   // no ha salido de aquí: vuelve a la caja
+        cpPonCola(cpCola().filter(function (y) { return y.id !== c.id; })); cpPintaLista();
+      } }, local ? 'Quitar' : 'Deshacer'))]))]);
+  }
+  // Se ven las que están en marcha y las tres últimas de hoy; lo demás, en «Ver las de antes».
+  function cpFilas() {
+    var hoy = clHoyLocal(), cola = cpCola().map(function (c) { return Object.assign({}, c, { estado: 'local' }); }), ids = cola.map(function (c) { return c.id; }), n = 0;
+    var todas = cola.reverse().concat(cp.lista.filter(function (c) { return ids.indexOf(c.id) < 0; })), ahora = todas.filter(function (c) { return c.estado === 'local' || c.estado === 'fallo' || cpViva(c) || c.id === cp.abierta || clFechaDe(new Date(c.creada)) === hoy && c.estado !== 'quitada' && n++ < 3; });
+    var antes = todas.length - ahora.length;
+    return (cp.todas ? todas : ahora).map(cpFila).concat(antes ? [h('button', { type: 'button', class: 'hoy-mas', onclick: function () { cp.todas = !cp.todas; cpPintaLista(); } }, cp.todas ? 'Ver menos' : 'Ver las de antes (' + antes + ')')] : []);
+  }
+  function cpPintaLista() { var l = document.querySelector('.cp-lista'); if (!l) return; l.textContent = ''; cpFilas().forEach(function (x) { l.appendChild(x); }); }
+  function cpCaja() {
+    if (!cpHay()) return null;
+    if (!cp.caja) {
+      cp.caja = h('textarea', { class: 'cp-texto', rows: 1, placeholder: 'Suelta aquí lo que sea…', 'aria-label': 'Suelta aquí lo que sea', oninput: function () { cpPonLocal('captura-borrador', cp.caja.value || null); },
+        onkeydown: function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); cpSuelta(); } }, onblur: function () { if (cp.debe) { cp.debe = false; setTimeout(function () { if (actual === 'hoy' && !ocupado()) pintar(); }, 300); } } });
+      cp.caja.value = cpLeeLocal('captura-borrador') || '';
+    }
+    setTimeout(function () { bzAjustar(cp.caja); }, 0);
+    return h('section', { class: 'tarjeta cp', 'aria-label': 'Capturador' }, [h('div', { class: 'cp-suelta' }, [cp.caja, h('button', { type: 'button', class: 'btn principal', onclick: cpSuelta }, 'Capturar')]), h('div', { class: 'cp-lista', 'aria-live': 'polite' }, cpFilas())]);
+  }
+  // «Configuración»: la API key de Claude. Se escribe aquí y se queda en este ordenador; la página solo sabe si la hay.
+  function cpFilaClave(cerrar) { return puente && !WEB && cp.info && cp.info.equipo ? [h('div', { class: 'fila-conf' }, [svg('rayo', 'ico'), h('b', {}, 'Capturador: API key de Claude'), h('button', { class: 'btn suave', onclick: function () { cerrar(); cpClave(); } }, cp.info.clave ? 'Cambiar' : 'Poner')])] : []; }
+  function cpClave() {
+    dialogo(function (cerrar) {
+      var i = cp.info, dice = h('p', { class: 'cp-nota', role: 'alert' }), campo = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'API key de Claude', placeholder: i.clave ? 'Escribe otra para cambiarla' : 'sk-ant-…' });
+      var pon = h('button', { class: 'btn principal', onclick: function () {
+        var v = campo.value.trim(); if (!v) return campo.focus(); pon.disabled = true; pon.textContent = 'Comprobando…'; dice.textContent = '';
+        api('/api/capturas/clave', { clave: v }).then(function (j) { campo.value = ''; cerrar(); avisar(j.aviso || 'API key guardada'); cpLee(); refrescarLocal(); if (actual === 'hoy') pintar(); }, function (e) { pon.disabled = false; pon.textContent = 'Guardar'; dice.textContent = e.message; });
+      } }, 'Guardar');
+      campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') pon.click(); });
+      return [h('h3', {}, 'API key de Claude'), h('p', {}, (i.web ? 'Con ella, lo que sueltas se reparte aunque tu ' + i.equipo + ' esté apagado.' : 'Con ella, lo que sueltas se reparte aunque tu Capturador no esté escuchando.') + ' Se queda guardada y no se vuelve a enseñar.'), campo, dice,
+        h('div', { class: 'acciones' }, [i.clave ? h('span', { class: 'cp-desde' }, 'Puesta el ' + new Date(i.desde).toLocaleDateString('es', { day: 'numeric', month: 'short' })) : null,
+          i.clave ? h('button', { class: 'btn suave', onclick: function () { api('/api/capturas/clave', { quitar: true }).then(function (j) { cerrar(); avisar(j.aviso || 'API key quitada'); cpLee(); refrescarLocal(); if (actual === 'hoy') pintar(); }, function (e) { dice.textContent = e.message; }); } }, 'Quitar') : h('button', { class: 'btn suave', onclick: cerrar }, 'Cancelar'), pon])];
+    });
+  }
+
   function vistaInicio() {
     if (calOn && Date.now() - hy.en > 10000) hyCargar();
     if (tareasOn && !tr.datos && !tr.cargando.hoy) trLeer('hoy');
@@ -5402,6 +5553,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     if (Array.isArray(D.procesos) && visible('procesos')) { var r = prPendientes(); if (r.n) otros.push(h('button', { type: 'button', class: 'hoy-chip', onclick: hyIr('procesos') }, [svg('pasos'), r.n + ' en tus procesos'])); }
     return h('div', { class: 'hoy' }, [
       foco,
+      cpCaja(),
       otros.length ? h('div', { class: 'hoy-otros' }, [h('span', { class: 't' }, 'También espera:')].concat(otros)) : null,
       h('div', { class: 'hoy-rejilla' + (agenda && (tareas || decisiones) ? '' : ' una') }, [agenda ? h('div', { class: 'hoy-col' }, [agenda]) : null, tareas || decisiones ? h('div', { class: 'hoy-col' }, [tareas, decisiones]) : null]),
       hyRutinas()
@@ -5714,7 +5866,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
       var antes = JSON.stringify(dc.lista), a = document.activeElement; dc.error = null;
       if (antes === JSON.stringify(j.lista || []) || (actual === 'decisiones' && antes !== 'null' && a && a.classList && a.classList.contains('pp-texto'))) return;
       dc.lista = j.lista || [];
-      if (actual === 'hoy' || actual === 'decisiones') pintar(); else dcPonerGlobo();
+      if (actual === 'hoy') cpPintar(); else if (actual === 'decisiones') pintar(); else dcPonerGlobo();
     }, function (e) { var primera = dc.lista === null; dc.error = e.message; dc.lista = dc.lista || []; if (primera && actual === 'decisiones') pintar(); });
   }
   // Se pinta al momento y se guarda por detrás, de una en una (que no se adelante un guardado viejo a otro nuevo).
@@ -6350,7 +6502,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   window.addEventListener('scroll', function (ev) { if (bzEmo.menu && ev.target !== bzEmo.caja) bzEmoCerrar(); }, true);
   // Las cajas del buzón empiezan en una línea y crecen con lo que escribes.
   // 24-dic: vale para todas (Buzón, Decisiones, Propuestas y ventanas): una caja nueva entra en BZ_CRECE.
-  var BZ_CRECE = 'textarea.bz-texto, textarea.pp-texto, .dialogo textarea';
+  var BZ_CRECE = 'textarea.bz-texto, textarea.cp-texto, textarea.pp-texto, .dialogo textarea';
   function bzAjustar(t) { if (!t.getClientRects().length) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
   document.addEventListener('input', function (ev) { var t = ev.target; if (t && t.matches && t.matches(BZ_CRECE)) bzAjustar(t); });
   document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.matches && t.matches(BZ_CRECE)) bzAjustar(t); });

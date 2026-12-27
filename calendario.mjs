@@ -198,8 +198,11 @@ function crearCalendario(opciones = {}) {
     const titulo = () => { const t = String(b.titulo || '').trim(); if (!t) throw err(400, 'falta el nombre'); return t.slice(0, 500); };
     if (b.accion === 'crear') {
       const cal = lista.find(c => c.principal); if (!cal) throw err(400, 'no encuentro tu calendario principal');
-      const cuerpo = { summary: titulo(), ...horas() };
-      return { evento: normal(await google(correo, 'POST', `/calendars/${encodeURIComponent(cal.id)}/events${q}`, cuerpo), cal, lista) };
+      const cuerpo = { summary: titulo(), ...horas() }, sitio = `/calendars/${encodeURIComponent(cal.id)}/events`;
+      // Lo que sale de la caja de Inicio trae su id (captura.mjs): Google no deja crearla dos veces, y si ya estaba es esa.
+      if (/^cap[0-9a-f]{40}$/.test(b.idPropio || '')) cuerpo.id = b.idPropio;
+      let e; try { e = await google(correo, 'POST', sitio + q, cuerpo); } catch (x) { if (!cuerpo.id || !/^Google 409/.test(x.message)) throw x; e = await google(correo, 'GET', sitio + '/' + cuerpo.id); }
+      return { evento: normal(e, cal, lista) };
     }
     if (!['mover', 'renombrar', 'borrar'].includes(b.accion)) throw err(400, 'acción no válida');
     let cal = lista.find(c => c.id === b.calId);

@@ -7,6 +7,7 @@
 // La base necesita: Nombre, Fecha, EquipoT (personas), Bandeja (select), Archivado (casilla), Estado de tarea, Orden e ítem principal.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+import { crearEnNotion } from './notion-captura.mjs';
 
 const err = (status, m) => Object.assign(new Error(m), { status });
 
@@ -227,6 +228,14 @@ export function crearTareas(conf = {}) {
     return { tarea };
   }
 
+  // Lo que sale de la caja de Inicio (captura.mjs). Notion pone su id y tarda en enseñarla: si pudo quedarse a medias, antes se busca.
+  async function deCaptura(q) {
+    try {
+      const t = await crearEnNotion(notion._call, { base: notion.normId(DS), persona: YO }, { ...q, fecha: q.fecha || hoy() });
+      recientes.set(t.id, { en: Date.now(), t: { ...t, orden: null } }); return t;
+    } catch (e) { if (!e.creando || e.status >= 400 && e.status < 500) e.limpio = true; throw e; }   // seguro que no se creó: se reintenta sin esperar
+  }
+
   async function cambiar({ id, accion, valor } = {}) {
     recientes.delete(id);
     const p = await tareaMia(id);
@@ -248,5 +257,5 @@ export function crearTareas(conf = {}) {
     return { ok: true };
   }
 
-  return { leer, proximos, nueva, seguimiento, cambiar, pagina, bloque, anadir, una };
+  return { tarda: true, deCaptura, leer, proximos, nueva, seguimiento, cambiar, pagina, bloque, anadir, una };
 }

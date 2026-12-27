@@ -3,7 +3,7 @@
 /*CIFRA*/
 const COLA = new Set(/*COLA*/[]);
 // Lo último visto de esto se queda en el dispositivo, cifrado, para abrir al momento. El Buzón y el Cerebro, no.
-const GUARDA = /^\/api\/(datos|estado|dia|tareas|tareas\/proximos|tareas\/seguimiento|calendario|calendario\/lista|decisiones|propuestas|rutinas-reales|rutinas-fallos)$/;
+const GUARDA = /^\/api\/(datos|estado|dia|capturas|tareas|tareas\/proximos|tareas\/seguimiento|calendario|calendario\/lista|decisiones|propuestas|rutinas-reales|rutinas-fallos)$/;
 const APAGADO = 'Tu Mac está apagado o sin conexión.';
 
 let bd = null;
@@ -87,6 +87,49 @@ async function api(req, u) {
     return json({ ok: true, enCola: true, ...(u.pathname === '/api/rayo' ? est.rayo : u.pathname.startsWith('/api/propuestas/') ? { lista: pp.lista || [] } : {}) });
   } catch (e) { return json({ error: e.message, web: e.tipo }, e.status || 500); }
 }
+// La caja de Inicio. Lo que sueltas se cierra aquí y se guarda en la base antes de nada; después se avisa a tu Mac o, si está apagado, a la
+// función que lo reparte con tu API key. Lo que nació en tu Mac sale de su copia.
+let repartiendo = 0, delMac = { t: 0, l: [] };
+const atado = (id, c) => 'captura|' + id + '|' + c, abreJ = async (ap, id, c, x) => (x ? JSON.parse(new TextDecoder().decode(await abre(ap.llave, x, atado(id, c)))) : null);
+async function apunte(ap, f, v) {
+  try {
+    const x = await abreJ(ap, f.id, 'x', f.x), plan = await abreJ(ap, f.id, 'plan', f.plan), hechos = await abreJ(ap, f.id, 'hechos', f.hechos) || {}, nota = await abreJ(ap, f.id, 'nota', f.nota);
+    return { id: f.id, texto: x.texto, creada: x.creada, estado: f.estado || (f.quitar ? 'quitando' : f.parada ? 'fallo' : plan || f.quien ? 'procesando' : 'guardada'), nota: f.parada && nota || '',
+      espera: !f.estado && !f.parada && !v.vivo && (f.toca === 'mac' || !v.clave),
+      piezas: ((plan || {}).piezas || []).map((p, i) => (hechos[i] ? { ...hechos[i], hecha: true } : { tipo: p.tipo, titulo: p.titulo, fecha: p.fecha || null, hora: p.hora || null })) };
+  } catch { return null; }   // cerrado con una llave de antes: lo recoge tu Mac
+}
+const pide = b => motor('captura', b);
+function reparte(ev, ya) { if (!ya && Date.now() - repartiendo < 10000) return; repartiendo = Date.now(); ev.waitUntil(pide({ que: 'repartir' }).catch(() => {})); }   // sigue aunque cierres la página
+async function capturas(ev, ruta) {
+  let ap; try { ap = await miLlave(); } catch (e) { return json({ error: e.message, web: e.tipo }, e.status || 500); }
+  const mac = (r, c) => alMac(ap, 'POST', r, c).then(x => new Response(x.cuerpo, { status: x.cab.s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }));
+  try {
+    if (ev.request.method === 'GET') {
+      const v = await pide({ que: 'lista' }), l = (await Promise.all(v.filas.map(f => apunte(ap, f, v)))).filter(Boolean), est = ((await visto(ap, '/api/estado')) || {}).j || {};
+      if (Date.now() - delMac.t > 60000) { const c = await copia(ap, '/api/capturas'); delMac = { t: Date.now(), l: c ? c.j.lista || [] : [] }; }
+      if (v.clave && v.filas.some(f => !f.estado && !f.parada && f.toca === 'todos' && !(v.vivo && f.quien === 'mac'))) reparte(ev);
+      const j = { ...(est.captura || {}), clave: v.clave, lista: l.concat(delMac.l.filter(c => !l.some(x => x.id === c.id))).sort((a, b) => b.creada - a.creada) };
+      await guarda(ap, '/api/capturas', j).catch(() => {}); return json(j);
+    }
+    const b = await ev.request.json().catch(() => ({}));
+    if (ruta === '/api/capturas') {
+      if (typeof b.texto !== 'string' || !b.texto.trim() || b.texto.length > 20000) return json({ error: 'es demasiado largo: suéltalo en dos veces', no_vale: true }, 400);
+      const v = await pide({ que: 'guardar', id: b.id, llave: ap.id, x: await cierra(ap.llave, new TextEncoder().encode(JSON.stringify({ texto: b.texto, creada: b.creada, zona: b.zona })), atado(b.id, 'x')) });
+      if (v.vivo) ev.waitUntil(alMac(ap, 'POST', '/api/capturas/mira', {}).catch(() => {})); else if (v.clave) reparte(ev, true);
+      return json({ captura: await apunte(ap, v.fila, v) });
+    }
+    if (ruta === '/api/capturas/quitar' || ruta === '/api/capturas/reintentar') {
+      const v = await pide({ que: ruta.endsWith('quitar') ? 'quitar' : 'otra', id: b.id }); if (!v.fila) { delMac.t = 0; return await mac(ruta, { id: b.id }); }
+      if (v.vivo) ev.waitUntil(alMac(ap, 'POST', '/api/capturas/mira', {}).catch(() => {})); else if (v.fila.toca === 'todos') reparte(ev, true);
+      return json({ captura: await apunte(ap, v.fila, v) });
+    }
+    return json({ error: 'La API key se pone en tu ordenador.' }, 403);
+  } catch (e) {
+    const v = ev.request.method === 'GET' && e.tipo !== 'sesion' && e.tipo !== 'quitado' ? await visto(ap, '/api/capturas') : null; if (v) return json({ ...v.j, sin: true });
+    return json({ error: e.message, web: e.tipo }, e.status || 500);
+  }
+}
 // Fotos, audios y documentos. Safari pide los audios a trozos: se le dan.
 function archivo(req, cab, b) {
   const h = { 'Content-Type': cab.t, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Content-Security-Policy': "default-src 'none'; sandbox" };
@@ -123,6 +166,7 @@ self.addEventListener('message', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (u.origin !== self.location.origin || u.pathname.startsWith('/api/w/')) return;
   if (u.pathname === '/datos.js') return e.respondWith(datos());
+  if (u.pathname === '/api/capturas' || u.pathname.startsWith('/api/capturas/')) return e.respondWith(capturas(e, u.pathname));
   if (u.pathname.startsWith('/api/')) return e.respondWith(api(e.request, u));
   if (e.request.mode === 'navigate' && e.request.method === 'GET' && u.pathname === '/' && !u.searchParams.has('sso6g') && !u.searchParams.has('sin')) return e.respondWith(portada(e.request));
 });

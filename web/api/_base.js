@@ -1,8 +1,8 @@
-// El único camino a la base: la función mi_web (base.sql). Solo lleva y trae texto cifrado.
-export async function base(accion, p) {
+// El único camino a la base: las funciones mi_web (base.sql) y mi_web_captura (capturas.sql). Solo lleva y trae texto cifrado.
+export async function base(accion, p, funcion = 'mi_web') {
   const url = process.env.WEB_DB_URL, anon = process.env.WEB_DB_ANON, clave = process.env.WEB_DB_CLAVE;
   if (!url || !anon || !clave) throw new Error('config');
-  const r = await fetch(url.replace(/\/$/, '') + '/rest/v1/rpc/mi_web', { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' },
+  const r = await fetch(url.replace(/\/$/, '') + '/rest/v1/rpc/' + funcion, { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_clave: clave, p_accion: accion, p: { ...p, persona: process.env.WEB_PERSONA } }), signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('base');
   return r.json();

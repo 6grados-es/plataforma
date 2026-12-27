@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { encargoCaptura } from './captura.mjs';
 
 const CONFIG = process.env.PLATAFORMA_CONFIG || path.join(os.homedir(), '.config', 'plataforma');
 const COLA = path.join(CONFIG, 'rayos.json');
@@ -81,6 +82,7 @@ function encargoTarea(x) {
   ].join('\n');
 }
 function encargo(x) {
+  if (x.tipo === 'captura') return encargoCaptura(x, { carpeta: CONFIG });
   if (x.tipo === 'tarea') return encargoTarea(x);
   if (x.tipo === 'arreglo') return encargoArreglo(x);
   if (x.tipo === 'encargo') return encargoEscrito(x);
@@ -98,13 +100,15 @@ function encargo(x) {
     `Al acabar: ${YO} hecho ${x.id} "<qué quedó, en una línea>"  (o: fallo ${x.id} "<por qué>")` + (x.tipo === 'skill' ? '.' : ', y marca el paso hecho en «Mis procesos» si de verdad quedó hecho.'),
   ].join('\n');
 }
-const sabeHacerlo = (x) => (x.tipo === 'tarea' ? esTarea(x) : x.tipo === 'encargo' ? typeof x.texto === 'string' && !!x.texto.trim() : x.tipo === 'arreglo' ? nombreOk(x.ficha) : x.tipo === 'skill' ? nombreOk(x.skill) : nombreOk(x.skill || x.script || ''));
+const sabeHacerlo = (x) => (x.tipo === 'captura' ? true : x.tipo === 'tarea' ? esTarea(x) : x.tipo === 'encargo' ? typeof x.texto === 'string' && !!x.texto.trim() : x.tipo === 'arreglo' ? nombreOk(x.ficha) : x.tipo === 'skill' ? nombreOk(x.skill) : nombreOk(x.skill || x.script || ''));
 function entregar(x) {
   // Un rayo es para hacerlo ya: si nadie lo recogió en 12 horas, no se hace solo días después.
   if (Date.now() - Date.parse(x.creado) > 12 * 3600000) { poner(x.id, { estado: 'fallo', nota: 'nadie lo recogió en 12 horas: vuelve a pulsar', hora: new Date().toISOString() }); return null; }
   if (!sabeHacerlo(x)) { poner(x.id, { estado: 'fallo', nota: 'el rayo no sabe hacer este encargo', hora: new Date().toISOString() }); return null; }
+  const texto = encargo(x);
+  if (!texto) { poner(x.id, { estado: 'hecho', nota: 'ya estaba repartido', hora: new Date().toISOString() }); return null; }
   poner(x.id, { estado: 'entregado', nota: 'lo tiene el Capturador', hora: new Date().toISOString() });
-  return encargo(x);
+  return texto;
 }
 
 const [orden, a1, a2] = process.argv.slice(2);

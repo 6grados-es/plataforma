@@ -1,6 +1,6 @@
 {
   "regions": ["cdg1"],
-  "functions": { "api/w/*.js": { "maxDuration": 20 } },
+  "functions": { "api/w/captura.js": { "maxDuration": 60 }, "api/w/{pedir,recoger,copia,llave}.js": { "maxDuration": 20 } },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "private, no-store" },

@@ -21,7 +21,8 @@ const pasa = (p, f) => { if (f.and) return f.and.every(x => pasa(p, x)); const n
   if (f.select) return P(p, n).select?.name === f.select.equals;
   if (f.checkbox) return !!P(p, n).checkbox === f.checkbox.equals;
   if (f.status) return f.status.equals ? prop.status(p, n) === f.status.equals : prop.status(p, n) !== f.status.does_not_equal;
-  if (f.title) return prop.title(p, n).includes(f.title.contains);
+  if (f.timestamp) return Date.parse(p.created_time) >= Date.parse(f.created_time.on_or_after);
+  if (f.title) return f.title.equals !== undefined ? prop.title(p, n) === f.title.equals : prop.title(p, n).includes(f.title.contains);
   if (f.date) return !!d && (!f.date.equals || d === f.date.equals) && (!f.date.on_or_before || d <= f.date.on_or_before) && (!f.date.on_or_after || d >= f.date.on_or_after);
   throw new Error('filtro ' + JSON.stringify(f)); };
 const normId = x => String(x).replace(/-/g, '');
@@ -31,7 +32,9 @@ module.exports = { prop, normId, getPage: async i => pagina(i), queryAll: async 
   appendBlocks: async (i, l) => { const d = lee(), r = l.map((b, k) => ({ ...b, id: '99999999-0000-0000-0000-' + String(d.bloques.length + k).padStart(12, '0'), parent: { page_id: i }, has_children: false })); r.forEach(b => b[b.type].rich_text.forEach(t => { t.plain_text = t.text.content; })); d.bloques.push(...r); pon(d); return { results: r }; },
   createPage: async (parent, properties, hijos, o) => { const d = lee(), p = { id: '88888888-0000-0000-0000-' + String(d.paginas.length).padStart(12, '0'), url: 'https://www.notion.so/nueva', parent, properties: { Archivado: { checkbox: false }, 'Estado de tarea': { status: { name: 'Pendiente' } }, ...properties }, icon: o.icon, created_by: { id: 'bot' }, created_time: new Date().toISOString() }; d.paginas.push(p); pon(d); return p; },
   updatePage: async (i, props) => { const d = lee(), p = d.paginas.find(x => normId(x.id) === normId(i)); Object.assign(p.properties, props); pon(d); return p; },
-  _call: async (m, r, c) => { if (r === '/users/me') return { id: 'bot' }; const i = r.split('/').pop(), d = lee(), b = d.bloques.find(x => normId(x.id) === normId(i)); if (!b) throw new Error('no está'); if (m === 'PATCH') { for (const k of Object.keys(c)) Object.assign(b[k], c[k]); (b[b.type].rich_text || []).forEach(t => { t.plain_text = t.plain_text && !t.text ? t.plain_text : t.text.content; t.type = 'text'; }); pon(d); } return b; } };
+  _call: async (m, r, c) => { if (r === '/users/me') return { id: 'bot' };
+    if (/^\\/data_sources\\/.*\\/query$/.test(r)) return { results: await module.exports.queryAll(null, c) }; if (m === 'POST' && r === '/pages') { const p = await module.exports.createPage(c.parent, c.properties, c.children, { icon: c.icon }), d = lee(); d.paginas.find(x => x.id === p.id).created_time = new Date().toISOString(); pon(d); return p; } if (m === 'PATCH' && r.startsWith('/pages/')) return module.exports.updatePage(r.slice(7), c.properties);
+    const i = r.split('/').pop(), d = lee(), b = d.bloques.find(x => normId(x.id) === normId(i)); if (!b) throw new Error('no está'); if (m === 'PATCH') { for (const k of Object.keys(c)) Object.assign(b[k], c[k]); (b[b.type].rich_text || []).forEach(t => { t.plain_text = t.plain_text && !t.text ? t.plain_text : t.text.content; t.type = 'text'; }); pon(d); } return b; } };
 `;
 const tarea = (n, titulo, fecha, o = {}) => ({ id: id(n), url: 'https://www.notion.so/' + id(n).replace(/-/g, ''), parent: { data_source_id: o.base || BASE }, created_by: { id: o.creada || 'bot' }, created_time: '2026-01-01T00:00:00Z',
   properties: { Nombre: { title: [{ plain_text: titulo, text: { content: titulo } }] }, Fecha: { date: fecha ? { start: fecha } : null }, EquipoT: { people: [{ id: o.de || YO }] }, Bandeja: { select: o.bandeja === null ? null : { name: 'Bandeja' } },

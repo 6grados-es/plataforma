@@ -33,7 +33,8 @@ export const aparatos = () => lista(APARATOS).map(n => lee(path.join(APARATOS, n
 export const llaveComun = () => aparatos().find(a => a.comun) || null;
 export function llaveNueva() {   // cambia la de la web: la de antes deja de valer
   const a = { id: idNuevo('ap-'), nombre: 'La web', comun: true, llave: aUrl(azar(32)), creado: new Date().toISOString() };
-  for (const x of aparatos()) if (x.comun) fs.rmSync(path.join(APARATOS, x.id + '.json'), { force: true });
+  // La de antes se aparta: ya no abre la web, pero hace falta para leer lo que se soltó en la caja de Inicio y sigue sin recoger.
+  for (const x of aparatos()) if (x.comun) { pon(path.join(CASA, 'llaves-viejas', x.id + '.json'), x); fs.rmSync(path.join(APARATOS, x.id + '.json'), { force: true }); }
   pon(path.join(APARATOS, a.id + '.json'), a); return a;
 }
 export function enlaceWeb() {
@@ -85,6 +86,7 @@ const HACE = {
   '/api/decisiones/entregar': { forma: { ids: IDS, '?volver': SI_NO } },
   '/api/propuestas/ejecutar': { forma: { id: CLAVE } }, '/api/propuestas/hecha': { cola: true, forma: { id: CLAVE, '?deshacer': SI_NO } },
   '/api/rayo': { cola: b => !!b && b.proceso === undefined, forma: b => b && b.skill !== undefined ? { skill: NOMBRE } : b && b.arreglo !== undefined ? { arreglo: NOMBRE } : { proceso: CLAVE, instancia: CLAVE, paso: CLAVE } },
+  '/api/capturas/mira': { forma: {} },   // «mira la caja de Inicio»: el apunte no va aquí, va cifrado a la base (web/capturas.sql)
   '/api/skill': { cola: true, forma: { nombre: NOMBRE, activada: SI_NO } },
   '/api/tabla': { forma: {} },
   '/api/web/cambios': { cola: true, forma: { cambios: v => Array.isArray(v) && v.length > 0 && v.length <= 60 } },
@@ -94,7 +96,7 @@ const DEL_CEREBRO = RE(/^(?:fichas|resultados|fuentes)\/[^\0]{1,400}$/), CARPETA
 const LEE_ABIERTA = {
   '/api/cerebro/zonas': {}, '/api/cerebro/carpeta': { ruta: CARPETA }, '/api/cerebro/archivo': { ruta: v => v === 'INDICE.md' || DEL_CEREBRO(v) }, '/api/cerebro/crudo': { ruta: DEL_CEREBRO },
   '/api/cerebro/buscar': { '?q': TXT(200), '?solo': UNO('fichas') }, '/api/cerebro/historial': { ruta: DEL_CEREBRO }, '/api/cerebro/version': { ruta: DEL_CEREBRO, v: RE(/^[0-9a-f]{7,40}$/) },
-  '/api/mcp': {},
+  '/api/mcp': {}, '/api/capturas': {},
 };
 const plano = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const HACE_ABIERTA = {
@@ -107,6 +109,7 @@ const HACE_ABIERTA = {
   '/api/propuestas/comentario': { cola: true, forma: { id: CLAVE, texto: TXT(2000) } },
   '/api/cambio': { cola: true, forma: { cambio: v => plano(v) && RE(/^[a-z-]{3,40}$/)(v.que) && JSON.stringify(v).length < 20000 } },
   '/api/abrir': { forma: { nombre: TXT(200, 1) } },
+  '/api/capturas/quitar': { forma: { id: IDN } }, '/api/capturas/reintentar': { forma: { id: IDN } },   // las que nacieron en el ordenador
   '/api/mcp/conectar': { forma: { con: UNO('claude', 'codex') } }, '/api/mcp/desconectar': { forma: {} },
 };
 const lista_ = (de, mas, ab) => r => ab && Object.hasOwn(mas, r) ? mas[r] : Object.hasOwn(de, r) ? de[r] : null;
@@ -132,7 +135,7 @@ function recorta(ruta, j, F, abierto = false) {
     const tapa = v => Array.isArray(v) ? v.map(tapa) : v && typeof v === 'object' ? (F.mal(v.titulo) ? { id: v.id, calId: v.calId, cals: v.cals, inicio: v.inicio, fin: v.fin, todoElDia: v.todoElDia, color: v.color, invitados: 0, titulo: PRIVADO, editable: false } : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'descripcion' || k === 'lugar' ? F.limpia(x) : tapa(x)]))) : v;
     return tapa(j);
   }
-  if (ruta === '/api/estado') { const { remoto, web, ...e } = j; return { ...F.limpia(e), pantallas: j.pantallas, ...(abierto ? { web: { abierto } } : {}), buzon: j.buzon ? { ...j.buzon, llamar: abierto && !!j.buzon.llamar } : null }; }
+  if (ruta === '/api/estado') { const { remoto, web, captura, ...e } = j; return { ...F.limpia(e), ...(abierto && captura ? { captura } : {}), pantallas: j.pantallas, ...(abierto ? { web: { abierto } } : {}), buzon: j.buzon ? { ...j.buzon, llamar: abierto && !!j.buzon.llamar } : null }; }
   if (!abierto && j && j.enlaces) for (const x of Object.values(j.enlaces)) if (x && x.ruta) x.abre = false;   // fuentes y resultados se nombran, pero no se abren
   if (!abierto && ruta === '/api/cerebro/buscar') return F.limpia({ ...j, resultados: [], fuentes: [] });
   if (ruta === '/api/cerebro/archivo') return { ...F.limpia({ ...j, texto: null }), texto: String(j.texto || '').split('\n').filter(l => !F.mal(l)).join('\n') };   // línea a línea

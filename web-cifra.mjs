@@ -36,7 +36,7 @@ export async function abreRespuesta(llave, id, partes) {
   return { cab: JSON.parse(DEC.decode(t.subarray(4, 4 + n))), cuerpo: t.subarray(4 + n) };
 }
 // La copia que el ordenador deja para cuando está apagado: qué rutas, y con qué nombre. En la base queda solo la huella del nombre.
-const COPIADAS = ['datos', 'estado', 'rutinas-reales', 'rutinas-fallos', 'rayo', 'propuestas', 'decisiones', 'buzon', 'dia', 'tareas', 'tareas/proximos', 'tareas/seguimiento', 'calendario/lista', 'calendario/estado'].map(x => '/api/' + x);
+const COPIADAS = ['datos', 'estado', 'rutinas-reales', 'rutinas-fallos', 'rayo', 'propuestas', 'decisiones', 'capturas', 'buzon', 'dia', 'tareas', 'tareas/proximos', 'tareas/seguimiento', 'calendario/lista', 'calendario/estado'].map(x => '/api/' + x);
 const deDia = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 export const masDias = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return deDia(d); };
 export const hoyLocal = () => deDia(new Date());

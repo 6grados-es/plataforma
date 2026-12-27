@@ -16,7 +16,7 @@ const tandas = async (l, f, n = 8) => { l = [...l]; await Promise.all(Array.from
 test('la puerta: sin sesión no sale nada, y solo entra su persona', async () => {
   const w = await webFalsa(); try {
     const pide = (r, h = {}, m = 'GET') => fetch(w.url + r, { method: m, headers: h, redirect: 'manual' });
-    for (const f of w.archivos.map(x => '/' + x.replace(/\\/g, '/')).concat('/', '/datos.js', '/api/datos', '/api/buzon', '/api/w/pedir', '/api/w/recoger', '/api/w/copia', '/api/w/llave', '/no-existe', '/%61pp.html', '//app.html', '/app.html?x=1')) {
+    for (const f of w.archivos.map(x => '/' + x.replace(/\\/g, '/')).concat('/', '/datos.js', '/api/datos', '/api/buzon', '/api/w/pedir', '/api/w/recoger', '/api/w/copia', '/api/w/llave', '/api/w/captura', '/no-existe', '/%61pp.html', '//app.html', '/app.html?x=1')) {
       if (/favicon|apple-touch|manifest/.test(f)) { assert.equal((await pide(f)).status, 200, f); continue; }
       for (const m of ['GET', 'POST', 'HEAD', 'PUT', 'OPTIONS']) assert.equal((await pide(f, {}, m)).status, 401, m + ' ' + f);
       const h = await pide(f, { accept: 'text/html' }); assert.equal(h.status, 401); const t = await h.text(); assert.ok(t.length < 5000 && !/PLATAFORMA|serviceWorker/.test(t), f); assert.match(h.headers.get('content-security-policy'), /default-src 'none'/);
@@ -30,7 +30,7 @@ test('la puerta: sin sesión no sale nada, y solo entra su persona', async () =>
     const [d, f] = g.split('=')[1].split('.'), otra = Buffer.from(JSON.stringify({ q: 'santi', e: s + 999 })).toString('base64url');
     for (const x of [d + '.' + f.slice(0, -3) + 'AAA', otra + '.' + f, d, d + '.', '.' + f]) assert.equal((await pide('/app.html', { cookie: '__Host-plataforma=' + x })).status, 401);
     const b = JSON.stringify({ id: crypto.randomUUID(), aparato: 'ap-0123456789abcdef', cola: false, x: 'x'.repeat(40) });
-    for (const o of [{}, { origin: 'https://otra.test' }, { origin: 'null' }]) for (const f of ['pedir', 'recoger', 'copia', 'llave']) assert.equal((await fetch(w.url + '/api/w/' + f, { method: 'POST', headers: { cookie: g, ...o }, body: b })).status, 403);
+    for (const o of [{}, { origin: 'https://otra.test' }, { origin: 'null' }]) for (const f of ['pedir', 'recoger', 'copia', 'llave', 'captura']) assert.equal((await fetch(w.url + '/api/w/' + f, { method: 'POST', headers: { cookie: g, ...o }, body: b })).status, 403);
     for (const k of ['WEB_PERSONA', 'WEB_SESION', 'WEB_DIRECCION']) { const v = process.env[k]; process.env[k] = ''; assert.equal((await pide('/app.html', { cookie: g })).status, 401, 'sin ' + k); assert.notEqual((await pide('/?sso6g=' + w.pase())).status, 303); process.env[k] = v; }
     assert.match((await pide('/salir', { cookie: g })).headers.getSetCookie()[0], /Max-Age=0/);
     assert.ok(!w.archivos.some(x => /datos|\.mjs|cerebro|buzon/.test(x)), 'solo lo de la lista');
