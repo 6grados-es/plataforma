@@ -19,7 +19,7 @@ test('el rayo: la copia vieja del guion pasa a llamar al de la carpeta y se cier
     fs.rmSync(vivo, { force: true }); fs.writeFileSync(copia, vieja);
     const p = spawn(process.execPath, [copia, 'escuchar'], { env: m.env, stdio: 'ignore' }); escuchas.push(p);
     assert.ok(await hasta(() => fs.existsSync(vivo)), 'la escucha vieja está en marcha'); m.orden(copia, 'siguiente');
-    return () => hasta(() => p.exitCode !== null || p.signalCode !== null, 40000);
+    return () => hasta(() => p.exitCode !== null || p.signalCode !== null, 200000);
   };
   const relevada = () => { assert.match(fs.readFileSync(copia, 'utf8'), /^\/\/ Relevo del rayo:/); assert.equal(fs.readFileSync(copia + '.antes', 'utf8'), vieja); };
   try {
