@@ -212,6 +212,8 @@ function escribirDatos(d) {
 // La versión de datos.js: si cambió desde que la web lo leyó, la web no puede guardar encima (pisaría lo que ha hecho
 // Claude o lo que se ha pedido desde el móvil). La web recarga los datos y vuelve a intentarlo.
 function version() { try { const s = fs.statSync(DATOS); return s.mtimeMs.toFixed(0) + '-' + s.size; } catch { return '0'; } }
+// Del programa que está en marcha (no del disco en cada momento): la pestaña abierta se recarga cuando ya contesta la versión nueva.
+const PROGRAMA = (() => { try { const s = fs.statSync(path.join(DIR, 'index.html')); return s.mtimeMs.toFixed(0) + '-' + s.size; } catch { return ''; } })();
 function leerCambios() { try { return JSON.parse(fs.readFileSync(CAMBIOS, 'utf8')); } catch { return []; } }
 function apuntarCambio(cambio) {
   const lista = leerCambios();
@@ -375,7 +377,7 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/estado') {
       const lista = leerCambios().filter(c => !c.hecho);
       let bz = null; try { const b = await elBuzon(); bz = b ? b.resumen() : null; } catch {}
-      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), pid: process.pid, inactiva: Math.round((Date.now() - ultimoCambio) / 1000), actualizacion: estadoActualizacion() });
+      return json(res, 200, { puente: true, obedecen: obedecen(), proponen: proponen(), cambios: lista.length, lista, carpeta: corta(DIR), version: version(), remoto: estadoRemoto(), pantallas: pantallas(), buzon: bz, rayo: estadoRayo(), sin_claude: claudeSinSesion(), programa: PROGRAMA, pid: process.pid, inactiva: Math.round((Date.now() - ultimoCambio) / 1000), actualizacion: estadoActualizacion() });
     }
     if (url.pathname === '/api/buzon' || url.pathname === '/api/buzon/foto' || url.pathname === '/api/buzon/audio' || url.pathname === '/api/buzon/adjunto' || url.pathname === '/api/buzon/enviar' || url.pathname === '/api/buzon/refrescar' || url.pathname === '/api/buzon/actualizar' || url.pathname === '/api/buzon/contactos' || url.pathname === '/api/buzon/nuevo' || url.pathname === '/api/buzon/llamar') {
       const b = await elBuzon();

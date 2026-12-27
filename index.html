@@ -1709,7 +1709,11 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     return fetch(ruta, { method: cuerpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.datos = j; throw e; } return j; }); });
   }
+  var programa = '';
   function estadoLocal(j) {
+    var a = document.activeElement;   // puesta al día: se recarga sola, salvo que estés escribiendo
+    if (j.programa && programa && j.programa !== programa && !(a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)))) return location.reload();
+    if (j.programa && !programa) programa = j.programa;
     listaCambios = j.lista || []; pendientes = listaCambios.length; carpeta = j.carpeta || ''; infoRemota = j.remoto || null;
     bzInfo = j.buzon || null;
     rayoTareas = !!(j.rayo && j.rayo.tareas);
