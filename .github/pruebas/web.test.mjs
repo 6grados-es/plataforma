@@ -17,7 +17,7 @@ test('la puerta: sin sesión no sale nada, y solo entra su persona', async () =>
   const w = await webFalsa(); try {
     const pide = (r, h = {}, m = 'GET') => fetch(w.url + r, { method: m, headers: h, redirect: 'manual' });
     for (const f of w.archivos.map(x => '/' + x.replace(/\\/g, '/')).concat('/', '/datos.js', '/api/datos', '/api/buzon', '/api/w/pedir', '/api/w/recoger', '/api/w/copia', '/api/w/llave', '/api/w/captura', '/no-existe', '/%61pp.html', '//app.html', '/app.html?x=1')) {
-      if (/favicon|apple-touch|manifest/.test(f)) { assert.equal((await pide(f)).status, 200, f); continue; }
+      if (/favicon|apple-touch|icono-|manifest/.test(f)) { assert.equal((await pide(f)).status, 200, f); continue; }
       for (const m of ['GET', 'POST', 'HEAD', 'PUT', 'OPTIONS']) assert.equal((await pide(f, {}, m)).status, 401, m + ' ' + f);
       const h = await pide(f, { accept: 'text/html' }); assert.equal(h.status, 401); const t = await h.text(); assert.ok(t.length < 5000 && !/PLATAFORMA|serviceWorker/.test(t), f); assert.match(h.headers.get('content-security-policy'), /default-src 'none'/);
     }

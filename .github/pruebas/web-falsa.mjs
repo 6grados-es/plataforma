@@ -63,7 +63,7 @@ export function baseEnMemoria({ clave, llave, persona }) {
 export async function webFalsa({ persona = 'ana', rpc, base } = {}) {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'web-falsa-')), 'web'), ico = fs.mkdtempSync(path.join(os.tmpdir(), 'web-icono-'));
   fs.writeFileSync(path.join(ico, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>');
-  for (const f of ['favicon-32.png', 'apple-touch-icon.png']) fs.writeFileSync(path.join(ico, f), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  for (const f of ['favicon-32.png', 'apple-touch-icon.png', 'icono-192.png', 'icono-512.png', 'icono-512-m.png']) fs.writeFileSync(path.join(ico, f), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
   const archivos = execFileSync(process.execPath, [path.join(RAIZ, 'web', 'montar.mjs'), dir, ico]).toString().trim().split('\n');
   const w = { dir, archivos, persona, clave: 'clave-' + 'c'.repeat(40), llave: 'llave-' + 'l'.repeat(40), comun: { id: 'ap-' + randomBytes(8).toString('hex'), llave: randomBytes(32).toString('base64url') } };
   w.base = base ? await base(w) : rpc ? { rpc } : baseEnMemoria(w);

@@ -1,7 +1,7 @@
 // La puerta de la web: nada sale sin sesión, ni la página ni la API. Solo el icono y el nombre de la app son públicos.
 import { haySesion, leerPase, esSuya, crearSesion, direccion, PUERTA, SIN_SESION } from './api/_sesion.js';
 
-const PUBLICO = ['/favicon.svg', '/favicon-32.png', '/apple-touch-icon.png', '/icono-512.png', '/manifest.webmanifest'];
+const PUBLICO = ['/favicon.svg', '/favicon-32.png', '/apple-touch-icon.png', '/icono-192.png', '/icono-512.png', '/icono-512-m.png', '/manifest.webmanifest'];
 const SEGURO = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 
 function pantalla(estado, titulo, texto, cookie) {

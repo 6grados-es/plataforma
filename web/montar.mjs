@@ -27,7 +27,10 @@ pon('sw.js', una(una(lee(WEB, 'sw.js'), '/*CIFRA*/', cifra.replace(/^export /gm,
 pon('middleware.js', lee(WEB, 'middleware.js')); for (const f of ['_sesion.js', '_base.js', 'w/pedir.js', 'w/recoger.js', 'w/copia.js', 'w/llave.js', '_captura.js', 'w/captura.js']) pon('api/' + f, lee(WEB, 'api', f));
 pon('api/_cifra.js', cifra); for (const f of ['captura-reparto', 'notion-captura']) pon('api/_' + f + '.js', lee(RAIZ, f + '.mjs'));
 pon('vercel.json', JSON.stringify(vercel, null, 2)); pon('package.json', JSON.stringify({ private: true, type: 'module', engines: { node: '22.x' } }));
+// Los tamaños de Android son opcionales: el «m» llena el círculo del móvil, sin cerco blanco.
+const deIconos = iconos || path.join(WEB, 'icono'), grandes = [['icono-192.png', '192x192', 'any'], ['icono-512.png', '512x512', 'any'], ['icono-512-m.png', '512x512', 'maskable']]
+  .filter(([f]) => fs.existsSync(path.join(deIconos, f))).map(([f, sizes, purpose]) => ({ src: '/' + f, sizes, type: 'image/png', purpose }));
 pon('manifest.webmanifest', JSON.stringify({ name: 'Mi plataforma', short_name: 'Plataforma', start_url: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#111111', lang: 'es',
-  icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }, { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }] }));
-for (const f of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(iconos || path.join(WEB, 'icono'), f), path.join(salida, f));
+  icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }, { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }, ...grandes] }));
+for (const f of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', ...grandes.map(g => g.src.slice(1))]) fs.copyFileSync(path.join(deIconos, f), path.join(salida, f));
 console.log(fs.readdirSync(salida, { recursive: true }).filter(f => fs.statSync(path.join(salida, f)).isFile()).sort().join('\n'));
