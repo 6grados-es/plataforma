@@ -1766,7 +1766,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   // quitan secciones. `D.menu` = { secciones: [{ id, nombre, items: [ids] }] }; el de antes, { hoy: [ids], sistema: [ids] }, se sigue leyendo;
   // lo que no esté ahí (una pestaña nueva) sale al final de su categoría de siempre.
   // El orden de fábrica:
-  var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['conectores', 'skills', 'rutinas', 'procesos', 'apps', 'cerebro'] }];
+  var GRUPOS_MENU = [{ id: 'hoy', t: 'Hoy', items: ['hoy', 'tareas', 'calendario', 'buzon', 'decisiones'] }, { id: 'sistema', t: 'Tu Claude', items: ['conectores', 'skills', 'rutinas', 'apps', 'procesos', 'cerebro'] }];
   var miMenu = D.menu || null;
   if (!miMenu) { try { miMenu = JSON.parse(localStorage.getItem('plataforma-menu') || 'null'); } catch (e) {} }
   function ordenMenu(grupos, guardado) {
@@ -3735,7 +3735,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var rs = D.rutinas.filter(function (r) { return !r.disparador || r.disparador.tipo !== 'skill'; });
     var nodo = h('div', {}, [
       h('div', { class: 'titulo-seccion', style: 'margin-top:0' }, [h('h2', {}, 'Por hora'), h('button', { class: 'btn solo-aqui', onclick: nuevaRutina }, [svg('mas'), 'Nueva rutina'])]),
-      h('p', { class: 'sub' }, 'Tareas que Claude lanza solo, los días de la semana y a la hora que elijas. En «Me lo propone», cuando le toca espera tu sí. Con ▶ la lanzas ahora, con el lápiz cambias cuándo y con el interruptor la pausas. Si una falla, el martillo se la pasa a Claude para que la arregle.')
+      h('p', { class: 'sub' }, 'Tareas que Claude lanza solo, los días de la semana y a la hora que elijas. En «Me lo propone», cuando le toca espera tu sí. Con el rayo la lanzas ahora, con el lápiz cambias cuándo y con el interruptor la pausas. Si una falla, el martillo se la pasa a Claude para que la arregle.')
     ]);
     if (!rs.length) { nodo.appendChild(h('div', { class: 'vacio' }, 'Aún no hay rutinas. Pulsa «Nueva rutina» o, en Skills, «Programar».')); return nodo; }
     rs = rs.filter(function (r) { return fallosDe(r).length; }).concat(rs.filter(function (r) { return !fallosDe(r).length; }));
@@ -3751,7 +3751,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
           estadoIA('rutina:' + deIA(r.id)), fr ? bloqueFallo(fr) : null, pasosRutina(r)]),
         puedeProponer(r) ? botonesModo(modoDe(r), function (m) { modoRutina(r, m); }) : h('span', { class: 'modo-fijo', title: 'Esta solo puede ir en automático' }, 'Automático'),
         h('div', { class: 'acc-hora' }, [fr ? botonMartillo(fr) : null,
-          h('button', { class: 'btn-coment', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: directoIA() ? 'Ejecutar ahora: se la manda a tu IA' : 'Ejecutar ahora (copia el texto para tu IA)', onclick: function () { ejecutarAhora(r); } }, svg('play'))]),
+          h('button', { class: 'btn-coment btn-rayo', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: directoIA() ? 'Ejecutar ahora: se la manda a tu IA' : 'Ejecutar ahora (copia el texto para tu IA)', onclick: function () { ejecutarAhora(r); } }, svg('rayo'))]),
         h('button', { class: 'interruptor' + (r.activa ? ' on' : ''), role: 'switch', 'aria-checked': r.activa ? 'true' : 'false', 'aria-label': (r.activa ? 'Pausar ' : 'Activar ') + r.nombre, onclick: function () { pausarRutina(r); } }),
         h('button', { class: 'mas', 'aria-label': 'Cambiar cuándo se lanza ' + r.nombre, title: 'Cambiar cuándo', onclick: function () { editarRutina(r); } }, svg('lapiz'))
       ]);
