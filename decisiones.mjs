@@ -117,7 +117,8 @@ function rutinaDe(id, n) {
   if (!id) throw new Error(n.id + ': aquí solo dejan decisiones las rutinas (anadir --rutina <id>). Un chat pregunta en su chat.');
   const caja = { window: {} };
   vm.runInNewContext(fs.readFileSync(process.env.PLATAFORMA_DATOS || path.join(DIR, 'datos.js'), 'utf8'), caja, { timeout: 1000 });
-  const r = ((caja.window.PLATAFORMA || {}).rutinas || []).find((x) => x.id === id || x.tarea_id === id);
+  const todas = (caja.window.PLATAFORMA || {}).rutinas || [], suya = (x) => x.id === id || (x.ids || []).includes(id);
+  const r = todas.find((x) => x.id === id || x.tarea_id === id) || todas.find((x) => suya(x) || (x.pasos || []).some(suya));   // también el paso de una que junta varias
   if (!r) throw new Error(n.id + ': no hay ninguna rutina «' + id + '» en datos.js. Un chat pregunta en su chat.');
   return { id: r.id, nombre: r.nombre || r.id };
 }

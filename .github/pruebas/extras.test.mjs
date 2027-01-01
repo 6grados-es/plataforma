@@ -84,3 +84,14 @@ test('icono: el de ajustes.json, y sin él o si falta un archivo, el de la web',
     assert.deepEqual([...h.matchAll(/<link rel="[a-z-]*icon"[^>]*base64,([^"]+)"/g)].map(x => Buffer.from(x[1], 'base64').toString()), ['mi favicon.svg', 'mi favicon-32.png', 'mi apple-touch-icon.png']);
     assert.equal(sin(h), sin(suyo), 'lo demás no cambia');
   } finally { await m.parar(); } });
+
+test('una rutina que junta varias: la decisión de un paso vale y sale con su nombre', async () => {
+  const { execFileSync } = await import('node:child_process'), os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pasos-')), datos = path.join(dir, 'datos.js'), dec = path.join(dir, 'decisiones.json');
+  const guion = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'decisiones.mjs');
+  fs.writeFileSync(datos, 'window.PLATAFORMA = ' + JSON.stringify({ rutinas: [{ id: 'taller', nombre: 'El taller', pasos: [{ id: 'pedidos', nombre: 'Mirar los pedidos', ids: ['pedidos-viejos'] }] }] }) + ';');
+  const anade = r => execFileSync('node', [guion, 'anadir', '--rutina', r, '-'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], input: JSON.stringify({ id: 'd-' + r, titulo: '¿Lo pido?', contexto: 'Falta material', opciones: [{ id: 'a', texto: 'Sí', recomendada: true, porque: 'hace falta' }, { id: 'b', texto: 'No' }] }), env: { ...process.env, PLATAFORMA_DATOS: datos, DECISIONES_FILE: dec } });
+  for (const r of ['taller', 'pedidos', 'pedidos-viejos']) anade(r);
+  assert.match(fs.readFileSync(dec, 'utf8'), /d-pedidos-viejos/); assert.throws(() => anade('otra'));
+  fs.rmSync(dir, { recursive: true });
+});

@@ -814,6 +814,14 @@ small.rayo-estado { display: block; color: var(--tinta-2); font-size: 12.5px; }
 .cond .hace { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--tinta-2); line-height: 1.4; }
 .cond .hace .etq { align-self: flex-start; }
 .cond .nota { font-size: 12.5px; color: var(--tinta-3); }
+.pasos-ru { align-self: stretch; width: 100%; margin-top: 2px; }
+.pasos-ru summary { cursor: pointer; font-size: 12.5px; color: var(--tinta-3); }
+.pasos-ru .paso-ru { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13.5px; color: var(--tinta); }
+.pasos-ru .paso-ru + .paso-ru { border-top: 1px solid var(--linea); }
+.pasos-ru .paso-ru.no > span { color: var(--tinta-3); }
+.pasos-ru .interruptor { width: 36px; height: 21px; }
+.pasos-ru .interruptor::after { width: 15px; height: 15px; }
+.pasos-ru .interruptor.on::after { transform: translateX(15px); }
 .modo { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--hueco); gap: 2px; }
 .modo button { border: 0; background: none; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; color: var(--tinta-2); white-space: nowrap; }
 .modo button.on { background: var(--tinta); color: var(--pagina); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 500; }
@@ -3654,6 +3662,28 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     poner(v);
     avisar((v ? 'En marcha: ' : 'En pausa: ') + r.nombre, function () { poner(!v); });
   }
+  // Una rutina puede juntar varias (`pasos` en datos.js): la fila las para todas y aquí se para una sola.
+  var pasosAbiertos = {};
+  function pausarPaso(r, p) {
+    if (enRemoto() || !puente) return sinPuente();
+    var v = p.activa === false;
+    function poner(val) { p.activa = val; guardar(); pintar();
+      if (obedecen.indexOf(p.id) < 0) apuntarCambio({ que: val ? 'activar-tarea' : 'pausar-tarea', rutina: r.id, paso: p.id, nombre: r.nombre + ' › ' + p.nombre, tarea_id: p.tarea_id || null }); }
+    poner(v);
+    avisar((v ? 'En marcha: ' : 'En pausa: ') + p.nombre, function () { poner(!v); });
+  }
+  function pasosRutina(r) {
+    var ps = Array.isArray(r.pasos) ? r.pasos.filter(function (p) { return p && p.id && p.nombre; }) : [];
+    if (!ps.length) return null;
+    var no = ps.filter(function (p) { return p.activa === false; }).length;
+    return h('details', { class: 'pasos-ru', open: pasosAbiertos[r.id] ? 'open' : null, ontoggle: function () { pasosAbiertos[r.id] = this.open; } }, [
+      h('summary', {}, ps.length + ' pasos' + (no ? ' · ' + no + ' en pausa' : ''))
+    ].concat(ps.map(function (p) {
+      var va = p.activa !== false;
+      return h('div', { class: 'paso-ru' + (va ? '' : ' no'), title: p.que || '' }, [h('span', {}, p.nombre),
+        h('button', { class: 'interruptor' + (va ? ' on' : ''), role: 'switch', 'aria-checked': va ? 'true' : 'false', 'aria-label': (va ? 'Pausar ' : 'Activar ') + p.nombre, onclick: function () { pausarPaso(r, p); } })]);
+    })));
+  }
   // Eliminar una rutina: sale de la plataforma al momento y se apunta el cambio para que la IA borre la tarea programada de
   // verdad.
   function eliminarRutina(r) {
@@ -3718,7 +3748,7 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
         h('div', { class: 'si' }, [d.texto || r.cuando, h('small', {}, sub)]),
         h('div', { class: 'hace' }, [h('b', {}, r.nombre), r.skill ? h('span', { class: 'etq mono', title: s ? tit(s) : r.skill }, r.skill) : null, r.que && r.que !== r.nombre ? h('span', {}, r.que) : null,
           r.pendiente ? h('span', { class: 'pendiente-aviso', title: 'Pulsa «' + rotIA() + '» arriba para que lo aplique' }, [h('i', { class: 'punto pendiente' }), 'Por aplicar']) : null,
-          estadoIA('rutina:' + deIA(r.id)), fr ? bloqueFallo(fr) : null]),
+          estadoIA('rutina:' + deIA(r.id)), fr ? bloqueFallo(fr) : null, pasosRutina(r)]),
         puedeProponer(r) ? botonesModo(modoDe(r), function (m) { modoRutina(r, m); }) : h('span', { class: 'modo-fijo', title: 'Esta solo puede ir en automático' }, 'Automático'),
         h('div', { class: 'acc-hora' }, [fr ? botonMartillo(fr) : null,
           h('button', { class: 'btn-coment', 'aria-label': 'Ejecutar ahora ' + r.nombre, title: directoIA() ? 'Ejecutar ahora: se la manda a tu IA' : 'Ejecutar ahora (copia el texto para tu IA)', onclick: function () { ejecutarAhora(r); } }, svg('play'))]),
@@ -6242,12 +6272,13 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
   function bzTarjeta(x) {
     var e = bzEstado().items[x.id] || {};
     var wa = x.canal === 'whatsapp', env = e.envio || null, num = String(x.telefono || '').replace(/\D/g, '');
-    var porGmail = x.canal === 'correo' && !!(bzInfo && bzInfo.correoDirecto && x.cuenta === bzInfo.correoDesde && (bzInfo.correoNo || []).indexOf(x.grupo) < 0);
+    var otraCuenta = x.canal === 'correo' && !!bzInfo && (bzInfo.correoCuentas || []).indexOf(x.cuenta) >= 0, desde = otraCuenta ? 'desde ' + (x.correo || x.cuenta) : 'desde tu Gmail';
+    var porGmail = otraCuenta || (x.canal === 'correo' && !!(bzInfo && bzInfo.correoDirecto && x.cuenta === bzInfo.correoDesde && (bzInfo.correoNo || []).indexOf(x.grupo) < 0));
     var mandar = (wa && x.conversacion && x.cuentaZernio) || porGmail ? h('button', { class: 'btn principal', disabled: env && (env.estado === 'enviando' || env.estado === 'enviado'), onclick: function () {
       var t = area.value.trim(); if (!t) return avisar('Escribe la respuesta antes de enviarla.');
       clearTimeout(bz.t[x.id + '|texto']);
       var e3 = bzEstado(); e3.items[x.id] = Object.assign({}, e3.items[x.id], { texto: t, envio: { estado: 'enviando', fecha: new Date().toISOString() } });
-      pintar(); avisar('Enviando a ' + (x.titulo || '') + (porGmail ? ' desde tu Gmail' : ' por WhatsApp') + '. Te aviso cuando salga; si falla, vuelve aquí con el error.');
+      pintar(); avisar('Enviando a ' + (x.titulo || '') + (porGmail ? ' ' + desde : ' por WhatsApp') + '. Te aviso cuando salga; si falla, vuelve aquí con el error.');
       api('/api/buzon/enviar', { id: x.id, texto: t }).then(function (j) { bz.version = j.version; if (bzInfo) bzInfo.version = j.version; if (bz.datos) bz.datos.estado = j.estado; bzVigilarEnvio(); pintar(); },
         function (er) { var e4 = bzEstado(); delete e4.items[x.id].envio; pintar(); avisar('No se ha podido enviar: ' + er.message); });
     } }, [svg(porGmail ? 'sobre' : 'bocadillo'), env && env.estado === 'enviando' ? 'Enviando…' : env && env.estado === 'enviado' ? 'Enviado' : 'Enviar']) : null;
@@ -6267,8 +6298,8 @@ html[data-tema='oscuro'] .tarjeta { background: rgba(18,16,17,.86); }
     var areaC = h('textarea', { id: 'bz-com-' + x.id, class: 'bz-texto bz-com solo-aqui', rows: 1, 'aria-label': 'Comentario para tu IA', placeholder: x.clave && (bzEstado().ignorados || {})[x.clave] ? 'Por qué no te interesa, si quieres (le llega a tu IA con «' + rotIA() + '»)…' : 'Qué quieres que haga tu IA con esto…', oninput: function () { bz.com[x.id] = this.value; bzGuardarLuego(x.id, 'comentario', this.value); bzContar(); } });
     areaC.value = bzComentario(x);
     var estado = h('span', { class: 'bz-estado' + (env && (env.estado === 'abierto' || env.estado === 'fallido') ? ' mal' : '') },
-      env && env.estado === 'enviando' ? (porGmail ? 'Enviando desde tu Gmail…' : 'Enviando por WhatsApp…')
-      : env && env.estado === 'enviado' ? (porGmail ? 'Enviado desde tu Gmail' : /WhatsApp del Mac/.test(env.detalle || '') ? 'Enviado por tu WhatsApp del Mac' : 'Enviado por WhatsApp' + (env.detalle ? ' (' + env.detalle + ')' : ''))
+      env && env.estado === 'enviando' ? (porGmail ? 'Enviando ' + desde + '…' : 'Enviando por WhatsApp…')
+      : env && env.estado === 'enviado' ? (porGmail ? 'Enviado ' + desde : /WhatsApp del Mac/.test(env.detalle || '') ? 'Enviado por tu WhatsApp del Mac' : 'Enviado por WhatsApp' + (env.detalle ? ' (' + env.detalle + ')' : ''))
       : env && env.estado === 'abierto' ? 'No ha podido salir solo (' + (env.motivo || '') + '). Te lo he abierto en WhatsApp con el texto puesto: pulsa enviar allí.'
       : env && env.estado === 'fallido' ? 'No se ha podido enviar: ' + (env.motivo || '') + (env.texto && String(env.texto).trim() !== area.value.trim() ? ' · Texto que se intentó mandar: «' + env.texto + '»' : '')
       : ref && ref.estado === 'igual' ? 'No hay nada nuevo en este chat (mirado a las ' + bzHoraDe(ref.fecha) + ')' + (ref.verificando ? ' · lo sigo comprobando…' : '')
