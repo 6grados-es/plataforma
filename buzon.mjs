@@ -252,6 +252,15 @@ export function crearBuzon(dir, opciones = {}) {
   }
   function conf() { return leer(CONTACTOS, {}); }
   function correoDirecto() { const c = conf().enviarCorreo; return Array.isArray(c) && c.length > 0 && c.every(v => typeof v === 'string') && fs.existsSync(c[0]); }
+  // Otras cuentas desde las que también se contesta ("enviarCorreoDe": {"<cuenta>": ["programa", "guion"]} en contactos.json): cada una con su
+  // programa. Sin él (o si ya no está en el ordenador), esa cuenta se abre en Gmail. "correoEmpresa": las cuentas que son de la empresa.
+  function programaCorreo(cuenta) {
+    if (cuenta === (conf().correoDesde || 'personal')) return correoDirecto() ? conf().enviarCorreo : null;
+    const c = (conf().enviarCorreoDe || {})[cuenta];
+    return Array.isArray(c) && c.length > 0 && c.every(v => typeof v === 'string') && c.filter(v => v.startsWith('/')).every(v => fs.existsSync(v)) ? c : null;
+  }
+  function correoCuentas() { return Object.keys(conf().enviarCorreoDe || {}).filter(c => c !== (conf().correoDesde || 'personal') && programaCorreo(c)); }
+  function correoEmpresa() { const l = conf().correoEmpresa; return Array.isArray(l) ? l.filter(v => typeof v === 'string') : []; }
   function comoLlamar() { const c = conf().llamar; return typeof c === 'string' && fs.existsSync(c) ? c : null; }
   function comoAdb() { const c = conf().adb; return typeof c === 'string' && fs.existsSync(c) ? c : null; }
   // Desde aquí no se adjuntan archivos: un correo que anuncia un adjunto no sale (vuelve con el error).
@@ -259,7 +268,7 @@ export function crearBuzon(dir, opciones = {}) {
   function sinAdjuntoPrometido(texto) { if (ANUNCIA_ADJUNTO.test(texto)) throw err(400, 'el texto dice que lleva un adjunto y desde aquí no se pueden adjuntar archivos: ábrelo en Gmail o pídeselo a tu IA'); }
   // Grupos a los que un correo nunca sale directo: se abre en Gmail y lo envías tú ("correoNo": ["Clientes"] en contactos.json).
   function correoNo() { const l = conf().correoNo; return Array.isArray(l) ? l : []; }
-  function puedeCorreo(x) { return x && x.canal === 'correo' && x.cuenta === (conf().correoDesde || 'personal') && !correoNo().includes(x.grupo) && /^[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+$/.test(x.para || ''); }
+  function puedeCorreo(x) { const suya = x && x.cuenta === (conf().correoDesde || 'personal'); return x && x.canal === 'correo' && !!programaCorreo(x.cuenta) && !(suya && correoNo().includes(x.grupo)) && /^[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+$/.test(x.para || ''); }
   // Lo que haces con cada mensaje, para que la pasada aprenda: «enviado»/«abierto» (lo que Claude propuso y lo que quedó tras tus
   // cambios), «no-interesa», «descartado» y «de-acuerdo» (un «No respondería» que confirmas). Una línea por mensaje y acción.
   function aprender(x, final, como) {
@@ -276,8 +285,9 @@ export function crearBuzon(dir, opciones = {}) {
       fs.appendFileSync(APRENDIZAJE, JSON.stringify(l) + '\n', { mode: 0o600 });
     } catch {}
   }
-  function lanzarCorreo(datos, id) {
-    const c = conf().enviarCorreo;
+  function lanzarCorreo(datos, id, cuenta) {
+    const c = programaCorreo(cuenta || conf().correoDesde || 'personal');
+    if (!c) return ponerEnvio(id, { estado: 'fallido', motivo: 'el envío de esa cuenta no está configurado' });
     activos.add(id);
     const p = spawn(c[0], c.slice(1), { cwd: carpeta, stdio: ['pipe', 'pipe', 'pipe'] });
     let salida = '';
@@ -338,7 +348,7 @@ export function crearBuzon(dir, opciones = {}) {
     resumen() {
       const { bandeja: b, estado: e } = juntado(), lista = b.elementos || [];
       return { hay: true, version: version(), total: lista.length, pendientes: lista.filter(x => porResponder(x, e)).length,
-        actualizar: !!comoActualizar(), mirando: mirando(), llegada: entrante.salud(), hora: (b && pintarFechas({ hora: b.hora, actualizado: b.actualizado, elementos: [] }).hora) || null, correoDirecto: correoDirecto(), correoNo: correoNo(), correoDesde: conf().correoDesde || 'personal', enviaWa: (!!CLAUDE && fs.existsSync(ZERNIO_CONF)) || fs.existsSync(EMISOR), llamar: !!(comoLlamar() || comoAdb()) };
+        actualizar: !!comoActualizar(), mirando: mirando(), llegada: entrante.salud(), hora: (b && pintarFechas({ hora: b.hora, actualizado: b.actualizado, elementos: [] }).hora) || null, correoDirecto: correoDirecto(), correoCuentas: correoCuentas(), correoEmpresa: correoEmpresa(), correoNo: correoNo(), correoDesde: conf().correoDesde || 'personal', enviaWa: (!!CLAUDE && fs.existsSync(ZERNIO_CONF)) || fs.existsSync(EMISOR), llamar: !!(comoLlamar() || comoAdb()) };
     },
     leer() {
       return todo();
@@ -470,7 +480,7 @@ export function crearBuzon(dir, opciones = {}) {
       const b = juntado().bandeja;
       const x = (b.elementos || []).find(e => e && e.id === id);
       const esCorreo = !!x && x.canal === 'correo';
-      if (esCorreo ? !(puedeCorreo(x) && correoDirecto()) : (!x || x.canal !== 'whatsapp' || !/^[A-Za-z0-9_-]{6,80}$/.test(x.conversacion || '') || !/^[A-Za-z0-9_-]{6,80}$/.test(x.cuentaZernio || '')))
+      if (esCorreo ? !puedeCorreo(x) : (!x || x.canal !== 'whatsapp' || !/^[A-Za-z0-9_-]{6,80}$/.test(x.conversacion || '') || !/^[A-Za-z0-9_-]{6,80}$/.test(x.cuentaZernio || '')))
         throw err(404, 'ese mensaje no se puede enviar desde aquí');
       const texto = String(c.texto || '').trim();
       if (!texto) throw err(400, 'el texto está vacío');
@@ -485,7 +495,7 @@ export function crearBuzon(dir, opciones = {}) {
       it.texto = texto; it.envio = { estado: 'enviando', fecha: new Date().toISOString(), texto };
       e.items[id] = it; escribirEstado(e);
       if (!opciones.soloLeer) aprender(x, texto, 'enviado');
-      if (esCorreo) lanzarCorreo({ para: x.para, asunto: x.asunto || '', texto, hilo: (String(id).split(':')[2] || '').replace(/[^A-Za-z0-9]/g, '') }, id);
+      if (esCorreo) lanzarCorreo({ para: x.para, asunto: x.asunto || '', texto, hilo: (String(id).split(':')[2] || '').replace(/[^A-Za-z0-9]/g, '') }, id, x.cuenta);
       else lanzarEnvio(x, texto, id, opciones);
       return { ok: true, envio: it.envio, estado: estadoWeb(), version: version() };
     },
