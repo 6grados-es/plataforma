@@ -347,7 +347,7 @@ export function crearBuzon(dir, opciones = {}) {
     arrancar() { entrante.arrancar(); transcribirLlegados().catch(() => {}); },
     resumen() {
       const { bandeja: b, estado: e } = juntado(), lista = b.elementos || [];
-      return { hay: true, version: version(), total: lista.length, pendientes: lista.filter(x => porResponder(x, e)).length,
+      return { hay: true, carpeta: carpeta.replace(os.homedir(), '~').split(path.sep).join('/'), version: version(), total: lista.length, pendientes: lista.filter(x => porResponder(x, e)).length,
         actualizar: !!comoActualizar(), mirando: mirando(), llegada: entrante.salud(), hora: (b && pintarFechas({ hora: b.hora, actualizado: b.actualizado, elementos: [] }).hora) || null, correoDirecto: correoDirecto(), correoCuentas: correoCuentas(), correoEmpresa: correoEmpresa(), correoNo: correoNo(), correoDesde: conf().correoDesde || 'personal', enviaWa: (!!CLAUDE && fs.existsSync(ZERNIO_CONF)) || fs.existsSync(EMISOR), llamar: !!(comoLlamar() || comoAdb()) };
     },
     leer() {
